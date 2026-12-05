@@ -5,7 +5,6 @@ node_modules/
 .phpunit.result.cache
 vendor/
 dist/
-build/*.zip
 dev/wordpress/
 dev/.wp/
 .idea/
@@ -14,3 +13,4 @@ dev/menu-preview/
 dev/checkout-preview/
 dev/reservations-preview/
 .smoke/
+build/
