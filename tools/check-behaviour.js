@@ -110,6 +110,18 @@ function dom(html, files, globals) {
 		doc.window.eval(code);
 	});
 
+	// The scripts boot on DOMContentLoaded when they are evaluated while the
+	// document is still loading — which it always is here, because `dom()` runs
+	// synchronously. Whether they booted at all therefore used to depend on the
+	// jsdom version's readyState timing: under jsdom 31 the document had already
+	// reached 'complete' and `boot()` ran inline, under jsdom 26 it had not and
+	// two menu tests failed on a script that was waiting for an event this
+	// harness never fired. Fire it explicitly so the gate tests the product
+	// rather than the library's startup timing.
+	if (doc.window.document.readyState === 'loading') {
+		doc.window.document.dispatchEvent(new doc.window.Event('DOMContentLoaded', { bubbles: true }));
+	}
+
 	return doc;
 }
 

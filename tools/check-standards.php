@@ -53,6 +53,34 @@ function cp_collect_php( string $root ): array {
 
 $files = cp_collect_php( $root );
 
+// The product files are audited as shipped, but the PHP 7.4 floor applies to the
+// test suite too: the suite runs on the 7.4 matrix job, and a PHP 8-only call in a
+// test fails the build just as hard as one in `includes/`. `cp_collect_php()`
+// deliberately skips `/tests/` (the fake WordPress bootstrap has no Input helper),
+// so the compatibility rule is re-run over the test files here rather than
+// loosening the exclusion for every rule.
+$test_files = array();
+
+foreach ( array( 'cafe-core/tests', 'tools/run-tests.php' ) as $dir ) {
+	$base = $root . '/' . $dir;
+
+	if ( ! is_dir( $base ) ) {
+		continue;
+	}
+
+	$it = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $base, FilesystemIterator::SKIP_DOTS ) );
+
+	foreach ( $it as $file ) {
+		if ( ! $file->isFile() || 'php' !== $file->getExtension() ) {
+			continue;
+		}
+
+		$test_files[] = $file->getPathname();
+	}
+}
+
+sort( $test_files );
+
 if ( ! $files ) {
 	echo "No product PHP files yet — Phase 0 ships documentation only.\n";
 	echo "Static audit is wired up and will run as soon as Phase 1 adds code.\n";
@@ -94,7 +122,7 @@ $php8_patterns = array(
 
 $superglobals = array( '$_POST', '$_GET', '$_REQUEST', '$_COOKIE', '$_FILES', '$_SERVER' );
 
-foreach ( $files as $file ) {
+foreach ( array_merge( $files, $test_files ) as $file ) {
 	$rel   = str_replace( $root . '/', '', $file );
 	$code  = (string) file_get_contents( $file );
 	$lines = explode( "\n", $code );
@@ -113,8 +141,16 @@ foreach ( $files as $file ) {
 		}
 	}
 
+	$is_test_file = 0 === strpos( $rel, 'cafe-core/tests/' ) || 0 === strpos( $rel, 'tools/run-tests.php' );
+
 	foreach ( $lines as $i => $line ) {
 		$n     = $i + 1;
+
+		if ( $is_test_file ) {
+			// Only the interpreter floor applies here; the remaining rules describe
+			// how product code must be written, not how a test drives it.
+			continue;
+		}
 		$trim  = ltrim( $line );
 		$isComment = 0 === strpos( $trim, '*' ) || 0 === strpos( $trim, '//' ) || 0 === strpos( $trim, '/*' );
 

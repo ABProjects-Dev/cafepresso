@@ -136,7 +136,7 @@ test( 'Notifications: the email channel uses the site domain when no sender is s
 	$joined = implode( "\n", $mail['headers'] );
 
 	Assert::contains( 'wordpress@', $joined, 'a From header is always set' );
-	Assert::false( str_contains( $joined, 'guest@example.test' ), 'an admin message does not carry the guest as Reply-To' );
+	Assert::false( \CafePress\CafeCore\Helpers\Str::contains( $joined, 'guest@example.test' ), 'an admin message does not carry the guest as Reply-To' );
 } );
 
 test( 'Notifications: a configured sender and a guest Reply-To are honoured', function () {
@@ -336,7 +336,7 @@ test( 'Notifications: an API key never reaches an error message', function () {
 	);
 
 	Assert::false( $result['ok'] );
-	Assert::false( str_contains( $result['error'], 'super-secret-key' ), 'the key is scrubbed' );
+	Assert::false( \CafePress\CafeCore\Helpers\Str::contains( $result['error'], 'super-secret-key' ), 'the key is scrubbed' );
 	Assert::contains( '[redacted]', $result['error'] );
 } );
 
@@ -487,14 +487,14 @@ test( 'Notifications: the log records what happened and masks who it went to', f
 	Assert::same( Log::STATUS_SENT, $email_rows[0]['status'] );
 	Assert::contains( '@example.test', $email_rows[0]['recipient'] );
 	Assert::contains( '*', $email_rows[0]['recipient'], 'the local part is masked' );
-	Assert::true( ! str_contains( $email_rows[0]['recipient'], 'admin@' ), 'the full address is not in the log' );
+	Assert::true( ! \CafePress\CafeCore\Helpers\Str::contains( $email_rows[0]['recipient'], 'admin@' ), 'the full address is not in the log' );
 } );
 
 test( 'Notifications: masking keeps the shape of an address and a phone', function () {
 	Assert::same( 'a****@example.test', Log::mask( 'admin@example.test' ) );
 	Assert::same( '', Log::mask( '' ) );
 	Assert::contains( '*', Log::mask( '09123456789' ) );
-	Assert::false( str_contains( Log::mask( '09123456789' ), '12345' ) );
+	Assert::false( \CafePress\CafeCore\Helpers\Str::contains( Log::mask( '09123456789' ), '12345' ) );
 } );
 
 test( 'Notifications: a failed send is queued for one retry', function () {
@@ -663,7 +663,7 @@ test( 'Notifications: a confirmation says exactly that, and a cancellation says 
 	$cancelled = $GLOBALS['cafecore_test_mail'][1];
 
 	Assert::contains( 'cancelled', $cancelled['subject'] );
-	Assert::false( str_contains( $cancelled['message'], 'Change or cancel' ), 'a cancelled booking offers no cancel link' );
+	Assert::false( \CafePress\CafeCore\Helpers\Str::contains( $cancelled['message'], 'Change or cancel' ), 'a cancelled booking offers no cancel link' );
 } );
 
 test( 'Notifications: a contact message is taken over rather than silently mailed', function () {
