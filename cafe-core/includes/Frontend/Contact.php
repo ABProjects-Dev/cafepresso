@@ -153,7 +153,16 @@ final class Contact {
 		$handled = (bool) apply_filters( 'cafecore/contact/handled', false, $name, $email, $message );
 
 		if ( ! $handled ) {
-			$to      = (string) Settings::get( 'contact.email', get_option( 'admin_email' ) );
+			$to = Sanitizer::email( (string) Settings::get( 'contact.email', '' ) );
+
+			// A saved-but-empty contact address is not a missing one: the settings
+			// form stores '' when the owner clears the field, and `Settings::get()`
+			// then never falls back to the default, so `wp_mail('')` used to hand
+			// the guest's message to nobody. Fall back to the site admin address.
+			if ( '' === $to ) {
+				$to = Sanitizer::email( (string) get_option( 'admin_email', '' ) );
+			}
+
 			$subject = sprintf(
 				/* translators: %s: site name. */
 				__( 'New message from the contact form on %s', 'cafe-core' ),

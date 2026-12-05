@@ -341,12 +341,15 @@ Deliberately **not** done in this phase:
 - **No message store.** The contact form mails; storing messages in a table nobody
   opens would be worse. Phase 8 owns notifications and will own the log.
 - **No order tracking without a matching phone.** An order id alone is guessable.
-- **Not exercised on a live WordPress in this sandbox**: `dev/wordpress-smoke.sh` is now
-  a real script (activation, CPT/taxonomy, provisioning, preset install twice, template
-  resolution, and HTTP 200s on `/menu/`, `/gallery/`, `/contact/`, `/order-tracking/`),
-  but this sandbox has no PHP with `pdo_sqlite` and no network to wordpress.org, so it
-  has been syntax-checked (`bash -n`) and its preflight exercised — it has **not** been
-  run end to end. That stays a Phase 9 item.
+- **Exercised on a live WordPress.** `dev/wordpress-smoke.sh` boots a real WP 6.7
+  with the SQLite drop-in (fetched from `codeload.github.com`, because wordpress.org
+  is filtered here), activates the plugin and theme, installs the demo preset twice,
+  checks the tables, the cron, a real dispatch and both admin screens, then requests
+  every provisioned page and asserts it renders its own content. It reports
+  `17 passed, 0 failed` with 47 PHP assertions inside it. It is what found the three
+  Phase 9 defects: unloaded `Admin`/`Frontend` modules, the swallowed contact
+  message, and the empty-recipient fallback. No browser is involved, so paint and
+  JavaScript layout are still covered only by jsdom.
 
 ### Phase 8 — Notifications & integrations  ✅ done
 | Item | Status | Files |
@@ -414,7 +417,7 @@ Deliberately **not** done in this phase:
 | Behaviour pass (new, jsdom) | ✅ | `19 passed, 0 failed` on the real `menu.js` / `reservations.js` |
 | QA runner | ✅ | `tools/qa.sh` — all seven gates in order |
 | CI matrix | 🟡 written, **never executed** | `.github/workflows/qa.yml` (PHP 7.4/8.1/8.3/8.5 + jsdom + WP smoke) |
-| WordPress integration smoke | ⬜ **not run** | `dev/wordpress-smoke.sh` extended (tables, cron, a real dispatch, screen render) but blocked: no network, no `pdo_sqlite` |
+| WordPress integration smoke | ✅ **run** | `dev/wordpress-smoke.sh`: WP 6.7 + SQLite fetched from codeload.github.com, installed with `wp_install()`. `Smoke result: 17 passed, 0 failed` (47 PHP assertions). Found three product defects that every other gate had missed — see `docs/testing.md` §Phase 9 |
 | RTL visual review | 🟡 static only | 0 physical-direction declarations outside `rtl.css`; no browser render |
 | Real browser / Playwright | ⬜ | Playwright CDN blocked in sandbox |
 | Real SMTP / SMS / WhatsApp | ⬜ | merchant credentials required |

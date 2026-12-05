@@ -411,6 +411,33 @@ final class Notifier {
 			return (bool) $handled;
 		}
 
+		/*
+		 * Claiming the message is unconditional — this method returning false would
+		 * hand the guest's words back to `wp_mail()` — but a *silent* drop is not
+		 * acceptable. Phase 8 shipped `contact_message` outside the default enabled
+		 * events while claiming the message here, so on a fresh install every contact
+		 * message went nowhere: no email, no log row, no trace. The default is fixed,
+		 * and this guard keeps an owner who deliberately turns the event off from
+		 * losing messages without a sign: one log row says so, and the site admin
+		 * still gets the words by plain mail.
+		 */
+		if ( ! ( new Dispatcher() )->event_enabled( 'contact_message' ) ) {
+			Log::record(
+				new Event(
+					'contact_message',
+					Event::AUDIENCE_ADMIN,
+					__( 'Contact form message (event disabled)', 'cafe-core' ),
+					__( 'The contact message event is turned off in the notification settings, so it was mailed to the site admin directly instead.', 'cafe-core' ),
+					array( 'name' => $name, 'email' => $email )
+				),
+				'email',
+				Log::STATUS_SKIPPED,
+				__( 'The contact message event is turned off; the message was sent by wp_mail() instead.', 'cafe-core' )
+			);
+
+			return false;
+		}
+
 		$this->dispatch(
 			new Event(
 				'contact_message',

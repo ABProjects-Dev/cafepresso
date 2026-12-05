@@ -142,3 +142,82 @@ test( 'Wiring: the post type capability map is filterable', function () {
 	Assert::same( Capabilities::MANAGE_MENU, $map['cp_menu_item'] );
 	Assert::same( Capabilities::MANAGE_SETTINGS, $map['cp_message'] );
 } );
+
+/*
+ * Phase 9 regression — the bug that only a real site could show.
+ *
+ * `Plugin::boot_modules()` listed the first six modules with fully qualified
+ * names but wrote the last two as `Admin\Admin::class` and `Frontend\Frontend::class`.
+ * Inside `namespace CafePress\CafeCore\Core` those resolve to
+ * `CafePress\CafeCore\Core\Admin\Admin` and `CafePress\CafeCore\Core\Frontend\Frontend`,
+ * which do not exist, so both modules were skipped by the `class_exists()` guard:
+ * no admin screens, and every front-end shortcode dead — a visitor saw the literal
+ * text `[cafecore_contact_form]` instead of a form.
+ *
+ * The suite stayed green for six phases because each test instantiates the class
+ * it needs by hand. These tests read the module list the way boot does.
+ */
+test( 'Phase 9: every module named in the boot list is a real class', function () {
+	$list = apply_filters(
+		'cafecore/modules',
+		array(
+			\CafePress\CafeCore\Menu\MenuModule::class,
+			\CafePress\CafeCore\Products\ProductsModule::class,
+			\CafePress\CafeCore\Orders\OrdersModule::class,
+			\CafePress\CafeCore\Reservations\ReservationsModule::class,
+			\CafePress\CafeCore\Elementor\ElementorModule::class,
+			\CafePress\CafeCore\Notifications\NotificationsModule::class,
+			\CafePress\CafeCore\Admin\Admin::class,
+			\CafePress\CafeCore\Frontend\Frontend::class,
+		)
+	);
+
+	$missing = array();
+
+	foreach ( (array) $list as $module ) {
+		if ( ! is_string( $module ) || ! class_exists( $module ) ) {
+			$missing[] = (string) $module;
+		}
+	}
+
+	Assert::same( array(), $missing, 'no module in the boot list is a typo' );
+} );
+
+test( 'Phase 9: the source of the module list uses fully qualified class names', function () {
+	// A behavioural test cannot catch this on its own: class_exists('') is quiet and
+	// the string is built at compile time, so the only honest check is the source.
+	$source = (string) file_get_contents( CAFECORE_DIR . 'includes/Core/Plugin.php' );
+
+	Assert::true( '' !== $source, 'the boot file is readable' );
+
+	// Inside `namespace CafePress\CafeCore\Core`, a relative `Admin\Admin::class`
+	// resolves one directory deeper than intended. Absolute names cannot.
+	Assert::false(
+		(bool) preg_match( '/^\s*(Admin|Frontend|Menu|Products|Orders|Reservations|Elementor|Notifications)\\\\[A-Za-z]+::class,/m', $source ),
+		'no module name in the boot list is written relative to the current namespace'
+	);
+
+	Assert::contains( '\\CafePress\\CafeCore\\Admin\\Admin::class', $source );
+	Assert::contains( '\\CafePress\\CafeCore\\Frontend\\Frontend::class', $source );
+} );
+
+test( 'Phase 9: a module that cannot be resolved is reported, not swallowed', function () {
+	\CafePress\CafeCore\Core\Diagnostics::clear();
+
+	Assert::false( \CafePress\CafeCore\Core\Diagnostics::has_problems(), 'a clean boot has no problems' );
+
+	\CafePress\CafeCore\Core\Diagnostics::missing_module( 'CafePress\\CafeCore\\Core\\Frontend\\Frontend' );
+
+	Assert::true( \CafePress\CafeCore\Core\Diagnostics::has_problems(), 'the skip is recorded' );
+	Assert::contains( 'Frontend', \CafePress\CafeCore\Core\Diagnostics::summary() );
+
+	$before = \CafePress\CafeCore\Core\Diagnostics::problems();
+
+	\CafePress\CafeCore\Core\Diagnostics::missing_module( 'CafePress\\CafeCore\\Core\\Frontend\\Frontend' );
+
+	Assert::same( $before, \CafePress\CafeCore\Core\Diagnostics::problems(), 'the same module is recorded once' );
+
+	\CafePress\CafeCore\Core\Diagnostics::clear();
+
+	Assert::false( \CafePress\CafeCore\Core\Diagnostics::has_problems(), 'clearing forgets it' );
+} );

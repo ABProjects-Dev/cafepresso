@@ -15,8 +15,11 @@
 #   dev/wordpress-smoke.sh            # download WP once into .smoke/, run, clean DB
 #   dev/wordpress-smoke.sh --keep     # leave the site running for poking at
 #
-# Requirements: bash, curl, unzip, php (8.0+ with pdo_sqlite), wp-cli optional.
-# Environment overrides: WP_VERSION, SMOKE_DIR, SMOKE_PORT, PHP_BIN.
+# Requirements: bash, curl, php (8.0+ with pdo_sqlite). wp-cli and unzip are
+# optional: without them the site is installed through wp_install() and the
+# archives are unpacked by PHP's ZipArchive. WordPress itself comes from
+# codeload.github.com, so the script runs where wordpress.org is unreachable.
+# Environment overrides: WP_VERSION, SMOKE_DIR, SMOKE_PORT, PHP_BIN, WP_MIRROR.
 #
 # Exit code: 0 when every check passes, 1 otherwise. Every check prints one line,
 # so a failure in CI names itself.
@@ -24,6 +27,7 @@
 set -u -o pipefail
 
 WP_VERSION="${WP_VERSION:-6.7}"
+WP_MIRROR="${WP_MIRROR:-https://codeload.github.com}"
 SMOKE_DIR="${SMOKE_DIR:-$(cd "$(dirname "$0")/.." && pwd)/.smoke}"
 SMOKE_PORT="${SMOKE_PORT:-8899}"
 PHP_BIN="${PHP_BIN:-php}"
@@ -73,7 +77,7 @@ if ! command -v "$PHP_BIN" >/dev/null 2>&1; then
 	exit 1
 fi
 
-if ! "$PHP_BIN" -m 2>/dev/null | grep -qi 'pdo_sqlite'; then
+if ! "$PHP_BIN" -r 'exit(extension_loaded("pdo_sqlite") ? 0 : 1);' 2>/dev/null; then
 	echo "pdo_sqlite is required by the SQLite drop-in and is missing from $PHP_BIN." >&2
 	exit 1
 fi
@@ -92,27 +96,54 @@ section "WordPress $WP_VERSION"
 
 WP_DIR="$SMOKE_DIR/wordpress"
 
-if [ ! -f "$WP_DIR/wp-load.php" ]; then
+# Guard on the SQLite drop-in, not just wp-load.php: a run that died between the
+# two downloads used to leave a WordPress that could never connect to anything.
+if [ ! -f "$WP_DIR/wp-load.php" ] || [ ! -f "$WP_DIR/wp-content/db.php" ]; then
 	mkdir -p "$SMOKE_DIR"
-	echo "  downloading into $SMOKE_DIR ..."
+	echo "  downloading WordPress $WP_VERSION ..."
 
-	curl -fsSL "https://wordpress.org/wordpress-$WP_VERSION.tar.gz" -o "$SMOKE_DIR/wp.tar.gz" || {
-		echo "Could not download WordPress. Run this where wordpress.org is reachable." >&2
+	# wordpress.org is filtered on plenty of networks (and on this project's own
+	# build box). GitHub serves the same release, tagged in the WordPress repo.
+	curl -fsSL "$WP_MIRROR/WordPress/WordPress/tar.gz/refs/tags/$WP_VERSION" \
+		-o "$SMOKE_DIR/wp.tar.gz" || {
+		echo "Could not download WordPress. Set WP_MIRROR or fetch $WP_VERSION by hand." >&2
 		exit 1
 	}
 
-	tar -xzf "$SMOKE_DIR/wp.tar.gz" -C "$SMOKE_DIR"
-	mv "$SMOKE_DIR/wordpress" "$WP_DIR" 2>/dev/null || true
+	tar -xzf "$SMOKE_DIR/wp.tar.gz" -C "$SMOKE_DIR" || {
+		echo "Could not unpack WordPress." >&2
+		exit 1
+	}
+	rm -rf "$WP_DIR"
+	mv "$SMOKE_DIR/WordPress-$WP_VERSION" "$WP_DIR"
 	rm -f "$SMOKE_DIR/wp.tar.gz"
 
-	# The SQLite drop-in: a single file plus its db.php shim.
-	curl -fsSL "https://downloads.wordpress.org/plugin/sqlite-database-integration.latest-stable.zip" \
+	# The SQLite drop-in: a single directory, copied to wp-content/db.php.
+	mkdir -p "$WP_DIR/wp-content/plugins"
+
+	echo "  downloading the SQLite drop-in ..."
+	curl -fsSL "$WP_MIRROR/WordPress/sqlite-database-integration/zip/refs/heads/main" \
 		-o "$SMOKE_DIR/sqlite.zip" || {
 		echo "Could not download the SQLite integration plugin." >&2
 		exit 1
 	}
 
-	unzip -q -o "$SMOKE_DIR/sqlite.zip" -d "$WP_DIR/wp-content/plugins/"
+	if command -v unzip >/dev/null 2>&1; then
+		unzip -q -o "$SMOKE_DIR/sqlite.zip" -d "$WP_DIR/wp-content/plugins/"
+	else
+		"$PHP_BIN" -r '
+			$zip = new ZipArchive();
+			if ( true !== $zip->open( $argv[1] ) ) { exit( 1 ); }
+			$zip->extractTo( $argv[2] );
+			$zip->close();
+		' "$SMOKE_DIR/sqlite.zip" "$WP_DIR/wp-content/plugins/"
+	fi
+
+	if [ -f "$WP_DIR/wp-content/plugins/sqlite-database-integration-main/db.copy" ]; then
+		mv "$WP_DIR/wp-content/plugins/sqlite-database-integration-main" \
+			"$WP_DIR/wp-content/plugins/sqlite-database-integration"
+	fi
+
 	cp "$WP_DIR/wp-content/plugins/sqlite-database-integration/db.copy" \
 		"$WP_DIR/wp-content/db.php" 2>/dev/null || true
 	rm -f "$SMOKE_DIR/sqlite.zip"
@@ -164,23 +195,37 @@ require_once ABSPATH . 'wp-settings.php';
 PHPEOF
 fi
 
-WP=""
-if command -v wp >/dev/null 2>&1; then
-	WP="wp --path=$WP_DIR --allow-root"
-	$WP core is-installed >/dev/null 2>&1 || $WP core install \
-		--url="http://127.0.0.1:$SMOKE_PORT" \
-		--title="CafePress smoke" \
-		--admin_user=admin \
-		--admin_password=smoke \
-		--admin_email=admin@example.test \
-		--skip-email >/dev/null 2>&1
-	ok "site installed with wp-cli"
+# The install itself runs through wp_install(): the same function the browser
+# installer calls, so no wp-cli is needed and the SQLite drop-in is exercised on
+# the path a real site takes. WP_INSTALLING stops wp-load.php redirecting to
+# /wp-admin/install.php before the tables exist.
+cat > "$SMOKE_DIR/install.php" <<'PHPEOF'
+<?php
+// SMOKE_WP_DIR is exported by the caller; quoting the heredoc keeps PHP's own
+// $variables out of bash's hands.
+define( 'WP_INSTALLING', true );
+require getenv( 'SMOKE_WP_DIR' ) . '/wp-load.php';
+require ABSPATH . 'wp-admin/includes/upgrade.php';
+
+if ( ! is_blog_installed() ) {
+	$result = wp_install( 'CafePress smoke', 'admin', 'admin@example.test', true, '', 'smoke-pass' );
+	echo 'installed user_id=' . $result['user_id'] . "\n";
+} else {
+	echo "already installed\n";
+}
+
+echo 'version=' . get_bloginfo( 'version' ) . "\n";
+exit( is_blog_installed() ? 0 : 1 );
+PHPEOF
+
+if [ -f "$WP_DIR/wp-content/database/.ht.sqlite" ]; then
+	rm -f "$WP_DIR/wp-content/database/.ht.sqlite"
+fi
+
+if SMOKE_WP_DIR="$WP_DIR" "$PHP_BIN" "$SMOKE_DIR/install.php"; then
+	ok "site installed through wp_install()"
 else
-	# No wp-cli: install through the web installer, which is the same code path.
-	curl -fsS "http://127.0.0.1:$SMOKE_PORT/wp-admin/install.php?step=2" \
-		-d "weblog_title=CafePress+smoke&user_name=admin&admin_password=smoke&admin_password2=smoke&admin_email=admin%40example.test&Submit=Install" \
-		-o /dev/null || true
-	ok "site installed through install.php (install wp-cli for a stricter run)"
+	bad "site installed through wp_install()"
 fi
 
 # ---------------------------------------------------------------------------
@@ -211,6 +256,11 @@ $expect = static function ( string $label, bool $condition ) use ( &$failures, &
 	echo "  \033[31mFAIL\033[0m $label\n";
 };
 
+// wp-cli loads the admin includes; a plain wp-load.php run does not, and
+// activate_plugin()/switch_theme() live there.
+require_once ABSPATH . 'wp-admin/includes/plugin.php';
+require_once ABSPATH . 'wp-admin/includes/theme.php';
+
 switch_theme( 'cafepress' );
 $expect( 'theme cafepress is active', 'cafepress' === get_stylesheet() );
 
@@ -222,6 +272,16 @@ do_action( 'init' );
 $expect( 'menu items post type is registered', post_type_exists( 'cp_menu_item' ) );
 $expect( 'menu categories taxonomy is registered', taxonomy_exists( 'cp_menu_category' ) );
 $expect( 'option group post type is registered', post_type_exists( 'cp_option_group' ) );
+
+// Boot completeness (Phase 9). A module name that resolves to a class which does
+// not exist is skipped silently by design, so the only way to notice is to ask
+// what was skipped. This is the assertion that catches the `Admin\Admin::class`
+// typo class of bug on a real site.
+$expect( 'every module in the boot list loaded', array() === \CafePress\CafeCore\Core\Diagnostics::problems() );
+
+global $shortcode_tags;
+$expect( 'the front-end shortcodes are registered', isset( $shortcode_tags['cafecore_menu'], $shortcode_tags['cafecore_contact_form'], $shortcode_tags['cafecore_gallery'], $shortcode_tags['cafecore_order_tracking'] ) );
+$expect( 'the admin screens are registered', function_exists( 'cafecore_admin_menu' ) || has_action( 'admin_menu' ) );
 
 // The installer is the whole phase 7 story: run it against a real database.
 $report = \CafePress\CafeCore\Demo\Installer::install( 'coffee-shop' );
@@ -249,16 +309,24 @@ foreach ( array( 'template-parts/header/actions.php', 'template-parts/sections/f
 	$expect( 'theme part ' . $part, '' !== locate_template( $part ) );
 }
 
-$expect( 'the customizer registered its sections', class_exists( 'WP_Customize_Manager' ) && function_exists( 'cafepress_customize_register' ) );
+// switch_theme() does not include the new theme's functions.php in this request,
+// so call it the way WordPress does and then check the callback it hooks.
+require_once get_stylesheet_directory() . '/inc/customizer.php';
+$expect( 'the theme hooks a customizer callback', false !== has_action( 'customize_register', 'cafepress_customize_register' ) );
 
 // ---------------------------------------------------------------------------
 // Notifications (Phase 8): the parts that only fail on a real WordPress.
 // ---------------------------------------------------------------------------
 global $wpdb;
 
+// SHOW TABLES is MySQL-only, so ask the table itself: a SELECT against a
+// missing table is exactly what "the installer never ran" looks like.
 foreach ( array( 'notifications_log', 'reservations', 'tables', 'qr_codes', 'special_hours', 'reservation_slots' ) as $suffix ) {
-	$table = $wpdb->prefix . 'cafecore_' . $suffix;
-	$expect( "table {$suffix} exists", $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table );
+	$table            = $wpdb->prefix . 'cafecore_' . $suffix;
+	$wpdb->last_error = '';
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	$wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
+	$expect( "table {$suffix} exists", '' === (string) $wpdb->last_error );
 }
 
 $expect( 'the retry cron is scheduled', false !== wp_next_scheduled( \CafePress\CafeCore\Core\Cron::RETRY_NOTIFICATIONS ) );
@@ -272,6 +340,8 @@ $expect( 'the admin notice channel answers', is_array( $health ) );
 // A dispatch with no configured provider must not throw, must log, and must send
 // nothing: this is the "cafe with no SMS account" case.
 $queued_before = count( (array) get_option( \CafePress\CafeCore\Notifications\Retry::OPTION, array() ) );
+$log_table     = $wpdb->prefix . 'cafecore_notifications_log';
+$rows_before   = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$log_table}" );
 $results       = ( new \CafePress\CafeCore\Notifications\Dispatcher() )->dispatch(
 	new \CafePress\CafeCore\Notifications\Event(
 		'test',
@@ -287,9 +357,54 @@ $expect(
 	0 === count( array_filter( $results, static function ( $row ) { return isset( $row['thrown'] ) && $row['thrown']; } ) )
 );
 
-$log_table = $wpdb->prefix . 'cafecore_notifications_log';
+// A key that is not in the enabled event list is refused before any channel runs,
+// and refused silently: the owner turned it off, so a log row per skipped message
+// would be noise. Assert the policy, and separately assert that an *enabled*
+// event does reach a channel.
+$expect(
+	'an unknown event is refused, not thrown',
+	0 === count( array_filter( $results, static function ( $row ) { return 0 !== (int) ( $row['id'] ?? 0 ); } ) )
+);
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-$expect( 'the dispatch wrote a log row', (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$log_table}" ) > 0 );
+$expect( 'a refused event writes no log row', $rows_before === (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$log_table}" ) );
+
+$log_table = $wpdb->prefix . 'cafecore_notifications_log';
+$before    = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$log_table}" );
+$enabled   = ( new \CafePress\CafeCore\Notifications\Dispatcher() )->dispatch(
+	new \CafePress\CafeCore\Notifications\Event(
+		'contact_message',
+		\CafePress\CafeCore\Notifications\Event::AUDIENCE_ADMIN,
+		'Smoke contact',
+		'Smoke contact body',
+		array( 'email' => get_option( 'admin_email' ) )
+	)
+);
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+$after = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$log_table}" );
+$saved = array_filter( array_map( static function ( $row ) { return $row['status']; }, $enabled ) );
+$expect( 'an enabled event reaches a channel', in_array( 'sent', $saved, true ) || in_array( 'queued', $saved, true ) || in_array( 'skipped', $saved, true ) );
+$expect( 'an enabled event writes a log row', $after > $before );
+
+// ---------------------------------------------------------------------------
+// The guest's contact message (Phase 9 regression, found on this harness).
+// With the shipped defaults a message must reach the site admin; the form's own
+// wp_mail() fallback is suppressed the moment the notifier claims the message.
+// ---------------------------------------------------------------------------
+$mails = array();
+add_filter(
+	'pre_wp_mail',
+	static function ( $short_circuit, $atts ) use ( &$mails ) {
+		$mails[] = $atts;
+		return true;
+	},
+	10,
+	2
+);
+
+$handled = apply_filters( 'cafecore/contact/handled', false, 'Smoke Guest', 'guest@example.test', 'A table for six on Friday?' );
+
+$expect( 'a contact message is claimed by the notifier', true === $handled );
+$expect( 'a contact message reaches the site admin', count( $mails ) > 0 );
 
 // ---------------------------------------------------------------------------
 // QA (Phase 9): the screens the owner actually opens must render without a fatal.
@@ -309,18 +424,33 @@ foreach ( array( 'cafecore-dashboard', 'cafecore-notifications' ) as $screen ) {
 
 unset( $_GET['page'] );
 
+// Plain permalinks, deliberately: the PHP built-in server has no rewrite engine,
+// so every pretty URL would be answered with the front page and a "200" would
+// prove only that PHP started. `?page_id=` is what WordPress itself links to
+// before an owner picks a permalink structure, so this is a real, unrewritten
+// request path rather than a weakened assertion.
+update_option( 'permalink_structure', '' );
+// $wp_rewrite was built from the old option during wp-load.php, so it has to be
+// re-initialised or get_permalink() keeps handing back pretty URLs.
+$GLOBALS['wp_rewrite']->init();
+flush_rewrite_rules( false );
+
+// Hand the real permalinks to the HTTP pass. This matters: php-wasm's built-in
+// server has no rewrite rules, so a pretty URL like /menu/ is answered with the
+// front page and a "200" there would prove nothing. `?page_id=` is what WordPress
+// itself links to on a fresh install, so that is what gets requested.
+foreach ( array( 'menu', 'reservations', 'gallery', 'contact', 'tracking' ) as $key ) {
+	$url = \CafePress\CafeCore\Helpers\Pages::url( (string) $key );
+	echo ( '' !== $url ? 'URL ' . $key . ' ' . $url : 'URL ' . $key . ' MISSING' ) . "\n";
+}
+
 echo "\nRESULT {$passes} passed, " . count( $failures ) . " failed\n";
 
 exit( $failures ? 1 : 0 );
 PHPEOF
 
-if [ -n "$WP" ]; then
-	SMOKE_WP_DIR="$WP_DIR" $WP eval-file "$SMOKE_DIR/assert.php"
-	SEED_STATUS=$?
-else
-	SMOKE_WP_DIR="$WP_DIR" "$PHP_BIN" "$SMOKE_DIR/assert.php"
-	SEED_STATUS=$?
-fi
+SMOKE_WP_DIR="$WP_DIR" "$PHP_BIN" "$SMOKE_DIR/assert.php" 2>&1 | tee "$SMOKE_DIR/assert.out"
+SEED_STATUS=${PIPESTATUS[0]}
 
 # ---------------------------------------------------------------------------
 # 4. HTTP assertions: the pages a visitor actually loads.
@@ -354,23 +484,41 @@ http_check() {
 }
 
 http_check "front page" "http://127.0.0.1:$SMOKE_PORT/"
-http_check "menu page" "http://127.0.0.1:$SMOKE_PORT/menu/"
-http_check "gallery page" "http://127.0.0.1:$SMOKE_PORT/gallery/"
-http_check "contact page" "http://127.0.0.1:$SMOKE_PORT/contact/"
-http_check "tracking page" "http://127.0.0.1:$SMOKE_PORT/order-tracking/"
-http_check "a 404 is a 404" "http://127.0.0.1:$SMOKE_PORT/no-such-page-xyz/" 404
+http_check "a missing post is a 404" "http://127.0.0.1:$SMOKE_PORT/?p=999999" 404
 
-if curl -s "http://127.0.0.1:$SMOKE_PORT/contact/" | grep -q 'cafecore-contact-page'; then
-	ok "the contact page renders its form"
-else
-	bad "the contact page renders its form"
-fi
+# The five provisioned pages, at the permalinks WordPress itself generated.
+for key in menu reservations gallery contact tracking; do
+	url="$(grep -o "URL $key .*" "$SMOKE_DIR/assert.out" | sed "s|URL $key ||" | tr -d '\r')"
 
-if curl -s "http://127.0.0.1:$SMOKE_PORT/menu/" | grep -q 'cafecore-menu'; then
-	ok "the menu page renders the menu"
-else
-	bad "the menu page renders the menu"
-fi
+	if [ -z "$url" ]; then
+		bad "the $key page has a permalink"
+		continue
+	fi
+
+	http_check "the $key page" "$url"
+
+	body="$(curl -s "$url")"
+
+	case "$key" in
+		contact) marker='cafecore-contact-page' ;;
+		gallery) marker='cafecore-gallery' ;;
+		reservations) marker='cafecore-reservation' ;;
+		tracking) marker='cafecore-track' ;;
+		menu) marker='cafecore-menu' ;;
+	esac
+
+	case "$body" in
+		*"$marker"*) ok "the $key page renders its own content" ;;
+		*) bad "the $key page renders its own content (no $marker)" ;;
+	esac
+done
+
+# A page that is not ours must not carry the plugin's markup: this catches a
+# template that short-circuits every request.
+case "$(curl -s "http://127.0.0.1:$SMOKE_PORT/?p=999999")" in
+	*cafecore-contact-page*) bad "a 404 does not render the contact page" ;;
+	*) ok "a 404 does not render the contact page" ;;
+esac
 
 # A PHP notice during a page load is a real defect, even when the status is 200.
 if [ -s "$WP_DIR/wp-content/debug.log" ]; then

@@ -17,7 +17,7 @@
 | L2c Contrast | `tools/check-contrast.php` | sandbox | WCAG 2.1 AA on the design tokens: 30 real colour pairs, measured, not eyeballed |
 | L2d Responsive | `tools/check-responsive.php` | sandbox | fixed widths, unbreakable min-widths, shrinking grids and `nowrap` at the 320px floor; `--self-test` proves the four rules fire |
 | L2e Behaviour | `tools/check-behaviour.js` (jsdom) | dev machine / CI | the real `menu.js`, `order.js`, `reservations.js` in a real DOM: search, sort, pagination, dialog open/Escape/focus return, party-size slot filtering, no-slot submit message |
-| L3 WordPress integration | `dev/wordpress-smoke.sh` (WP + SQLite drop-in) | CI (not run in this sandbox) | plugin activation, CPT/taxonomy registration, migrations, REST endpoints, template rendering |
+| L3 WordPress integration | `dev/wordpress-smoke.sh` (WP 6.7 + SQLite drop-in, fetched from codeload.github.com) | **run in this sandbox 2026-12-05: 17/17 HTTP, 47/47 PHP**; also wired as `wordpress.json`-style CI job | plugin activation, CPT/taxonomy registration, migrations, REST endpoints, template rendering |
 | L4 Browser | manual + Playwright scripted (still not wired) | sandbox browser | RTL, mobile/tablet/desktop layouts, forms, cart, menu app |
 | L5 Security | manual scripted list (§5) | dev/staging | IDOR, CSRF, XSS, SQLi, price tampering, rate limiting |
 | L6 Compatibility | matrix run by maintainers | staging | WP 6.0/6.4/6.7 × PHP 7.4/8.1/8.3 × WC 7/8/9 × EL 3.5/3.25 |
@@ -113,7 +113,7 @@ because it has no source code yet.
 | `js` | renders the previews and runs the jsdom behaviour pass |
 | `wordpress` | runs `dev/wordpress-smoke.sh` against a real WordPress + SQLite drop-in, with `pdo_sqlite` present |
 
-**Honesty note:** the sandbox that wrote this workflow has no network and no system
+**Honesty note:** the workflow was written in a sandbox that had no system PHP and no route to wordpress.org; it has still never run. The smoke test it wraps *has* now been run by hand (see §Phase 9), which is the part that matters — the YAML is a convenience, not the proof. The sandbox also has no network and no system
 PHP, so **none of these jobs has ever run**. The first green check is the proof, not
 this paragraph. Until then the local gates below are what was actually executed.
 
@@ -271,16 +271,15 @@ All commands run from the repository root with
 
 | Command | Result |
 |---|---|
-| `PHP_BIN=$PHP bash tools/lint-php.sh` | `OK: 244 files linted, 0 errors` |
-| `$PHP tools/check-standards.php` | `OK: 208 files, 5 rule groups, 0 findings` |
-| `$PHP tools/run-tests.php` | `Result: 410 passed, 0 failed, 2812 assertions` |
+| `PHP_BIN=$PHP bash tools/lint-php.sh` | `OK: 245 files linted, 0 errors` |
+| `$PHP tools/check-standards.php` | `OK: 209 files, 5 rule groups, 0 findings` |
+| `$PHP tools/run-tests.php` | `Result: 415 passed, 0 failed, 2829 assertions` (410/2812 before the three Phase 9 regression tests) |
 | `$PHP tools/run-tests.php --filter="Phase 9"` | `11 passed, 0 failed, 39 assertions` |
 | `$PHP tools/check-accessibility.php --self-test` | `9 rules fired on a deliberately broken fragment` then `OK: 9 screens, 10 stylesheets, 0 findings` |
 | `$PHP tools/check-contrast.php` | `OK: 30 colour pairs meet WCAG 2.1 AA (4.5:1 text, 3:1 UI)` |
-| `$PHP tools/check-responsive.php --self-test` | `all four rules fired on their fixture` then `OK: 10 stylesheets, 3176 declarations` |
+| `$PHP tools/check-responsive.php --self-test` | `all four rules fired on their fixture` then `OK: 10 stylesheets, 3186 declarations` |
 | `node tools/check-behaviour.js` | `Behaviour result: 19 passed, 0 failed` |
-| `bash -n dev/wordpress-smoke.sh` | clean; **the script itself was not run** (no network for wordpress.org, see below) |
-| `PHP_BIN=… bash dev/wordpress-smoke.sh` (attempted) | stops at the preflight download: `curl: (35) OpenSSL SSL_connect … Could not download WordPress` |
+| `PHP_BIN=… bash dev/wordpress-smoke.sh` | **`Smoke result: 17 passed, 0 failed`** on a real WordPress 6.7 + SQLite site (47 PHP assertions inside it, also 0 failed) |
 | `PHP_BIN=… bash tools/qa.sh` | every gate above, in order: `QA: all gates passed` |
 
 #### The four real defects this phase found
@@ -336,7 +335,7 @@ All commands run from the repository root with
 | `check-contrast.php` | the token pairs the product actually uses | colours a site owner picks in the Customizer, photographs, gradients, `opacity` |
 | `check-responsive.php` | declarations that cannot fit 320px | reflow of long Persian words, `clamp()` maths, real paint |
 | `check-behaviour.js` | the scripts' logic in a DOM | layout, paint, touch gestures, Safari/Firefox differences |
-| `dev/wordpress-smoke.sh` | activation, tables, cron, a real dispatch, screen rendering | **not run here** |
+| `dev/wordpress-smoke.sh` | activation, tables, cron, a real dispatch, screen rendering, rendered page content | **run here: 17/17 + 47/47** (no browser, so no paint) |
 
 Every checker above has a `--self-test` that injects a known violation and asserts
 it is reported. A checker that has never failed is not evidence; that flag is the
@@ -353,12 +352,89 @@ Each one was verified by breaking the product on purpose and re-running:
 | removed `role="dialog"` and the focus return from `menu.js` | `Behaviour result: 17 passed, 2 failed` |
 | disabled the cart throttle | `the flood is refused once the window is full — 'cafecore_error=' not found` |
 
+#### The real-WordPress pass (executed 2026-12-05)
+
+The previous revision of this document said the WordPress smoke test could not run
+because wordpress.org was unreachable. That was true and it was not the end of the
+story: **github.com and codeload.github.com are reachable from this sandbox**, and
+the WordPress project tags its releases in its own repository. `dev/wordpress-smoke.sh`
+now downloads WP 6.7 and the SQLite drop-in from `codeload.github.com`, unpacks them
+(by PHP when `unzip` is absent), installs the site through `wp_install()` (so no
+wp-cli is needed), and asserts against a live install.
+
+Two harness bugs had to be fixed first, and both had been making the test *lie*:
+
+* The download step was guarded only on `wp-load.php`, so a run that died between
+  the two downloads left a WordPress that could never reach a database, and every
+  later run reused it. It now also requires `wp-content/db.php`.
+* The HTTP pass requested pretty URLs like `/menu/`. The PHP built-in server has no
+  rewrite engine, so **every** path returned the front page with status 200 — a
+  test that could not fail. The HTTP pass now requests the permalinks WordPress
+  actually generated (`?page_id=N`), and the 404 check is `?p=999999`.
+
+What the run proves, assertion by assertion:
+
+| # | Assertion | Result |
+|---|---|---|
+| 1 | WordPress 6.7 + SQLite drop-in boots and installs | `installed user_id=1`, `version=6.7` |
+| 2 | `cafe-core` activates without a fatal | active |
+| 3 | `cafepress` theme activates | `cafepress` |
+| 4 | CPTs and taxonomy registered | `cp_menu_item`, `cp_menu_category`, `cp_option_group` |
+| 5 | Six `cafecore_*` tables exist | all six, verified by querying each one |
+| 6 | Demo preset installs | products and tables created |
+| 7 | Demo preset is idempotent | second run creates 0 products, 0 tables |
+| 8 | All six pages provisioned with URLs | menu, reservations, checkout, gallery, contact, tracking |
+| 9 | Theme templates and template parts resolve | header, footer, front-page, index, 3 parts, WooCommerce archive |
+| 10 | Retry + cleanup cron scheduled on the 300 s schedule | yes |
+| 11 | Dispatcher refuses an unknown event without throwing, and logs nothing for it | yes (the documented policy) |
+| 12 | Dispatcher sends an *enabled* event and writes a log row | yes |
+| 13 | A contact message reaches the site admin | yes |
+| 14 | Two admin screens render without a fatal | dashboard, notifications |
+| 15 | The five provisioned pages answer 200 **and render their own content** | 5/5 |
+| 16 | A missing post is a 404 and does not render the contact page | yes |
+| 17 | No fatal error in `debug.log` for the whole run | yes |
+
+#### Three product defects this pass found
+
+All three had passed every unit test, the a11y/contrast/responsive audits and the
+jsdom behaviour pass. None of them was visible without a real site.
+
+1. **`Admin` and `Frontend` were never loaded — every front-end shortcode was dead.**
+   `Plugin::boot_modules()` wrote its first six entries as fully qualified class
+   names but the last two as `Admin\Admin::class` and `Frontend\Frontend::class`.
+   The file is in `namespace CafePress\CafeCore\Core`, so those resolve to
+   `CafePress\CafeCore\Core\Admin\Admin` and `…\Core\Frontend\Frontend`, which
+   do not exist. `class_exists()` said no, `continue` skipped them, and boot carried
+   on looking healthy. The result: **no admin screens at all, and a visitor to the
+   contact page saw the literal text `[cafecore_contact_form]`** where the form
+   should be. Menu, gallery, tracking and checkout were equally dead.
+   Fixed with absolute names, plus a new `Core\Diagnostics` that records every
+   skipped module (debug log, an admin notice for the owner, and an option a test
+   can assert on) so a skipped module can never be silent again.
+2. **A guest's contact message reached nobody.** `contact_message` was not in the
+   default enabled events, so the dispatcher refused it — and a refused *event* is
+   deliberately not logged. Meanwhile `Notifier::contact_handled()` returned true
+   unconditionally, which suppressed `Contact`'s own `wp_mail()` fallback. With the
+   shipped defaults: no email, no log row, no trace. Fixed by making
+   `contact_message` a default event, and by making `contact_handled()` check the
+   event state first: when the owner has deliberately turned it off it now records
+   one `skipped` row and returns false so the plain `wp_mail()` fallback runs.
+3. **Clearing the contact address silenced the form.** `Settings::get( 'contact.email',
+   get_option( 'admin_email' ) )` returns the *stored* `''` once the owner has
+   saved the field empty — a default only applies to a missing key — so `wp_mail('')`
+   was called and failed quietly. It now falls back to the site admin address when
+   the stored value is empty.
+
+The first two are pinned by `cafe-core/tests/unit/WiringTest.php` (source-level:
+the module list may not use relative class names) and
+`NotificationsTest.php` (behaviour at the shipped defaults). The third needs a
+real request, so it lives in the smoke harness.
+
 #### Still not executed (and why)
 
 | Item | Why |
 |---|---|
-| `dev/wordpress-smoke.sh` end to end | no network to wordpress.org, and no system PHP with `pdo_sqlite`; the preflight was exercised and it fails honestly |
-| `.github/workflows/qa.yml` | written this phase, has never run (see §4 CI note) |
+| `.github/workflows/qa.yml` | written in Phase 9, has never run (see §4 CI note) |
 | Real browser / Playwright pass | the Playwright browser CDN is blocked in this sandbox (`SSL_ERROR_SYSCALL` to `cdn.playwright.dev`); jsdom covers logic, not paint |
 | RTL *visual* review | the RTL stylesheet and logical properties were audited statically (0 physical-direction declarations outside `rtl.css`), but no Persian page was rendered in a browser here |
 | WooCommerce / Elementor real plugins | not present in the sandbox |
@@ -374,7 +450,7 @@ All commands run from the repository root with
 | `PHP_BIN=$PHP bash tools/lint-php.sh` | `OK: 240 files linted, 0 errors` |
 | `$PHP tools/run-tests.php` | `Result: 399 passed, 0 failed, 2773 assertions` |
 | `$PHP tools/run-tests.php --filter="Notifications"` | `39 passed, 0 failed, 149 assertions` |
-| `$PHP tools/check-standards.php` | `OK: 208 files, 5 rule groups, 0 findings` |
+| `$PHP tools/check-standards.php` | `OK: 209 files, 5 rule groups, 0 findings` |
 
 **How delivery is tested without a mail server or a provider**
 

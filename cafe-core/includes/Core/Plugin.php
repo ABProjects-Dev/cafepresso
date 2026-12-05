@@ -151,8 +151,8 @@ final class Plugin {
 			\CafePress\CafeCore\Reservations\ReservationsModule::class,
 			\CafePress\CafeCore\Elementor\ElementorModule::class,
 			\CafePress\CafeCore\Notifications\NotificationsModule::class,
-			Admin\Admin::class,
-			Frontend\Frontend::class,
+			\CafePress\CafeCore\Admin\Admin::class,
+			\CafePress\CafeCore\Frontend\Frontend::class,
 		);
 
 		/**
@@ -164,6 +164,11 @@ final class Plugin {
 
 		foreach ( $modules as $module ) {
 			if ( ! is_string( $module ) || ! class_exists( $module ) ) {
+				// A module that cannot be resolved disables a whole feature area
+				// (no admin screens, no shortcodes) while every other module keeps
+				// working, so it used to look like a green boot. Say it out loud
+				// instead: this is the difference between "quiet" and "silent".
+				\CafePress\CafeCore\Core\Diagnostics::missing_module( (string) $module );
 				continue;
 			}
 
@@ -264,6 +269,26 @@ final class Plugin {
 		echo esc_html__( 'Cafe Core is inactive:', 'cafe-core' );
 		echo '</strong> ';
 		echo esc_html( implode( ' ', $problems ) );
+		echo '</p></div>';
+	}
+
+	/**
+	 * Tells the owner when part of the plugin did not load.
+	 *
+	 * Boot is deliberately fault-tolerant, but a skipped module means a missing
+	 * feature (no booking form, no admin page). Silently shipping that is worse
+	 * than a red notice.
+	 *
+	 * @return void
+	 */
+	public static function render_boot_problem_notice(): void {
+		if ( ! Diagnostics::has_problems() || ! Capabilities::current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
+			return;
+		}
+
+		echo '<div class="notice notice-error"><p><strong>';
+		echo esc_html__( 'Cafe Core is incomplete:', 'cafe-core' );
+		echo '</strong> ' . esc_html( Diagnostics::summary() );
 		echo '</p></div>';
 	}
 
