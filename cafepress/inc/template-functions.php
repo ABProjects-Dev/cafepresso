@@ -167,6 +167,10 @@ function cafepress_core_page_templates( array $templates ): array {
 
 	$templates['templates/page-menu.php'] = __( 'Menu (Cafe Core)', 'cafepress' );
 
+	// The checkout page reuses the same wide wrapper: it is the same kind of
+	// full-bleed business screen and must not inherit a blog's narrow column.
+	$templates['templates/page-checkout.php'] = __( 'Order page (Cafe Core)', 'cafepress' );
+
 	return $templates;
 }
 add_filter( 'theme_page_templates', 'cafepress_core_page_templates' );

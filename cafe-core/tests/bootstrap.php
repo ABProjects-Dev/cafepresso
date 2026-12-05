@@ -865,6 +865,25 @@ function wp_unslash( $value ) {
 }
 
 /**
+ * Referrer of the current request; tests set $GLOBALS['cafecore_test_referer'].
+ *
+ * @return string|false
+ */
+function wp_get_referer() {
+	return isset( $GLOBALS['cafecore_test_referer'] ) ? $GLOBALS['cafecore_test_referer'] : false;
+}
+
+/**
+ * Salt for hashing. Constant under test so throttle keys are predictable.
+ *
+ * @param string $scheme Scheme.
+ * @return string
+ */
+function wp_salt( $scheme = 'auth' ) {
+	return 'cafecore-test-salt-' . (string) $scheme;
+}
+
+/**
  * @param string $key Key.
  * @return string
  */
@@ -1411,6 +1430,7 @@ function cafecore_test_reset(): void {
 	$GLOBALS['cafecore_test_queried']     = 0;
 	$GLOBALS['cafecore_test_loop']        = true;
 	$GLOBALS['cafecore_test_current_post'] = 0;
+	$GLOBALS['cafecore_test_referer']  = false;
 	$_POST                             = array();
 	$_GET                              = array();
 	$_REQUEST                          = array();
@@ -1422,6 +1442,12 @@ function cafecore_test_reset(): void {
 
 	\CafePress\CafeCore\Core\Settings::flush_cache();
 	\CafePress\CafeCore\Options\SpecialHours::flush_cache();
+
+	// The cart is request state too: without this, a test that adds an item leaks
+	// it into the next one and the failure looks like a bug in the checkout.
+	if ( class_exists( 'CafePress\CafeCore\Orders\Cart' ) ) {
+		\CafePress\CafeCore\Orders\Cart::clear();
+	}
 }
 
 /**
@@ -1929,6 +1955,54 @@ function is_singular( $type = '' ) {
  */
 function get_the_ID() {
 	return (int) $GLOBALS['cafecore_test_current_post'];
+}
+
+/**
+ * Matches the fake queried object, like is_page() does.
+ *
+ * @param int|string $page Page id.
+ * @return bool
+ */
+function is_page( $page = '' ) {
+	if ( '' === $page ) {
+		return (bool) $GLOBALS['cafecore_test_singular'];
+	}
+
+	return (int) $GLOBALS['cafecore_test_queried'] === (int) $page;
+}
+
+/**
+ * @param array|string $args Args.
+ * @return string
+ */
+function language_attributes( $args = array() ) {
+	echo 'lang="en"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- test stub.
+}
+
+/**
+ * @param string $show Part to show.
+ * @return string
+ */
+function get_bloginfo( $show = '' ) {
+	return 'name' === $show || '' === $show ? 'Test Cafe' : 'UTF-8';
+}
+
+/**
+ * @param string $show Part to show.
+ * @return void
+ */
+function bloginfo( $show = '' ) {
+	echo esc_html( (string) get_bloginfo( (string) $show ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- test stub.
+}
+
+/**
+ * Renders nothing but a placeholder link set: the plugin only checks it is echoed.
+ *
+ * @param array $args Args.
+ * @return string
+ */
+function paginate_links( array $args = array() ) {
+	return '<span class="page-numbers current">1</span>';
 }
 
 /**

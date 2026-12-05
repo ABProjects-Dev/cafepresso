@@ -23,6 +23,8 @@ final class Assets {
 
 	const MENU_HANDLE = 'cafecore-menu';
 
+	const ORDER_HANDLE = 'cafecore-order';
+
 	/**
 	 * Registers hooks.
 	 *
@@ -101,6 +103,17 @@ final class Assets {
 
 		wp_script_add_data( self::MENU_HANDLE, 'strategy', 'defer' );
 
+		// Ordering controller: only parsed where an add-to-order form exists.
+		wp_enqueue_script(
+			self::ORDER_HANDLE,
+			CAFECORE_URL . 'assets/js/order.js',
+			array( self::HANDLE ),
+			CAFECORE_VERSION,
+			true
+		);
+
+		wp_script_add_data( self::ORDER_HANDLE, 'strategy', 'defer' );
+
 		wp_localize_script(
 			self::HANDLE,
 			'cafecoreData',
@@ -118,6 +131,8 @@ final class Assets {
 					'previous'  => __( 'Previous page', 'cafe-core' ),
 					'next'      => __( 'Next page', 'cafe-core' ),
 					'items'     => __( 'items', 'cafe-core' ),
+					'adding'    => __( 'Adding…', 'cafe-core' ),
+					'addFailed' => __( 'That item could not be added. Please try again.', 'cafe-core' ),
 				),
 			)
 		);

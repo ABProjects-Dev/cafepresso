@@ -29,6 +29,7 @@ final class Frontend {
 	public function register(): void {
 		( new Assets() )->register();
 		( new Menu() )->register();
+		( new Checkout() )->register();
 		( new Redirect() )->register();
 	}
 }

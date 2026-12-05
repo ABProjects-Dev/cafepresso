@@ -79,7 +79,7 @@ final class Menu {
 			array(
 				'slug'       => 'orders',
 				'title'      => __( 'Orders', 'cafe-core' ),
-				'callback'   => array( $this, 'render_planned' ),
+				'callback'   => array( new OrdersPage(), 'render' ),
 				'capability' => Capabilities::MANAGE_ORDERS,
 			),
 			array(

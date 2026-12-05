@@ -6,6 +6,79 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — Phase 4: Orders (WooCommerce)
+- **Menu ⇄ shop bridge** (`Integrations\ProductBridge` + `Integrations\WooCommerce`):
+  each menu item keeps a hidden, published WooCommerce mirror (`_cp_wc_product_id`,
+  meta back-pointer `_cp_menu_item_id`, generated SKU `CP-{id}`). It is re-synced
+  on product save only when the *money*, the name or the stock actually changed, so
+  editing a description never churns the shop. Category mapping uses
+  `_cp_wc_category_id`.
+- **Server-side pricing, always.** The browser posts a product id, option ids and a
+  quantity; `Orders\CartLine` re-resolves the price through `PriceResolver` on
+  every read. Nothing in the request can influence an amount, a stale cart is
+  re-priced on the next page load, and a line whose item sold out stays visible and
+  flagged instead of disappearing.
+- **Server-side cart** (`Orders\Cart`) in the WooCommerce session (request-scoped
+  fallback without a shop): add/update/remove, merge on identical
+  product+options+service, 50-line and 99-quantity caps, empty/full/closed states.
+- **Service types** (`Orders\ServiceType`): dine-in / pickup / delivery, each
+  switchable, `delivery_fee` applied only to delivery, `min_order` applied to
+  pickup and delivery but deliberately **never** to dine-in (a guest at a table
+  must be able to order one espresso).
+- **Checkout** (`Orders\CheckoutRequest`, `Frontend\Checkout`,
+  `templates/checkout.php`, provisioned `order` page): one screen — the lines, the
+  service radio, a name and a phone. Delivery requires an address, an email is
+  optional but a *typed* broken one is an error, markup in a name or note is
+  stripped, every field is bounded. Submits to `admin-post.php`, not to a link.
+- **Order endpoint** (`Orders\PlaceOrder`): nonce + hashed-IP throttle (6 orders
+  per 10 minutes), re-validates the whole cart, creates the WooCommerce order from
+  server-priced lines, writes the delivery fee as a real fee line, sets the cafe
+  status, clears the cart, redirects to the receipt. A failure always keeps the
+  cart and explains itself.
+- **Cafe order statuses** (`Orders\OrderStatus`): received → preparing → ready →
+  completed / cancelled, registered with WooCommerce, with an explicit transition
+  table (no skipping the kitchen, one-step undo, no silent revival of a cancelled
+  order) shared by the UI and the handler.
+- **Orders screen** (`Admin\OrdersPage`, `templates/admin/orders.php`): kitchen
+  view of open orders with service/destination, items+options, guest phone, note,
+  per-row status buttons and pagination; a status change is a POST with a nonce
+  and a capability check behind `Orders\OrderList` (filtering/paging, unit-tested
+  without WooCommerce).
+- **Printable invoice** (`templates/admin/invoice.php`): standalone HTML + print
+  stylesheet, no PDF library, plus a `<pre>` copy of the exact plain text that
+  goes to WhatsApp (`Orders\OrderSummary::plain_text()` /
+  `whatsapp_link()`), so the kitchen ticket and the guest's message cannot drift.
+- **Ordering that degrades honestly**: the add-to-order form on the menu is a real
+  form (works with the bundle blocked) and is upgraded to `fetch()` by
+  `assets/js/order.js`. With WooCommerce off, the form is not rendered at all, the
+  checkout explains itself and offers the WhatsApp path, and the orders screen
+  offers the install link. `Pages` only provisions the `order` page when a shop
+  exists.
+- `templates/page-checkout.php` + `template_include` so the order page keeps its
+  wide layout on any theme.
+
+### Fixed (Phase 4, found while building it)
+- `OrderStatus::key()` returned `wc-ready` instead of the registered `wc-cp-ready`
+  — a status WooCommerce would never match.
+- `CartLine` rejected an out-of-range quantity instead of clamping it, so a guest
+  who typed 500 got an error where 99 was the intent.
+- Checkout reported "WooCommerce missing" before "item sold out"; availability now
+  comes first because it is the more useful answer.
+- Error messages were URL-encoded twice in redirects (`rawurlencode` +
+  `add_query_arg`), so guests saw `%2520` instead of spaces.
+- The test bootstrap leaked the cart between tests; `cafecore_test_reset()` now
+  clears it, which is what turned a leaked line into a "checkout renders empty"
+  failure.
+
+### Verified — Phase 4
+- `tools/lint-php.sh` → `OK: 127 files linted, 0 errors`.
+- `tools/run-tests.php` → `250 passed, 0 failed, 1577 assertions` (17 files).
+- `tools/check-standards.php` → `OK: 104 files, 5 rule groups, 0 findings`.
+- Checkout and invoice rendered with real sample data and inspected in jsdom:
+  1 line with its options, 3 total rows (subtotal / delivery fee / total), the
+  service radio pre-checked from the cart, the WhatsApp link present, invoice
+  item/total rows and the plain-text block all correct.
+
 ### Added — Phase 3: Digital menu & QR
 - **Public menu, rendered on the server.** `[cafecore_menu]` (and the provisioned
   menu page, which gets it automatically when its content is empty) prints every
@@ -57,9 +130,9 @@ versioning follows [Semantic Versioning](https://semver.org/).
   priority-ordered filter store.
 
 ### Verified — Phase 3
-- `tools/lint-php.sh` → `OK: 106 files linted, 0 errors`.
-- `tools/run-tests.php` → `180 passed, 0 failed, 1325 assertions` (15 files).
-- `tools/check-standards.php` → `OK: 86 files, 5 rule groups, 0 findings`.
+- `tools/lint-php.sh` → `OK: 106 files linted, 0 errors` (at the time of Phase 3).
+- `tools/run-tests.php` → `180 passed, 0 failed, 1325 assertions` (15 files) at the time of Phase 3.
+- `tools/check-standards.php` → `OK: 86 files, 5 rule groups, 0 findings` (at the time of Phase 3).
 - Encoder output compared module-for-module with the Python `qrcode` 8.2
   reference library (176 cases: 5 texts × 4 levels × 8 masks, plus v37–v40), and
   rendered PNGs decoded back with OpenCV. Details in `docs/testing.md` §4.

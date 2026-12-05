@@ -1,0 +1,106 @@
+<?php
+/**
+ * "Add to order" endpoint.
+ *
+ * A plain form post, so it works with the bundle blocked and gives the guest a
+ * real page back (a redirect with a status flag) instead of a spinner. The
+ * JavaScript controller upgrades the same form to fetch() when it can.
+ *
+ * @package CafePress\CafeCore
+ */
+
+declare(strict_types=1);
+
+namespace CafePress\CafeCore\Orders;
+
+use CafePress\CafeCore\Helpers\Input;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Handles the add-to-cart form and the small cart mutations.
+ */
+final class CartEndpoint {
+
+	const ACTION_ADD    = 'cafecore_add_to_order';
+	const ACTION_UPDATE = 'cafecore_update_cart';
+
+	const NONCE = 'cafecore_place_order';
+
+	/**
+	 * @return void
+	 */
+	public function register(): void {
+		// Both handlers verify the nonce and throttle before writing.
+		add_action( 'admin_post_' . self::ACTION_ADD, array( $this, 'handle_add' ) ); // phpcs:ignore audit verified in handle_add().
+		add_action( 'admin_post_nopriv_' . self::ACTION_ADD, array( $this, 'handle_add' ) ); // phpcs:ignore audit verified in handle_add().
+		add_action( 'admin_post_' . self::ACTION_UPDATE, array( $this, 'handle_update' ) ); // phpcs:ignore audit verified in handle_update().
+		add_action( 'admin_post_nopriv_' . self::ACTION_UPDATE, array( $this, 'handle_update' ) ); // phpcs:ignore audit verified in handle_update().
+	}
+
+	/**
+	 * Adds one line and returns the guest where they were.
+	 *
+	 * @return void
+	 */
+	public function handle_add(): void {
+		check_admin_referer( self::NONCE );
+
+		$back = wp_get_referer();
+		$back = is_string( $back ) && '' !== $back ? $back : home_url( '/' );
+
+		$result = Cart::add(
+			Input::post_int( 'cafecore_add_product', 0, PHP_INT_MAX, 0 ),
+			Input::post_array( 'cafecore_options' ),
+			Input::post_int( 'cafecore_quantity', 1, 99, 1 )
+		);
+
+		$this->redirect(
+			$back,
+			! empty( $result['ok'] ) ? array( 'cafecore_added' => (string) $result['count'] ) : array( 'cafecore_error' => urlencode( (string) $result['message'] ) )
+		);
+	}
+
+	/**
+	 * Updates or removes a line.
+	 *
+	 * @return void
+	 */
+	public function handle_update(): void {
+		check_admin_referer( self::NONCE );
+
+		$back     = wp_get_referer();
+		$back     = is_string( $back ) && '' !== $back ? $back : home_url( '/' );
+		$signature = Input::post_key( 'cafecore_line' );
+
+		if ( Input::post_bool( 'cafecore_remove' ) ) {
+			$result = Cart::remove( $signature );
+		} else {
+			$result = Cart::update( $signature, Input::post_int( 'cafecore_quantity', 0, 99, 0 ) );
+		}
+
+		$this->redirect(
+			$back,
+			! empty( $result['ok'] ) ? array( 'cafecore_saved' => '1' ) : array( 'cafecore_error' => urlencode( (string) $result['message'] ) )
+		);
+	}
+
+	/**
+	 * @param string              $url    Base URL.
+	 * @param array<string,string> $args  Query args.
+	 * @return void
+	 */
+	private function redirect( string $url, array $args ): void {
+		$target = add_query_arg( $args, $url );
+
+		wp_safe_redirect( $target );
+
+		if ( defined( 'CAFECORE_TESTS' ) && CAFECORE_TESTS ) {
+			throw new \CafePress\CafeCore\Core\RedirectSignal( $target );
+		}
+
+		exit;
+	}
+}

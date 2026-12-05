@@ -159,9 +159,34 @@ activation with its companion template. Preview a menu look without WordPress:
 smoke (`dev/wordpress-smoke.sh` is still a stub) and browser automation; the menu
 was driven through jsdom instead.
 
-### Phase 4 — WooCommerce integration
-⬜ pending: product bridge, cart item data, price recalculation, service types,
-custom order statuses, invoice print, WhatsApp ordering link.
+### Phase 4 — WooCommerce integration  ✅ done
+Shipped: `Integrations\ProductBridge` (menu item ⇄ hidden shop product, meta
+`_cp_wc_product_id` / `_cp_menu_item_id`, SKU `CP-{id}`, category map through
+`_cp_wc_category_id`, re-sync only when money/name/stock changed);
+`Integrations\WooCommerce` (cart item data, line-item meta, delivery fee,
+checkout guard, status registration, post-checkout handoff);
+`Orders\CartLine` + `Orders\Cart` (server-priced, session-backed cart);
+`Orders\ServiceType` (dine-in / pickup / delivery, fee, minimum, validation);
+`Orders\OrderStatus` (received → preparing → ready → completed/cancelled with a
+transition table); `Orders\CheckoutRequest`, `Orders\PlaceOrder`,
+`Orders\CartEndpoint`, `Frontend\Checkout`, `templates/checkout.php`,
+`templates/page-checkout.php` (provisioned `order` page, only with a shop);
+`Admin\OrdersPage` + `templates/admin/orders.php` (kitchen view, status buttons);
+`templates/admin/invoice.php` (print view) with `Orders\OrderSummary`
+(plain-text invoice + WhatsApp order link, also used by the menu);
+`assets/js/order.js` (progressive enhancement of the add-to-order form).
+
+Deliberately **not** done in this phase:
+- No payment gateway of its own: the order is created and marked `cp-received`;
+  money is still WooCommerce's (the shop checkout remains reachable as an
+  alternative path and is linked from the screen when available).
+- No kitchen printer integration, no sound alert on a new order.
+- No customer "track my order" page (`Pages` still has `tracking` as `ready =>
+  false`); the receipt is WooCommerce's order-received page.
+- Not exercised against a live WooCommerce install: everything shop-shaped is
+  duck-typed behind `Requirements::has_woocommerce()` and unit-tested with a fake
+  WC order, but `dev/wordpress-smoke.sh` is still a stub, so "works on a real
+  shop" is a claim this phase cannot make yet.
 
 ### Phase 5 — Reservations
 ⬜ pending: tables CRUD, availability engine, capacity/locking, public form,

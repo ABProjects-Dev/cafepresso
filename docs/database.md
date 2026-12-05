@@ -271,8 +271,8 @@ qr:           logo_in_qr(bool), ecc(level), fg_color, bg_color, caption_template
 reservations: enabled, slot_minutes, max_party_size, min_notice_minutes, max_days_ahead,
               require_approval, allow_table_choice, auto_confirm, daily_capacity,
               closed_weekdays[], turn_minutes
-orders:       enabled, service_types{ pickup, dine_in, delivery }, delivery_fee,
-              min_order, prep_time_buffer, statuses_enabled[], invoice_footer
+orders:       enabled, service_dine_in, service_pickup, service_delivery, delivery_fee,
+              min_order, prep_buffer, thank_you_note, invoice_footer
 notifications:channels{admin,email,sms,whatsapp}, events{...}, sms{provider,api_key,line},
               email{from_name, from_email, admin_recipients[]}, whatsapp{number, business_api{token,phone_id}}
 appearance:   (theme-facing) primary, accent, surface, radius, font_pair, container_width

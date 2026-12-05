@@ -51,6 +51,14 @@ final class Pages {
 				'content'  => '',
 				'template' => 'templates/page-reservations.php',
 			),
+			'checkout'     => array(
+				'ready'    => true,
+				'slug'     => 'order',
+				'option'   => 'cafecore_page_checkout',
+				'title'    => __( 'Your order', 'cafe-core' ),
+				'content'  => '[cafecore_checkout]',
+				'template' => 'templates/page-checkout.php',
+			),
 			'gallery'      => array(
 				'ready'    => false,
 				'slug'     => 'gallery',
@@ -98,6 +106,23 @@ final class Pages {
 	}
 
 	/**
+	 * Whether a page should exist at all right now.
+	 *
+	 * Only the checkout depends on something outside the plugin. Keeping the rule
+	 * here means install(), has_ready_pages() and the tests all agree.
+	 *
+	 * @param string $key Page key.
+	 * @return bool
+	 */
+	public static function can_install( string $key ): bool {
+		if ( 'checkout' === $key ) {
+			return \CafePress\CafeCore\Core\Requirements::has_woocommerce();
+		}
+
+		return true;
+	}
+
+	/**
 	 * Installs only the pages whose module already shipped.
 	 *
 	 * Hooked on `init` while something is ready: cheap (one option read) and it
@@ -119,7 +144,10 @@ final class Pages {
 		$ids = array();
 
 		foreach ( self::definitions() as $key => $definition ) {
-			if ( empty( $definition['ready'] ) ) {
+			// The checkout page is only useful when a guest can actually check out:
+			// creating an "order" page on a site without WooCommerce would be a
+			// page that only says "not available".
+			if ( empty( $definition['ready'] ) || ! self::can_install( $key ) ) {
 				continue;
 			}
 
@@ -172,6 +200,10 @@ final class Pages {
 		if ( isset( $ids['menu'] ) ) {
 			Settings::update_value( 'menu.page_id', $ids['menu'] );
 		}
+
+		// The checkout page id lives in its own option (`cafecore_page_checkout`),
+		// not in settings: the settings schema is a strict whitelist of owner-editable
+		// values and a page id is neither editable nor a setting.
 
 		return $ids;
 	}

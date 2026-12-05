@@ -147,6 +147,7 @@ final class Plugin {
 		$modules = array(
 			\CafePress\CafeCore\Menu\MenuModule::class,
 			\CafePress\CafeCore\Products\ProductsModule::class,
+			\CafePress\CafeCore\Orders\OrdersModule::class,
 			Admin\Admin::class,
 			Frontend\Frontend::class,
 		);

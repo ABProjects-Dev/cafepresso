@@ -150,13 +150,13 @@ cafe-core.php
 | Menu | `Menu/` | `cp_menu_category` taxonomy (of `cp_menu_item`), menu page templates, menu query builder | Core |
 | Products | `Products/` | `cp_menu_item` CPT, Product Meta boxes, `PriceResolver`, option groups, add-ons, availability | Core, Options |
 | QR | `QR/` | `Encoder`/`QrTables`/`ReedSolomon` (ISO 18004), `Svg`/`Png` renderers, `QrCode` records, `Redirect` for `?cafecore_qr={token}` | Core, Frontend, Reservations |
-| Orders | `Orders/` | WooCommerce bridge, custom statuses, checkout fields, WhatsApp summary | Core, Products, **WooCommerce (soft)** |
+| Orders | `Orders/` | `ServiceType` rules, `CartLine` + `Cart` (server-priced, session-backed), `OrderStatus` transition table, `CheckoutRequest`, `PlaceOrder`/`CartEndpoint` (admin-post), `OrderList` + `OrderSummary` (filtering/paging, plain-text invoice, WhatsApp link) | Core, Products, **WooCommerce (soft)** |
+| Integrations | `Integrations/` | `ProductBridge` (menu item ⇄ hidden shop product, pure mapping) and `WooCommerce` (cart item data, line meta, fees, checkout guard, status registration) — every shop call guarded, so the plugin runs without a shop | Core, Products, **WooCommerce (soft)** |
 | Reservations | `Reservations/` | Tables, reservation CPT/table, availability engine, capacity locking | Core, Options |
 | Notifications | `Notifications/` | Event bus → channel adapters (admin, email, SMS, WhatsApp link) | Core |
-| Integrations | `Integrations/` | WooCommerce, Elementor loader, SMS providers, i18n/RTL helpers | Core |
 | Elementor | `Elementor/` | 18 widgets, category registration, dynamic tags | Core + Elementor |
 | Admin | `Admin/` | Menu tree, 14 screens, list tables, dashboard widgets, wizard, importer UI | all |
-| Frontend | `Frontend/` | `Menu` (server-rendered `[cafecore_menu]`, page adoption, assets), template loader, AJAX endpoints | Menu, Products, Orders, Reservations, QR |
+| Frontend | `Frontend/` | `Menu` (server-rendered `[cafecore_menu]`, page adoption, assets), `Checkout` (`[cafecore_checkout]` + `template_include` for the order page), template loader, AJAX endpoints | Menu, Products, Orders, Reservations, QR |
 | REST | `REST/` | `cafe-core/v1` controllers (menu, product, reservation, form) | all |
 | Helpers | `Helpers/` | Str, Arr, Dates (Jalali), Numbers (fa digits), Sanitizer, View | – |
 

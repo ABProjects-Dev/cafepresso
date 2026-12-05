@@ -31,7 +31,7 @@
 | Menu Products | add products, prices, sale prices, photos, allergens, options |
 | Add-ons & Options | reusable option presets (size, milk, syrup, extras) |
 | QR codes | create/name/edit QR codes for the menu and each table, preview, download PNG/SVG, see download counts |
-| Orders | WooCommerce orders with café-specific statuses and invoice print |
+| Orders | open orders for the kitchen: items, options, where it goes, status buttons, invoice print |
 | Reservations | list + calendar, approve, reject, cancel, seat |
 | Tables | table name, code (for QR), capacity, zone, active |
 | Opening Hours | weekly hours + closed days + special dates |
@@ -96,16 +96,29 @@ deltas. Quantity and options are always re-checked on the server.
 1. Install/activate WooCommerce and enable ordering in
    `CafePress → Settings → Orders`.
 2. Choose allowed service types: dine-in, pickup, delivery (with fee and
-   minimum order).
-3. Each menu product is linked to a WooCommerce product automatically; you can
-   also link an existing one manually.
-4. Orders appear in **WooCommerce → Orders** *and* in `CafePress → Orders` with
-   café statuses: *received → preparing → ready → completed / cancelled*.
-5. **Pay at counter** is available out of the box. Online payments need a
+   minimum order). The minimum order applies to pickup and delivery only — a
+   guest sitting at a table can always order a single espresso.
+3. Each menu product is linked to a WooCommerce product automatically the first
+   time you publish it; the shop copy is hidden from the catalogue so guests shop
+   from the menu, not from a second menu. Price, name and stock changes reach it;
+   description edits do not force a re-sync.
+4. Every item card on the menu gets **Add to order**. Guests pick their options,
+   and the price is always recalculated on the server — the browser never sends
+   an amount, so a stale page or a tampered form cannot change what is charged.
+5. The order page (`/order`) shows the lines, the chosen service and one form: a
+   name and a phone number. Delivery needs an address; nothing else is required.
+6. Orders appear in **WooCommerce → Orders** *and* in `CafePress → Orders` with
+   café statuses: *received → preparing → ready → completed / cancelled*. The
+   Orders screen shows only open work by default, with one button per next step,
+   and each row prints an invoice (browser print / save as PDF) that contains the
+   exact plain text a receipt printer or WhatsApp message would use.
+7. **Pay at counter** is available out of the box. Online payments need a
    WooCommerce payment gateway plugin (Iranian or international) — Cafe Core does
    not store card data and ships no keys.
-6. **WhatsApp ordering** sends a prefilled message with the order summary. It is
-   a *message*, not a system order: nothing is saved until the shop confirms.
+8. **WhatsApp ordering** sends a prefilled message with the order summary. It is
+   a *message*, not a system order: nothing is saved until the shop confirms. It
+   stays available when WooCommerce is not installed, so the menu is never a dead
+   end.
 
 ---
 

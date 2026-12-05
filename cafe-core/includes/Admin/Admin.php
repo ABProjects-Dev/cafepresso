@@ -54,6 +54,9 @@ final class Admin {
 
 		$qr = new QrPage();
 		$qr->register();
+
+		$orders = new OrdersPage();
+		$orders->register();
 	}
 
 	/**

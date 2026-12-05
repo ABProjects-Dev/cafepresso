@@ -24,6 +24,8 @@
  * @var string                         $base_url         Menu page URL.
  * @var string                         $currency         Currency code or ''.
  * @var bool                           $ordering         Ordering available.
+ * @var string                         $order_action     admin-post.php URL, '' when ordering is off.
+ * @var int                            $cart_count       Items currently in the order.
  * @var bool                           $whatsapp         WhatsApp button enabled.
  * @var string                         $empty_message    Empty state text.
  */
@@ -35,6 +37,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $cafecore_has_items = ! empty( $items );
+$order_action       = isset( $order_action ) ? (string) $order_action : '';
+$cart_count         = isset( $cart_count ) ? (int) $cart_count : 0;
 ?>
 <div class="cafecore cafecore-menu"
 	data-cafecore-menu
@@ -42,7 +46,9 @@ $cafecore_has_items = ! empty( $items );
 	data-per-page="<?php echo esc_attr( (string) $per_page ); ?>"
 	data-category="<?php echo esc_attr( $active_category ); ?>"
 	data-sort="<?php echo esc_attr( $sort ); ?>"
-	data-base-url="<?php echo esc_url( $base_url ); ?>">
+	data-base-url="<?php echo esc_url( $base_url ); ?>"
+	data-ordering="<?php echo $ordering ? '1' : '0'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- literal digit. ?>"
+	data-order-action="<?php echo esc_url( $order_action ); ?>">
 
 	<div class="cafecore-menu__toolbar">
 		<?php if ( $show_category_bar && $categories ) : ?>
@@ -70,6 +76,20 @@ $cafecore_has_items = ! empty( $items );
 					<?php endforeach; ?>
 				</ul>
 			</nav>
+		<?php endif; ?>
+
+		<?php if ( $ordering && $cart_count > 0 ) : ?>
+			<p class="cafecore-menu__cart">
+				<a class="cafecore-button" href="<?php echo esc_url( \CafePress\CafeCore\Frontend\Checkout::page_url() ); ?>">
+					<?php
+					printf(
+						/* translators: %d: number of items. */
+						esc_html__( 'Your order (%d)', 'cafe-core' ),
+						(int) $cart_count
+					);
+					?>
+				</a>
+			</p>
 		<?php endif; ?>
 
 		<div class="cafecore-menu__controls">
@@ -204,6 +224,56 @@ $cafecore_has_items = ! empty( $items );
 									<?php esc_html_e( 'View', 'cafe-core' ); ?>
 									<span class="cafecore-sr-only"><?php echo esc_html( $cafecore_item['name'] ); ?></span>
 								</button>
+
+								<?php if ( $ordering && $cafecore_item['available'] ) : ?>
+									<?php
+									// A real form, not a JS-only button: with the bundle blocked, the
+									// guest still orders by posting the id, options and quantity.
+									$cafecore_groups = (array) $cafecore_item['groups'];
+									?>
+									<form class="cafecore-menu__order"
+										method="post"
+										action="<?php echo esc_url( $order_action ); ?>"
+										data-order-form>
+										<?php wp_nonce_field( 'cafecore_place_order' ); ?>
+										<input type="hidden" name="action" value="cafecore_add_to_order">
+										<input type="hidden" name="cafecore_add_product" value="<?php echo esc_attr( (string) $cafecore_item['id'] ); ?>">
+										<input type="hidden" name="cafecore_quantity" value="1">
+
+										<?php if ( $cafecore_groups ) : ?>
+											<details class="cafecore-menu__order-options">
+												<summary><?php esc_html_e( 'Choose options', 'cafe-core' ); ?></summary>
+												<?php foreach ( $cafecore_groups as $cafecore_group ) : ?>
+													<?php if ( empty( $cafecore_group['options'] ) ) : ?>
+														<?php continue; ?>
+													<?php endif; ?>
+													<label class="cafecore-field cafecore-menu__order-option">
+														<span><?php echo esc_html( (string) $cafecore_group['title'] ); ?></span>
+														<select name="cafecore_options[]" <?php echo ! empty( $cafecore_group['required'] ) ? 'required' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- literal attribute. ?>>
+															<?php if ( empty( $cafecore_group['required'] ) ) : ?>
+																<option value=""><?php esc_html_e( 'No choice', 'cafe-core' ); ?></option>
+															<?php endif; ?>
+															<?php foreach ( $cafecore_group['options'] as $cafecore_option ) : ?>
+																<option value="<?php echo esc_attr( (string) $cafecore_option['id'] ); ?>" <?php selected( ! empty( $cafecore_option['default'] ), true ); ?>>
+																	<?php
+																	echo esc_html( (string) $cafecore_option['label'] );
+																	if ( '' !== (string) $cafecore_option['delta_label'] ) {
+																		echo ' ' . esc_html( (string) $cafecore_option['delta_label'] );
+																	}
+																	?>
+																</option>
+															<?php endforeach; ?>
+														</select>
+													</label>
+												<?php endforeach; ?>
+											</details>
+										<?php endif; ?>
+
+										<button type="submit" class="cafecore-button" data-order-add>
+											<?php esc_html_e( 'Add to order', 'cafe-core' ); ?>
+										</button>
+									</form>
+								<?php endif; ?>
 
 								<?php $cafecore_wa = (string) call_user_func( $whatsapp_link, $cafecore_item['name'] ); ?>
 								<?php if ( $whatsapp && '' !== $cafecore_wa ) : ?>

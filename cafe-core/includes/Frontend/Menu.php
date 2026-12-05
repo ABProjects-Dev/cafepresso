@@ -135,6 +135,27 @@ final class Menu {
 	}
 
 	/**
+	 * Whether "add to order" may be shown.
+	 *
+	 * Three independent switches: the menu setting, the orders setting, and a live
+	 * shop. The shop check is what changes when WooCommerce is deactivated, so a
+	 * guest never gets a button that posts to a checkout that cannot exist.
+	 *
+	 * @return bool
+	 */
+	public static function ordering_available(): bool {
+		if ( ! (bool) Settings::get( 'menu.enable_ordering', true ) ) {
+			return false;
+		}
+
+		if ( ! \CafePress\CafeCore\Orders\ServiceType::ordering_enabled() ) {
+			return false;
+		}
+
+		return function_exists( 'wc_get_product' ) && \CafePress\CafeCore\Core\Requirements::has_woocommerce();
+	}
+
+	/**
 	 * Assets are needed on the menu page even without a shortcode.
 	 *
 	 * @param bool $needed Current decision.
@@ -184,6 +205,7 @@ final class Menu {
 			// The template must not call the network or build query strings itself,
 			// so the two pieces of behaviour it needs arrive as closures.
 			'whatsapp_link'  => array( self::class, 'whatsapp_link' ),
+			'cart_count'     => \CafePress\CafeCore\Orders\Cart::totals()['quantity'],
 			'search_text'    => static function ( array $item ): string {
 				return self::search_text( $item );
 			},
@@ -199,7 +221,8 @@ final class Menu {
 			'show_category_bar' => (bool) Settings::get( 'menu.show_category_bar', true ),
 			'base_url'       => self::base_url(),
 			'currency'       => PriceResolver::currency(),
-			'ordering'       => (bool) Settings::get( 'menu.enable_ordering', true ) && function_exists( 'wc_get_product' ),
+			'ordering'       => self::ordering_available(),
+			'order_action'   => self::ordering_available() ? admin_url( 'admin-post.php' ) : '',
 			'whatsapp'       => (bool) Settings::get( 'menu.enable_whatsapp', true ),
 			'empty_message'  => __( 'No items match your choice yet.', 'cafe-core' ),
 		);

@@ -4,12 +4,15 @@
 > with an independent companion plugin, **Cafe Core**, that owns the menu, QR
 > codes, orders and table reservations.
 
-**Status:** Phases 0–3 are complete and verified: architecture & data model, the
+**Status:** Phases 0–4 are complete and verified: architecture & data model, the
 plugin kernel (migrations, settings, admin UI, theme foundation), café management
-(products, options, pricing, hours) and the digital menu — a server-rendered
-public menu with progressive JavaScript plus an original pure-PHP QR encoder,
-PNG/SVG downloads and stable `?cafecore_qr={token}` links. Later phases are
-tracked honestly in [`docs/development.md`](docs/development.md).
+(products, options, pricing, hours), the digital menu — a server-rendered public
+menu with progressive JavaScript plus an original pure-PHP QR encoder, PNG/SVG
+downloads and stable `?cafecore_qr={token}` links — and ordering: a server-priced
+cart, dine-in/pickup/delivery rules, checkout, cafe order statuses, a kitchen
+orders screen and a printable invoice, bridged into WooCommerce when it is active.
+Later phases are tracked honestly in
+[`docs/development.md`](docs/development.md).
 
 | | |
 |---|---|
@@ -60,6 +63,12 @@ dev/           dev-only WordPress bootstrap for integration tests
   them.
 * Theme renders header/footer/index/page/single/archive/search/404 with the
   design tokens, RTL support and a fully static layout without JS.
+* Ordering: server-priced cart (the browser never sends a price), dine-in /
+  pickup / delivery with fee and minimum rules, checkout with only a name and a
+  phone required, cafe order statuses (received → preparing → ready → done), a
+  kitchen orders screen and a printable invoice that doubles as the WhatsApp
+  message. Without WooCommerce the menu, QR codes and the WhatsApp order path
+  still work and the online form is simply not offered.
 * Nothing is faked: menu pages, QR codes, orders and reservations appear in the
   admin menu with an explicit "scheduled for phase N" panel until they ship.
 

@@ -113,9 +113,9 @@ All commands run from the repository root with
 
 | Command | Result |
 |---|---|
-| `PHP_BIN=$PHP bash tools/lint-php.sh` | `OK: 106 files linted, 0 errors` |
-| `$PHP tools/run-tests.php` | `Result: 180 passed, 0 failed, 1325 assertions` |
-| `$PHP tools/check-standards.php` | `OK: 86 files, 5 rule groups, 0 findings` |
+| `PHP_BIN=$PHP bash tools/lint-php.sh` | `OK: 127 files linted, 0 errors` |
+| `$PHP tools/run-tests.php` | `Result: 250 passed, 0 failed, 1577 assertions` |
+| `$PHP tools/check-standards.php` | `OK: 104 files, 5 rule groups, 0 findings` |
 | `$PHP dev/render-menu-preview.php /tmp/menu-preview` | `index.html` + real CSS/JS, 8 sample items |
 | jsdom driver over that preview (`/tmp/jsd/check.js`) | enhanced, paginates 6+2, search "cake" → 2, category coffee → 4, price_desc reorders, dialog opens |
 
@@ -161,7 +161,7 @@ checked against two independent references:
    `query()` for the download counter. Both added — the second one is the kind of
    gap that silently skips a write in production code.
 
-**Test suite composition (180 tests, 15 files)**
+**Test suite composition (250 tests, 17 files)**
 
 | File | Covers |
 |---|---|
@@ -173,6 +173,9 @@ checked against two independent references:
 | `WiringTest` (9) | modules really register CPT, taxonomies, meta and the capability bridge |
 | `AdminControllerTest` (14) | hours save/exception/delete, preset create/refuse/delete, AJAX preset endpoint, nonce + capability denial, menu capabilities |
 | `TemplateTest` (4) | admin templates render (settings with/without tabs, hours, option groups) |
+| `OrdersTest` (48) | service types and fee/minimum rules, server-side pricing of a cart line, cart merge/update/remove, sold-out lines, status transitions and labels, checkout validation (name/phone/address/email/markup/limits), invoice rows and plain text, the WhatsApp link, order-list filtering/sorting/paging, and the two public endpoints driven the way WordPress drives them (nonce, redirect, cart survival) |
+| `ProductBridgeTest` (9) | mirror product args, reuse vs. create, image passthrough, `needs_sync()` (money/name/stock, not prose), stock mapping, decimal amounts, category mapping, SKU, mirror trust |
+| `Phase4Test` (12) | module wiring with and without WooCommerce, checkout page provisioning gate, `template_include`, empty and filled checkout rendering, no order form without a shop, shortcode/page parity, invoice escaping, orders screen without a shop, duck-typed WC order flattening |
 | `QrEncoderTest` (22) | golden matrices, version choice per level, quiet zone, mask determinism, capacity overflow → `null`, UTF-8 bytes, block/alignment tables, Reed-Solomon vectors, remainder bits, SVG escaping & scaling, PNG chunks/CRC/IHDR, colour parsing, token lifecycle, open-redirect refusal, resolve/404, download counter, redirect signal |
 | `FrontendMenuTest` (18) | server-rendered items, no-JS `<details>` + option deltas, category links, search toggle, sorts, input never widens the query, out-of-stock setting, empty state, per-page clamp, shortcode, active-option filtering, sale price, asset loading, WhatsApp link, page provisioning/adoption/idempotency, malformed groups, admin QR screen render, download scale/name |
 
@@ -209,7 +212,7 @@ All commands run from the repository root with
 **Bugs this phase found in previously "verified" code**
 
 1. `tools/lint-php.sh` trusted `php -l`'s **exit code**. The WASM PHP build exits 0
-   even on a parse error, so 86 "clean" files included a fatally broken
+   even on a parse error, so 104 "clean" files included a fatally broken
    `Admin/Wizard.php`. The linter now matches the tool's *output* and also probes
    the runtime before scanning; a regression test below keeps it honest.
 2. `Admin/Wizard.php` really was broken (unbalanced `)` from an earlier automated
