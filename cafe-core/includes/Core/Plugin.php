@@ -148,6 +148,7 @@ final class Plugin {
 			\CafePress\CafeCore\Menu\MenuModule::class,
 			\CafePress\CafeCore\Products\ProductsModule::class,
 			\CafePress\CafeCore\Orders\OrdersModule::class,
+			\CafePress\CafeCore\Reservations\ReservationsModule::class,
 			Admin\Admin::class,
 			Frontend\Frontend::class,
 		);

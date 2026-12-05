@@ -187,14 +187,25 @@ Indexes:
 `KEY slot_minute (slot_minute)`, `KEY status_date (status, reserved_for)`,
 `KEY phone (customer_phone)`, `KEY token (token)`.
 
-> **Double-booking protection.** `UNIQUE(slot_table)` is the *hard* guarantee:
-> two concurrent `INSERT`s for the same table and instant cannot both succeed —
-> the loser receives a duplicate-key error which the repository converts into a
-> domain exception (`SlotUnavailable`). Capacity for table-less reservations is
-> enforced inside a `GET_LOCK('cafecore_reservation_YYYY-MM-DD-HH:MM', 3)`
-> advisory lock with an immediate `COUNT(*)` recount, then insert, then
-> `RELEASE_LOCK`. This is race-safe on both InnoDB and MyISAM and needs no
-> `start_transaction()` (which shared hosts often disable).
+> **Double-booking protection (as implemented in Phase 5).**
+> `UNIQUE(slot_table)` is the *hard* guarantee: two concurrent `INSERT`s for the
+> same table and instant cannot both succeed, and the repository turns the failed
+> insert into the "that table was just taken" answer.
+>
+> Around it, `Reservations\Bookings` runs: re-read the day → take a slot lock →
+> validate → insert → re-read and back out if a racing row won. The lock is an
+> atomic `add_option()` keyed on `sha1(date|time|party)` with a 10-second expiry,
+> not `GET_LOCK()`: MySQL named locks are per *connection* and a shared host may
+> pool or recycle connections between requests, while an option row always
+> serialises writers. The lock is only an optimisation — the post-insert re-read
+> is what makes the answer correct when the lock is ignored (object cache off,
+> two PHP workers, a read replica).
+>
+> Capacity is counted **live** with `SELECT … WHERE reserved_for BETWEEN day
+> AND day` and summed in PHP, so there is no counter to drift. The
+> `cafecore_reservation_slots` table below therefore stays unused for now — it is
+> created by the migrator so an upgrade will not need a second migration if a
+> future phase needs a cached counter.
 
 ### 3.4 `{prefix}cafecore_qr_codes`
 
@@ -242,8 +253,10 @@ Index: `KEY(event, created_at)`, `KEY(status)`.
 
 `id`, `slot_date DATE`, `slot_minute SMALLINT`, `capacity_total SMALLINT`,
 `capacity_used SMALLINT`, `updated_at`.
-`UNIQUE(slot_date, slot_minute)`. Purely an optimization: if it is dropped the
-system still works (falls back to live counting).
+`UNIQUE(slot_date, slot_minute)`. **Unused in Phase 5** — capacity is counted live
+from `cafecore_reservations`. The table is kept (and created) as the place a
+cached counter would go if live counting ever became hot; dropping it changes
+nothing today.
 
 ---
 
@@ -256,6 +269,8 @@ system still works (falls back to live counting).
 | `cafecore_imported_demos` | no | `{ demo_id: { map: { 'menu_item:3': 41 }, imported_at } }` |
 | `cafecore_wizard_completed` | no | `0/1` timestamp |
 | `cafecore_flush_rewrite` | no | transient-ish flag |
+| `cafecore_page_menu` / `cafecore_page_checkout` / `cafecore_page_reservations` | no | provisioned page ids |
+| `cafecore_rlock_{hash}` | no | short-lived reservation slot lock (option, 10 s expiry) |
 
 ### `cafecore_settings` schema (abridged)
 
@@ -268,9 +283,10 @@ hours:        weekly{ mon..sun: { closed, open[2 slots], close } }, special_hour
 menu:         page_id, per_page, layout(grid|list), show_out_of_stock, show_search,
               show_categories_bar, default_sort, enable_ordering(bool), enable_whatsapp(bool)
 qr:           logo_in_qr(bool), ecc(level), fg_color, bg_color, caption_template
-reservations: enabled, slot_minutes, max_party_size, min_notice_minutes, max_days_ahead,
-              require_approval, allow_table_choice, auto_confirm, daily_capacity,
-              closed_weekdays[], turn_minutes
+reservations: enabled, max_party_size, min_notice_minutes, max_days_ahead,
+              require_approval, allow_table_choice, daily_capacity (guests per slot,
+              0 = no cap), turn_minutes, closed_weekdays[], form_rate_limit (per phone,
+              per hour)
 orders:       enabled, service_dine_in, service_pickup, service_delivery, delivery_fee,
               min_order, prep_buffer, thank_you_note, invoice_footer
 notifications:channels{admin,email,sms,whatsapp}, events{...}, sms{provider,api_key,line},

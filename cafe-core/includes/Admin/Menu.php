@@ -85,13 +85,13 @@ final class Menu {
 			array(
 				'slug'       => 'reservations',
 				'title'      => __( 'Reservations', 'cafe-core' ),
-				'callback'   => array( $this, 'render_planned' ),
+				'callback'   => array( new ReservationsPage(), 'render' ),
 				'capability' => Capabilities::MANAGE_RESERVATIONS,
 			),
 			array(
 				'slug'       => 'tables',
 				'title'      => __( 'Tables', 'cafe-core' ),
-				'callback'   => array( $this, 'render_planned' ),
+				'callback'   => array( new TablesPage(), 'render' ),
 				'capability' => Capabilities::MANAGE_TABLES,
 			),
 			array(

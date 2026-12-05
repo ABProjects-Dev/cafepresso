@@ -161,7 +161,7 @@ checked against two independent references:
    `query()` for the download counter. Both added — the second one is the kind of
    gap that silently skips a write in production code.
 
-**Test suite composition (250 tests, 17 files)**
+**Test suite composition (302 tests, 19 files)**
 
 | File | Covers |
 |---|---|
@@ -173,6 +173,10 @@ checked against two independent references:
 | `WiringTest` (9) | modules really register CPT, taxonomies, meta and the capability bridge |
 | `AdminControllerTest` (14) | hours save/exception/delete, preset create/refuse/delete, AJAX preset endpoint, nonce + capability denial, menu capabilities |
 | `TemplateTest` (4) | admin templates render (settings with/without tabs, hours, option groups) |
+| `OrdersTest` | service types, cart maths, minimum order, order status transitions |
+| `ProductBridgeTest` | menu item ⇄ shop product sync, only on money/name/stock change |
+| `Phase4Test` | checkout page provisioning, cart endpoint, invoice data |
+| `ReservationsTest` (52) | slot policy, turn window, capacity vs tables, three refusal codes, slot lock + race back-out, rate limit, status machine, guest self-cancel, day sheet, rendered form |
 | `OrdersTest` (48) | service types and fee/minimum rules, server-side pricing of a cart line, cart merge/update/remove, sold-out lines, status transitions and labels, checkout validation (name/phone/address/email/markup/limits), invoice rows and plain text, the WhatsApp link, order-list filtering/sorting/paging, and the two public endpoints driven the way WordPress drives them (nonce, redirect, cart survival) |
 | `ProductBridgeTest` (9) | mirror product args, reuse vs. create, image passthrough, `needs_sync()` (money/name/stock, not prose), stock mapping, decimal amounts, category mapping, SKU, mirror trust |
 | `Phase4Test` (12) | module wiring with and without WooCommerce, checkout page provisioning gate, `template_include`, empty and filled checkout rendering, no order form without a shop, shortcode/page parity, invoice escaping, orders screen without a shop, duck-typed WC order flattening |
@@ -244,6 +248,78 @@ All commands run from the repository root with
 Test isolation: `tools/run-tests.php` calls `cafecore_test_reset()` before every
 test, so a shared fake `$wpdb`/option store can no longer make the result depend on
 declaration order.
+
+---
+
+### 2026-12-05 — Phase 5 (reservations)
+
+All commands run from the repository root with
+`PHP=/tmp/phpwasm/node_modules/.bin/php-wasm-cli`.
+
+| Command | Result |
+|---|---|
+| `PHP_BIN=$PHP bash tools/lint-php.sh` | `OK: 145 files linted, 0 errors` |
+| `$PHP tools/run-tests.php` | `Result: 302 passed, 0 failed, 1832 assertions` |
+| `$PHP tools/run-tests.php --filter="Phase 5"` | `52 passed, 0 failed, 253 assertions` |
+| `$PHP tools/check-standards.php` | `OK: 119 files, 5 rule groups, 0 findings` |
+| `$PHP dev/render-reservations-preview.php /tmp/res-prev` | `booking.html`, `admin-reservations.html`, `admin-tables.html` + real CSS; 28 slots offered |
+| jsdom driver over that preview (`/tmp/jsd/check5.js`) | 18 slots rendered; party 6 + "Long table" enables all 18; party 8 with no table enables 0; submit with no time blocked with `Please choose a time.`; submit with a time allowed |
+
+**What the reservation tests actually pin down** (they are not smoke tests)
+
+- The **turn window**: a 18:00 booking with a 90-minute turn blocks 18:00, 18:30
+  and 18:59, and frees 19:30 — asserted on the boundary, because the off-by-one
+  here is exactly how a table gets double booked.
+- **Three distinct refusals**: `capacity` (slot cap reached), `table` (tables exist,
+  none free), `party_size` (no table in the room is that big). The guest message
+  differs for each, so the tests check the code, not just `ok === false`.
+- **Smallest-fitting-table assignment**, including the ordering of the returned
+  free-table list.
+- **Release on cancel / no-show**, and that `seated` still blocks.
+- **The flow**: guest booking → `pending` under `require_approval`, `confirmed`
+  without it; owner booking always `confirmed`; a second booking for the only
+  table in the same slot is refused and only one row exists afterwards; the slot
+  lock is gone from the options table after every request; the rate limit fires
+  on the third booking from one phone and never for the owner; a cancelled booking
+  frees its table; a reschedule keeps the table only when it is free, and is
+  refused for a cancelled row.
+- **Rendering**: the form posts the right action, carries a nonce, names the field
+  the handler reads, says "Request a table" under approval mode, and renders no
+  form at all when the feature is off. A quote in a table name comes out escaped.
+
+**Bugs this phase found in its own new code (all fixed before commit)**
+
+1. **A cafe with no tables could not take a single booking.** The engine treated
+   "no free table" as "no room", but a site that has not drawn a table plan yet
+   is a supported configuration (capacity-only mode). `Availability::evaluate()`
+   and `::slots()` now have that path explicitly, and the day sheet has an
+   *Unassigned* column for those bookings.
+2. **`seats_left()` invented a number.** With `daily_capacity = 0` (no cap) it
+   returned the room's total seats, which read as a real limit. It now returns
+   `-1` and the page shows no count.
+3. **The race guard compared database ids.** The post-insert re-read decided "is
+   this my row?" by id, which a host that reuses ids can get wrong. It now compares
+   the booking token, which is ours and unique.
+4. **A failed insert on a chosen table was reported as a generic error.** The
+   unique `(reserved_for, table_id)` key firing is the *expected* answer in a race,
+   so it is now translated into "that table was just taken".
+5. **The owner was held to the minimum-notice rule.** Taking a booking for tonight
+   from someone standing at the counter is the normal case; `Rules::validate()`
+   now takes an `is_admin` flag that skips the notice window (never the
+   double-booking check).
+6. **The public form shouted "20 seats left" on all 18 slots.** Noise. The count
+   now only renders at four or fewer, while the exact value stays in the DOM for
+   the script. The date strip also showed "Sat 5 Dec 2026" beside "Sat" — it now
+   shows "5 Dec".
+7. **jsdom caught a `scrollIntoView` call that would throw** on a node created
+   outside a full layout; guarded with a typeof check.
+
+**Not verified in this phase:** the SQL shapes were fitted to the in-memory test
+`$wpdb` (single-column `WHERE`, `BETWEEN`, one `ORDER BY`), not against MySQL;
+the concurrency path is exercised by re-entering `Bookings::create()` after a
+first success, not by parallel HTTP requests, and `dev/wordpress-smoke.sh` is
+still a stub — so "10 concurrent curl requests, exactly one success" remains an
+untested claim (see §5 item 7).
 
 ---
 

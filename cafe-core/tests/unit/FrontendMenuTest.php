@@ -339,13 +339,15 @@ test( 'Menu: only shipped pages are provisioned', function () {
 
 	Assert::true( $definitions['menu']['ready'], 'the menu page may be provisioned now' );
 	Assert::true( \CafePress\CafeCore\Helpers\Pages::has_ready_pages(), 'the init hook is armed' );
-	Assert::false( $definitions['reservations']['ready'], 'a later phase still has no page' );
+	Assert::true( $definitions['reservations']['ready'], 'the booking page ships with phase 5' );
 	Assert::false( $definitions['gallery']['ready'] );
 
 	$installed = \CafePress\CafeCore\Helpers\Pages::install();
 
-	Assert::same( array( 'menu' ), array_keys( $installed ), 'exactly one page is created' );
+	Assert::same( array( 'menu', 'reservations' ), array_keys( $installed ), 'only shipped pages are created' );
 	Assert::same( (int) get_option( 'cafecore_page_menu' ), (int) $installed['menu'] );
+	Assert::same( (int) get_option( 'cafecore_page_reservations' ), (int) $installed['reservations'] );
+	Assert::same( 'templates/page-reservations.php', get_post_meta( (int) $installed['reservations'], '_wp_page_template', true ) );
 	Assert::same( (int) $installed['menu'], (int) Settings::get( 'menu.page_id', 0 ) );
 
 	// The page is created with its companion template and an empty body: the menu
@@ -361,7 +363,7 @@ test( 'Menu: installing twice adopts the page instead of duplicating it', functi
 	$second = \CafePress\CafeCore\Helpers\Pages::install();
 
 	Assert::same( $first['menu'], $second['menu'] );
-	Assert::same( 1, count( get_posts( array( 'post_type' => 'page' ) ) ) );
+	Assert::same( 2, count( get_posts( array( 'post_type' => 'page' ) ) ), 'menu and reservations, once each' );
 } );
 
 test( 'Menu: an existing page with the menu slug is adopted, never overwritten', function () {
@@ -380,7 +382,7 @@ test( 'Menu: an existing page with the menu slug is adopted, never overwritten',
 	$installed = \CafePress\CafeCore\Helpers\Pages::install();
 
 	Assert::same( $existing, $installed['menu'] );
-	Assert::same( 1, count( get_posts( array( 'post_type' => 'page' ) ) ) );
+	Assert::same( 2, count( get_posts( array( 'post_type' => 'page' ) ) ), 'the adopted menu page plus the new booking page' );
 	Assert::same( 'Our menu', get_post( $existing )->post_title );
 	Assert::same( 'Hand-written intro', get_post( $existing )->post_content, 'the owner text is untouched' );
 } );

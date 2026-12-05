@@ -25,6 +25,8 @@ final class Assets {
 
 	const ORDER_HANDLE = 'cafecore-order';
 
+	const RESERVATION_HANDLE = 'cafecore-reservations';
+
 	/**
 	 * Registers hooks.
 	 *
@@ -114,6 +116,17 @@ final class Assets {
 
 		wp_script_add_data( self::ORDER_HANDLE, 'strategy', 'defer' );
 
+		// Booking controller: re-filters slots when the party size changes.
+		wp_enqueue_script(
+			self::RESERVATION_HANDLE,
+			CAFECORE_URL . 'assets/js/reservations.js',
+			array( self::HANDLE ),
+			CAFECORE_VERSION,
+			true
+		);
+
+		wp_script_add_data( self::RESERVATION_HANDLE, 'strategy', 'defer' );
+
 		wp_localize_script(
 			self::HANDLE,
 			'cafecoreData',
@@ -133,6 +146,8 @@ final class Assets {
 					'items'     => __( 'items', 'cafe-core' ),
 					'adding'    => __( 'Adding…', 'cafe-core' ),
 					'addFailed' => __( 'That item could not be added. Please try again.', 'cafe-core' ),
+					'tooSmall'  => __( 'Too small', 'cafe-core' ),
+					'pickTime'  => __( 'Please choose a time.', 'cafe-core' ),
 				),
 			)
 		);

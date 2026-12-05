@@ -44,7 +44,7 @@ final class Pages {
 				'template' => 'templates/page-menu.php',
 			),
 			'reservations' => array(
-				'ready'    => false,
+				'ready'    => true,
 				'slug'     => 'reservations',
 				'option'   => 'cafecore_page_reservations',
 				'title'    => __( 'Table reservation', 'cafe-core' ),

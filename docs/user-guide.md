@@ -131,9 +131,33 @@ deltas. Quantity and options are always re-checked on the server.
    capacity, closed weekdays.
 3. `CafePress → Opening Hours`: guests can only book inside open hours.
 4. Guests submit name, phone, date, time, party size (and table if enabled).
-5. You get a notification; approve or reject from `CafePress → Reservations`.
-6. The system refuses double bookings for the same table and time, and also
-   enforces total capacity per slot — even under simultaneous requests.
+5. `CafePress → Reservations` is a day sheet: one row per time, one column per
+   table. A booking sits in the column of the table it holds and stays there for
+   the whole turn (a 90-minute turn means a 18:00 booking occupies the table until
+   19:30, so the next guest cannot be seated into it). The `Seats` column shows
+   how many seats of the slot are used against your per-slot cap.
+6. With *Require approval* on, a web booking arrives as **Awaiting approval**;
+   approve it, or reject it with one click. With it off, bookings are confirmed
+   immediately. The buttons offered are only the legal next steps — you cannot
+   seat somebody who was never confirmed, and a cancelled booking is final; a
+   guest marked **No show** can still be seated if they turn up.
+7. To move a booking (a guest calls to come later), use **Move** on its row: type
+   the new time and save. The same table is kept when it is still free, and the
+   request is refused if it is not.
+8. To take a booking on the phone, use **Add a booking** at the bottom of the
+   screen: it is always confirmed, skips the minimum-notice rule (you are the one
+   answering the phone) and is not rate limited.
+9. Guests get a link with a code they can use to see and cancel their own
+   booking. Nothing else about them is exposed by that link.
+10. When the *Reservations* feature is switched off, the booking page explains
+    that online booking is closed and shows your phone/WhatsApp instead of a form.
+11. The system refuses double bookings for the same table and time, and also
+    enforces the seats-per-slot cap — even under simultaneous requests.
+
+**Running without tables.** You may leave `CafePress → Tables` empty. Reservations
+then work in *capacity-only* mode: the seats-per-slot cap is the only limit and
+bookings appear in the *Unassigned* column of the day sheet for you to seat at the
+door. Add tables whenever you are ready; nothing is lost.
 
 ---
 

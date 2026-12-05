@@ -188,9 +188,60 @@ Deliberately **not** done in this phase:
   WC order, but `dev/wordpress-smoke.sh` is still a stub, so "works on a real
   shop" is a claim this phase cannot make yet.
 
-### Phase 5 — Reservations
-⬜ pending: tables CRUD, availability engine, capacity/locking, public form,
-admin calendar, approval flow.
+### Phase 5 — Reservations  ✅ done
+| Item | Status | Files |
+|---|---|---|
+| Table CRUD (name, code, seats, zone, order, on/off) | ✅ | `Reservations/TableRepository.php`, `Admin/TablesPage.php`, `templates/admin/tables.php` |
+| Availability engine (hours, exceptions, closed days, window, notice, party cap) | ✅ | `Reservations/Rules.php` |
+| Capacity + turn window + smallest-fit table assignment | ✅ | `Reservations/Availability.php` |
+| Booking flow with slot lock, post-insert verify, unique-key fallback | ✅ | `Reservations/Bookings.php` |
+| Status machine (pending → confirmed → seated → completed, cancel, no-show) | ✅ | `Reservations/ReservationStatus.php` |
+| Guest self-service by token (view + cancel) | ✅ | `Frontend/Reservations.php` |
+| Public booking page (provisioned `reservations`) | ✅ | `templates/reservations.php`, `templates/page-reservations.php` |
+| Admin day sheet + list + phone booking | ✅ | `Admin/ReservationsPage.php`, `templates/admin/reservations.php` |
+| Day grid builder (pure, reusable) | ✅ | `Reservations/Calendar.php` |
+| Slot re-filtering script | ✅ | `assets/js/reservations.js` |
+| Styles (public + admin) | ✅ | `assets/css/frontend.css`, `assets/css/admin.css` |
+| Preview renderer (no WordPress) | ✅ | `dev/render-reservations-preview.php` |
+| Tests (policy, capacity, flow, handlers, rendering) | ✅ | `cafe-core/tests/unit/ReservationsTest.php` (52) |
+
+Shipped: `Reservations\TableRepository` + `Admin\TablesPage` +
+`templates/admin/tables.php` (table CRUD: name, code, seats 1–50, zone, order,
+on/off; a deleted table keeps its bookings and loses only the reference);
+`Reservations\Rules` + `Reservations\Availability` (pure policy: opening hours,
+special hours, closed weekdays, booking window, minimum notice, party cap,
+seats-per-slot cap, **turn window** 18:00 → 19:30, smallest-fitting-table
+assignment, three distinct refusal codes); `Reservations\Bookings` (validate →
+slot lock → insert → verify, with a 10 s `add_option()` lock and a post-insert
+re-read so a racing request cannot double-book a table even when the lock is
+ignored); `Reservations\ReservationStatus` (transition table); public
+`Frontend\Reservations` + `[cafecore_reservation_form]` +
+`templates/{reservations,page-reservations}.php` (provisioned `reservations` page,
+tokenised guest lookup and self-cancel); `assets/js/reservations.js` (local slot
+re-filtering, submit guard); `Admin\ReservationsPage` +
+`templates/admin/reservations.php` (day strip, slots × tables day sheet, seats vs
+cap, status buttons, move form, phone booking); `assets/css/{frontend,admin}.css`;
+`cafe-core/tests/unit/ReservationsTest.php` (52 tests, 253 assertions, including the
+real public/admin handlers: nonce, capability, booking, self-cancel, illegal move).
+Preview the screens without WordPress: `php dev/render-reservations-preview.php`
+(writes `booking.html`, `admin-reservations.html`, `admin-tables.html`).
+
+Deliberately **not** done in this phase:
+- No email/SMS/WhatsApp notification on a new booking — `cafecore_notifications_log`
+  and the channels are Phase 8; the event hooks (`cafecore/reservation/created`,
+  `/rescheduled`, `/status`) are already fired and only need subscribers.
+- `cafecore_reservation_slots` is **not** used as a cache: capacity is counted
+  live from `cafecore_reservations` on every check. The table exists (created by
+  the migrator) but nothing writes it, so there is no stale-counter bug to fix;
+  a denormalised counter is only worth adding if a real site shows the count
+  query is hot.
+- No drag-and-drop on the day sheet, no multi-day view, no waitlist.
+- No REST endpoints yet (`includes/REST/` is still empty); the screens post to
+  `admin-post.php` and the public form to `admin-post.php` with a nonce.
+- No reminder for guests who forgot; no "table ready" flow.
+- Still not exercised against a live WordPress install (`dev/wordpress-smoke.sh`
+  is still a stub): the SQL shapes were designed around the test fake, not
+  against MySQL, and the race path is unit-tested rather than curl-tested.
 
 ### Phase 6 — Elementor
 ⬜ pending: 18 widgets, widget category, dynamic tags, graceful degradation.

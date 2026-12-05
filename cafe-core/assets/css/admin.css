@@ -429,3 +429,215 @@
 .cafecore-admin .cafecore-exceptions th {
 	vertical-align: middle;
 }
+
+/* ---------------------------------------------------------------------------
+ * Reservations: day strip, day sheet, status chips
+ * ------------------------------------------------------------------------- */
+
+.cafecore-daystrip {
+	display: flex;
+	gap: 6px;
+	overflow-x: auto;
+	margin-block: 16px 8px;
+	padding-block-end: 4px;
+}
+
+.cafecore-daystrip__day {
+	flex: 0 0 auto;
+	display: grid;
+	justify-items: center;
+	gap: 1px;
+	min-width: 74px;
+	padding: 6px 10px;
+	border: 1px solid #dcdcde;
+	border-radius: 6px;
+	background: #fff;
+	text-decoration: none;
+	color: #2c3338;
+	line-height: 1.25;
+}
+
+.cafecore-daystrip__weekday {
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: #646970;
+}
+
+.cafecore-daystrip__day.is-today {
+	border-color: #2271b1;
+}
+
+.cafecore-daystrip__day.is-current {
+	background: #2271b1;
+	border-color: #2271b1;
+	color: #fff;
+}
+
+.cafecore-daystrip__day.is-current .cafecore-daystrip__weekday {
+	color: #dbeafe;
+}
+
+.cafecore-daystrip__day:hover {
+	border-color: #2271b1;
+}
+
+.cafecore-section-title {
+	margin-block: 24px 8px;
+	font-size: 15px;
+}
+
+.cafecore-section-title .description {
+	font-weight: 400;
+	margin-inline-start: 8px;
+}
+
+.cafecore-plan {
+	overflow-x: auto;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	background: #fff;
+}
+
+.cafecore-plan__row {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(96px, 1fr) minmax(120px, 1.4fr);
+	align-items: stretch;
+	border-block-start: 1px solid #f0f0f1;
+}
+
+.cafecore-plan__row--head {
+	border-block-start: 0;
+	background: #f6f7f7;
+	position: sticky;
+	inset-block-start: 0;
+	z-index: 1;
+}
+
+.cafecore-plan__row.has-bookings {
+	background: #fcfcff;
+}
+
+.cafecore-plan__time,
+.cafecore-plan__table,
+.cafecore-plan__cell,
+.cafecore-plan__load {
+	padding: 6px 8px;
+	font-size: 13px;
+	border-inline-end: 1px solid #f0f0f1;
+	min-height: 36px;
+}
+
+.cafecore-plan__time {
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.cafecore-plan__table small {
+	display: block;
+	color: #646970;
+	font-weight: 400;
+}
+
+.cafecore-plan__cell {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.cafecore-plan__load {
+	text-align: end;
+	color: #646970;
+	font-variant-numeric: tabular-nums;
+}
+
+.cafecore-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-size: 12px;
+	text-decoration: none;
+	background: #e3effb;
+	color: #14487a;
+	white-space: nowrap;
+}
+
+.cafecore-chip small {
+	opacity: 0.75;
+}
+
+.cafecore-chip--pending {
+	background: #fdf3d7;
+	color: #6b4a00;
+}
+
+.cafecore-chip--seated {
+	background: #e2f4e4;
+	color: #14532d;
+}
+
+.cafecore-chip--cancelled,
+.cafecore-chip--no_show,
+.cafecore-chip--completed {
+	background: #f0f0f1;
+	color: #50575e;
+	text-decoration: line-through;
+}
+
+.cafecore-status {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 600;
+	background: #f0f0f1;
+	color: #2c3338;
+}
+
+.cafecore-status--pending {
+	background: #fdf3d7;
+	color: #6b4a00;
+}
+
+.cafecore-status--confirmed {
+	background: #e3effb;
+	color: #14487a;
+}
+
+.cafecore-status--seated {
+	background: #e2f4e4;
+	color: #14532d;
+}
+
+.cafecore-status--cancelled,
+.cafecore-status--no_show {
+	background: #fbe4e4;
+	color: #7a1c1c;
+}
+
+.cafecore-reservations__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	align-items: flex-start;
+}
+
+.cafecore-inline-form {
+	display: inline;
+	margin: 0;
+}
+
+.cafecore-move__form {
+	display: flex;
+	gap: 4px;
+	align-items: center;
+	margin-block-start: 4px;
+}
+
+.cafecore-move__form input[type="time"] {
+	max-width: 110px;
+}

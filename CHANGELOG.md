@@ -6,6 +6,65 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — Phase 5: Reservations
+- **Tables** (`Reservations\TableRepository`, `Admin\TablesPage`,
+  `templates/admin/tables.php`, `CafePress → Tables`): name, short code, seats
+  (1–50), zone, ordering, on/off. The code is derived from the name when left
+  empty; a duplicate code is refused with a message instead of a silent overwrite.
+  Deleting a table keeps its bookings and clears their table reference.
+- **Availability engine** (`Reservations\Rules` + `Reservations\Availability`),
+  pure and database-free: slot grid from `OpeningHours` (resolution, closing
+  buffer, special hours), closed weekdays, booking window, minimum notice, party
+  cap, seats-per-slot cap, and a **turn window** — a table booked for 18:00 with a
+  90-minute turn is busy until 19:30, so "4 seats left" can no longer seat two
+  parties at one table. Tables are assigned smallest-that-fits; turned-off and
+  too-small tables are never offered, and the three refusals are distinct
+  (`capacity` / `table` / `party_size`) so the guest is told the truth.
+- **Booking flow** (`Reservations\Bookings`): validate → slot lock → insert →
+  verify. The lock is an atomic `add_option()` keyed per date+slot+party (with a
+  10 s expiry so a wedged lock cannot block a slot); the verify step re-reads the
+  day and backs out our own row if a racing request won, so a host that ignores
+  the lock still cannot double-book. `UNIQUE(reserved_for, table_id)` is the last
+  line of defence and is reported as "that table was just taken".
+- **Public booking page** (`Frontend\Reservations`, `[cafecore_reservation_form]`,
+  `templates/reservations.php`, provisioned `reservations` page): party size, a
+  14-day date strip, the slots that actually have room, an optional table picker
+  (only when the owner enabled it), name, phone, optional email and note.
+  Works without JavaScript; `assets/js/reservations.js` re-filters slots locally
+  when the party size changes and refuses a submit with no time chosen.
+- **Guest self-service**: every booking gets a 32-character token and a
+  `?cafecore_booking={token}` page that shows the booking and lets the guest
+  cancel it — and nothing else.
+- **Admin day sheet** (`Admin\ReservationsPage`, `templates/admin/reservations.php`):
+  a strip of days, a slots × tables grid with parties on their table (and an
+  "unassigned" column), seats used vs the cap per slot, the booking list with the
+  next legal status buttons, a "move to another time" form, and a phone-booking
+  form. Every write goes through `Bookings`, so the screen cannot make a move the
+  engine refuses.
+- **Status machine** (`Reservations\ReservationStatus`): pending → confirmed →
+  seated → completed, with cancelled / no-show; cancelled and completed are final,
+  a no-show may still be seated. `require_approval` decides whether a web booking
+  starts as pending or confirmed; the owner's own bookings are always confirmed.
+- **Guarded request layer**: the public form, the guest cancel, and the three
+  admin actions are each tested through the real handler (nonce absent → stop,
+  missing capability → deny), not only through the service underneath.
+- **Rate limiting** per phone number (`form_rate_limit`, default 5/hour) applied
+  before any table is read; the owner is exempt.
+- **Graceful degradation**: with reservations switched off the page explains it
+  and offers the cafe phone/WhatsApp — never a form that would fail on submit.
+  A cafe with no tables configured still works: capacity-only mode, bookings left
+  "unassigned" for the host to seat.
+
+### Fixed — Phase 5
+- A cafe that had set a party cap but configured **no tables** could not take a
+  single reservation ("no table for 2 guests"). Capacity-only mode is now a
+  first-class path in `Availability::evaluate()` and `Availability::slots()`.
+- `Availability::seats_left()` no longer invents a number when the owner set no
+  per-slot cap: it returns `-1` ("unlimited"), and the page hides the count.
+- The public form no longer prints "20 seats left" on every slot; the count only
+  appears when four or fewer seats remain, and the date strip shows "5 Dec"
+  instead of repeating "Sat 5 Dec 2026".
+
 ### Added — Phase 4: Orders (WooCommerce)
 - **Menu ⇄ shop bridge** (`Integrations\ProductBridge` + `Integrations\WooCommerce`):
   each menu item keeps a hidden, published WooCommerce mirror (`_cp_wc_product_id`,
