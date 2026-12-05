@@ -103,7 +103,7 @@ because it has no source code yet.
 | Browser/RTL visual tests | no browser tooling wired up yet |
 | PHP 7.4 matrix | sandbox has only 8.5; mitigated by the static guard in §3 + CI note below |
 
-### CI (wired in Phase 9, never executed in this sandbox)
+### CI (wired in Phase 9; green since run 47531561624)
 
 `.github/workflows/qa.yml` now exists with three jobs:
 
@@ -113,9 +113,27 @@ because it has no source code yet.
 | `js` | renders the previews and runs the jsdom behaviour pass |
 | `wordpress` | runs `dev/wordpress-smoke.sh` against a real WordPress + SQLite drop-in, with `pdo_sqlite` present |
 
-**Honesty note:** the workflow was written in a sandbox that had no system PHP and no route to wordpress.org; it has still never run. The smoke test it wraps *has* now been run by hand (see §Phase 9), which is the part that matters — the YAML is a convenience, not the proof. The sandbox also has no network and no system
-PHP, so **none of these jobs has ever run**. The first green check is the proof, not
-this paragraph. Until then the local gates below are what was actually executed.
+**Status: all six jobs are green** (run `47531561624` on the branch, `47531654158` on
+`main`): PHP 7.4, 8.1, 8.3, 8.5, `js` and `wordpress`. The first attempt was the
+opposite — **every run from Phase 9 onward failed**, including on `main`, and the
+failure was real each time:
+
+| Job | What actually broke | Fix |
+|---|---|---|
+| `php 7.4` | two test files called `str_contains()`, a PHP 8 function. The product is 7.4-safe; the tests were not, and `check-standards.php` skipped `/tests/` entirely, so the floor was never enforced on the code the 7.4 job runs | tests moved to `Str::contains`; the standards gate now audits `cafe-core/tests` and `tools/run-tests.php` for the `php74` rules. Verified by re-introducing the call and watching the gate fail |
+| `js` | `npm install --no-save jsdom` floated to jsdom 31, whose `engines` is `^22.22 \|\| ^24.15 \|\| >=26` — it cannot install on the Node 20 the job requests | jsdom is a pinned devDependency (`^26.1.0`, `engines >=18`) with a lockfile, installed by `npm ci` |
+
+Pinning the version then exposed a second, quieter problem: under jsdom 26 two menu
+tests failed. The scripts boot on `DOMContentLoaded` when `document.readyState` is
+`'loading'`, and the harness evaluates them synchronously and never fired that
+event — under jsdom 31 the document had already reached `'complete'`, so `boot()`
+ran inline. **The gate had been depending on library startup timing.** The harness
+now fires `DOMContentLoaded` explicitly, and the pass is 19/19 under both 26.1.0 and
+31.0.1.
+
+The lesson is the same one Phase 9 taught: a gate nobody has watched fail is not
+evidence. These three defects were found by CI, not by the local suite, which had
+been reporting green throughout.
 
 
 ### 2026-12-05 — Phase 3 (digital menu + QR)
