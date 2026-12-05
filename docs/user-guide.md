@@ -10,9 +10,11 @@
 1. Activate **Cafe Core**, then the **CafePress** theme.
 2. The setup wizard opens: enter the café name, logo, phone, WhatsApp number,
    colours, opening hours, then pick a demo (optional).
-3. Open `CafePress → Digital Menu`, click **Create menu page** if it says the page
-   is missing, and publish it.
-4. Open `CafePress → QR Code`, generate a QR for the menu, download PNG, print it.
+3. The **menu page** is created for you on activation. Open it and check it looks
+   right (`CafePress → Settings → Digital menu` controls layout, page size and
+   search/category bar).
+4. Open `CafePress → QR codes`, create a code named "Menu", download the PNG and
+   print it.
 
 ---
 
@@ -28,7 +30,7 @@
 | Categories | create/edit menu categories (image, icon, order, active) |
 | Menu Products | add products, prices, sale prices, photos, allergens, options |
 | Add-ons & Options | reusable option presets (size, milk, syrup, extras) |
-| QR Code | generate/name/download QR codes for the menu and each table |
+| QR codes | create/name/edit QR codes for the menu and each table, preview, download PNG/SVG, see download counts |
 | Orders | WooCommerce orders with café-specific statuses and invoice print |
 | Reservations | list + calendar, approve, reject, cancel, seat |
 | Tables | table name, code (for QR), capacity, zone, active |
@@ -57,15 +59,35 @@ deltas. Quantity and options are always re-checked on the server.
 
 ---
 
-## 4. QR codes
+## 4. The public menu
 
-* **Menu QR** — one per menu page. Encodes a short stable link
-  (`?cafecore_qr=xxxx`), so if you later change the menu page slug the printed QR
-  still works.
-* **Table QR** — one per table; scanning it opens the menu *and* remembers the
-  table, so an order or reservation is attached to that table.
-* Download as **PNG** (print/social) or **SVG** (professional printing).
-* Invalid/tampered codes are rejected by the server.
+1. `CafePress → Settings → Digital menu`: choose the layout (grid or list), how
+   many items per page (4–96), the default sort, and whether the search box and
+   the category bar are shown.
+2. Open the menu page (created for you, or any page with `[cafecore_menu]`).
+3. Guests can switch category, search, sort and page through the menu. Every one
+   of those works **without JavaScript** too — the page is complete HTML first
+   and the script only makes it faster.
+4. Each item's "Details" block lists its ingredients, allergens and add-on
+   options with their prices. Out-of-stock items can be hidden with one setting.
+5. The "Ask about this" button opens WhatsApp with the item name pre-filled (only
+   when a WhatsApp number is set in Business info).
+
+## 4.1 QR codes
+
+* **Menu QR** — `CafePress → QR codes → New code`, name it ("Menu – entrance"),
+  leave the target on *Digital menu*, save, then download **PNG** (social, quick
+  print) or **SVG** (professional printing).
+* **Table QR** — choose *A table* and type the table code. Scanning it opens the
+  menu with the table remembered, so an order or reservation is attached to it.
+* The printed code encodes `?cafecore_qr={token}`, never the page slug. Rename
+  the menu page, move it, change its permalink — the printed code keeps working.
+  You never reprint a sticker because of a rename.
+* Editing a code changes its name and target but **not its link**.
+* Download counts are shown per code, and the PNG/SVG use the colours and error
+  level from `CafePress → Settings → QR codes`.
+* An unknown or deleted token shows a 404 rather than silently opening the home
+  page, so a misprinted sheet is noticed instead of hidden.
 
 ---
 

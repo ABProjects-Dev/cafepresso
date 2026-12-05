@@ -6,6 +6,64 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — Phase 3: Digital menu & QR
+- **Public menu, rendered on the server.** `[cafecore_menu]` (and the provisioned
+  menu page, which gets it automatically when its content is empty) prints every
+  item, price, category, allergen and option group into the HTML. A guest with no
+  JavaScript — or with a broken bundle — still sees the whole menu and can open
+  each item's details through a native `<details>`. The bundle only *narrows*
+  what is there: category tabs, live (debounced) search, five sort orders,
+  client-side pagination and a product dialog built from a `<template>`.
+- **Category bar, search, sort and pagination** all have working no-JS fallbacks
+  (real links, a named `search` input, a `<select>`); JavaScript upgrades them in
+  place. `assets/js/menu.js` is a self-contained controller with no dependencies.
+- **Pure-PHP QR encoder** (`QR\Encoder`, `QR\QrTables`, `QR\ReedSolomon`): ISO/IEC
+  18004 model 2, byte mode, versions 1–40, all four error-correction levels,
+  automatic mask selection by penalty score. No GD, no Imagick, no library, no
+  CDN, no network — a printed menu QR keeps working on an offline host.
+- **Renderers** `QR\Svg` (one `<path>` for all dark modules, escapes its title) and
+  `QR\Png` (hand-written 1-bit indexed PNG with correct CRCs, so it works with
+  GD disabled, which is common on shared hosting).
+- **QR code records** (`QR\QrCode` over `cafecore_qr_codes`): named menu, table
+  and custom codes. The token is 16 chars of `[a-z0-9]`, minted once, never
+  rotated on edit, and the printed link is `?cafecore_qr={token}`.
+- **Stable redirect** (`QR\Redirect`): `template_redirect` resolves the token to
+  the *current* menu/table/custom target with a 302 (never a cached 301, so the
+  owner can repoint a sticker) and answers an unknown token with a real 404
+  instead of silently bouncing to the home page.
+- **Admin → QR codes screen**: create/edit/delete, live SVG preview, download
+  counters, and PNG/SVG downloads at print resolution (capped at 2048 px) using
+  the configured colours and error level.
+- **Menu page is provisioned** (`Pages::definitions()['menu']` is `ready`): the
+  page is created with its companion template `templates/page-menu.php`, an empty
+  body (so the owner can write an intro — the menu is appended automatically) and
+  `menu.page_id` is filled. The template ships in the plugin and is registered
+  with the theme, so the menu page keeps its layout on any theme.
+- **Dev tool**: `dev/render-menu-preview.php` renders the real template with
+  sample data into a standalone page with the real CSS/JS — review a menu look
+  without WordPress. Its output directory is git-ignored.
+
+### Fixed (Phase 3, found while building it)
+- Finder, format-information, version-information and remainder-bit generation in
+  the new encoder were all wrong on the first pass; fixed against the reference
+  implementation and pinned by golden matrices (`tests/fixtures/qr-golden.php`).
+- The terminator could overflow capacity on exact-fit symbols; the PNG writer
+  emitted a corrupt file because the filter byte landed in the pixel data;
+  editing a QR rotated its token; a custom QR target accepted any host (open
+  redirect). All fixed and covered by tests.
+- The test bootstrap's `add_query_arg()` only knew its three-argument form and its
+  fake `$wpdb` had no `query()`, so `?cafecore_qr=` URLs and the download counter
+  could not be exercised. Both implemented; `apply_filters()` is now a real
+  priority-ordered filter store.
+
+### Verified — Phase 3
+- `tools/lint-php.sh` → `OK: 106 files linted, 0 errors`.
+- `tools/run-tests.php` → `180 passed, 0 failed, 1325 assertions` (15 files).
+- `tools/check-standards.php` → `OK: 86 files, 5 rule groups, 0 findings`.
+- Encoder output compared module-for-module with the Python `qrcode` 8.2
+  reference library (176 cases: 5 texts × 4 levels × 8 masks, plus v37–v40), and
+  rendered PNGs decoded back with OpenCV. Details in `docs/testing.md` §4.
+
 ### Added — Phase 2: Cafe management
 - **Menu products** (`cp_menu_item`): own post type with REST base `menu-items`,
   `menu-item` rewrite (filterable), featured image + gallery, 17 typed meta keys

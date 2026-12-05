@@ -149,14 +149,14 @@ cafe-core.php
 | Settings | `Options/` | Settings registry (schema-driven), Business info, Opening hours, Appearance bridge | Core |
 | Menu | `Menu/` | `cp_menu_category` taxonomy (of `cp_menu_item`), menu page templates, menu query builder | Core |
 | Products | `Products/` | `cp_menu_item` CPT, Product Meta boxes, `PriceResolver`, option groups, add-ons, availability | Core, Options |
-| QR | `QR/` | Table codes, QR generation (pure-PHP encoder → PNG/SVG), stable redirect URLs | Core, Reservations |
+| QR | `QR/` | `Encoder`/`QrTables`/`ReedSolomon` (ISO 18004), `Svg`/`Png` renderers, `QrCode` records, `Redirect` for `?cafecore_qr={token}` | Core, Frontend, Reservations |
 | Orders | `Orders/` | WooCommerce bridge, custom statuses, checkout fields, WhatsApp summary | Core, Products, **WooCommerce (soft)** |
 | Reservations | `Reservations/` | Tables, reservation CPT/table, availability engine, capacity locking | Core, Options |
 | Notifications | `Notifications/` | Event bus → channel adapters (admin, email, SMS, WhatsApp link) | Core |
 | Integrations | `Integrations/` | WooCommerce, Elementor loader, SMS providers, i18n/RTL helpers | Core |
 | Elementor | `Elementor/` | 18 widgets, category registration, dynamic tags | Core + Elementor |
 | Admin | `Admin/` | Menu tree, 14 screens, list tables, dashboard widgets, wizard, importer UI | all |
-| Frontend | `Frontend/` | Shortcodes, template loader, assets, public menu app, AJAX endpoints | Menu, Products, Orders, Reservations |
+| Frontend | `Frontend/` | `Menu` (server-rendered `[cafecore_menu]`, page adoption, assets), template loader, AJAX endpoints | Menu, Products, Orders, Reservations, QR |
 | REST | `REST/` | `cafe-core/v1` controllers (menu, product, reservation, form) | all |
 | Helpers | `Helpers/` | Str, Arr, Dates (Jalali), Numbers (fa digits), Sanitizer, View | – |
 
@@ -317,7 +317,23 @@ A dedicated `Security` subsection in `docs/testing.md` lists the manual tests
 7. **Option group presets are copied, not referenced**, at the moment a product
    selects them — protects historical orders from later preset edits.
 8. **Stable QR URLs**: `?cafecore_qr={token}` → 302 to current menu/table
-   target, so a printed QR never becomes dead after a slug change.
+   target, so a printed QR never becomes dead after a slug change. The redirect
+   is 302 (never 301, which browsers cache and owners cannot undo) and an unknown
+   token answers 404 instead of bouncing to the home page.
+9. **The public menu is server-rendered, not a JS app.** `Frontend\Menu` builds
+   the data and `templates/menu.php` prints every item, price, allergen and option
+   into the HTML; `assets/js/menu.js` only filters/paginates what is already there.
+   Consequences accepted on purpose: no REST call for the first paint, no loading
+   skeleton, no SEO or no-JS gap, and every filter has a working URL form
+   (`?cafecore_cat=`, `?cafecore_q=`, `?cafecore_sort=`). The price of that
+   decision is that filtering is client-side up to the 300-item safety cap — a
+   real cafe menu is far below it, and the cap keeps one data-entry mistake from
+   turning into an unbounded query.
+10. **Print output depends on nothing.** The QR encoder, the SVG writer and the
+    PNG writer are original PHP with no GD/Imagick/zlib-extension assumptions
+    (`gzcompress()` is core). A menu QR must survive a host where the image
+    extensions are disabled — and a printed code that cannot be regenerated is
+    worthless, which is why the token is immutable.
 
 ---
 

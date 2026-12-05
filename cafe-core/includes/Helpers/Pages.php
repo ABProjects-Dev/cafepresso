@@ -36,7 +36,7 @@ final class Pages {
 	public static function definitions(): array {
 		return array(
 			'menu'         => array(
-				'ready'    => false,
+				'ready'    => true,
 				'slug'     => 'menu',
 				'option'   => 'cafecore_page_menu',
 				'title'    => __( 'Menu', 'cafe-core' ),
@@ -79,6 +79,38 @@ final class Pages {
 	}
 
 	/**
+	 * Whether anything is ready to be provisioned yet.
+	 *
+	 * Used to decide if an update has to re-run Pages::install(): once a page is
+	 * created the stored ids are authoritative, and re-running on every request
+	 * would be a query per visit for no gain.
+	 *
+	 * @return bool
+	 */
+	public static function has_ready_pages(): bool {
+		foreach ( self::definitions() as $definition ) {
+			if ( ! empty( $definition['ready'] ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Installs only the pages whose module already shipped.
+	 *
+	 * Hooked on `init` while something is ready: cheap (one option read) and it
+	 * makes a site that was installed before a page existed self-healing, without
+	 * a manual "create page" step the owner would have to discover.
+	 *
+	 * @return void
+	 */
+	public static function install_ready(): void {
+		self::install();
+	}
+
+	/**
 	 * Creates/adopts every page. Idempotent; safe to call on each update.
 	 *
 	 * @return array<string,int> Page key => post id.
@@ -106,6 +138,15 @@ final class Pages {
 				continue;
 			}
 
+			$meta = array( '_cafecore_created_page' => $key );
+
+			// The companion template ships in the plugin and is registered with the
+			// theme (functions.php), so the page keeps its layout on any theme. An
+			// empty template means "use the theme's page.php".
+			if ( '' !== (string) $definition['template'] ) {
+				$meta['_wp_page_template'] = $definition['template'];
+			}
+
 			$page_id = wp_insert_post(
 				array(
 					'post_type'      => 'page',
@@ -115,9 +156,7 @@ final class Pages {
 					'post_content'   => $definition['content'],
 					'comment_status' => 'closed',
 					'ping_status'    => 'closed',
-					'meta_input'     => array(
-						'_cafecore_created_page' => $key,
-					),
+					'meta_input'     => $meta,
 				),
 				true
 			);

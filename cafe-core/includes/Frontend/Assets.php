@@ -21,6 +21,8 @@ final class Assets {
 
 	const HANDLE = 'cafecore-frontend';
 
+	const MENU_HANDLE = 'cafecore-menu';
+
 	/**
 	 * Registers hooks.
 	 *
@@ -87,6 +89,18 @@ final class Assets {
 
 		wp_script_add_data( self::HANDLE, 'strategy', 'defer' );
 
+		// The menu controller lives in its own file and depends on the helpers
+		// above; other phases add their own controllers the same way.
+		wp_enqueue_script(
+			self::MENU_HANDLE,
+			CAFECORE_URL . 'assets/js/menu.js',
+			array( self::HANDLE ),
+			CAFECORE_VERSION,
+			true
+		);
+
+		wp_script_add_data( self::MENU_HANDLE, 'strategy', 'defer' );
+
 		wp_localize_script(
 			self::HANDLE,
 			'cafecoreData',
@@ -101,6 +115,9 @@ final class Assets {
 					'added'     => __( 'Added to the order', 'cafe-core' ),
 					'required'  => __( 'Please choose the required options.', 'cafe-core' ),
 					'noResults' => __( 'No items found.', 'cafe-core' ),
+					'previous'  => __( 'Previous page', 'cafe-core' ),
+					'next'      => __( 'Next page', 'cafe-core' ),
+					'items'     => __( 'items', 'cafe-core' ),
 				),
 			)
 		);

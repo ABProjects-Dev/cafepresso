@@ -204,7 +204,7 @@ Indexes:
 | `label` | VARCHAR(120) | "Menu – entrance", "Table 3" |
 | `token` | CHAR(16) | **UNIQUE**, URL-safe, used in the stable redirect |
 | `target_type` | VARCHAR(16) | `menu` \| `table` \| `custom` |
-| `target_ref` | VARCHAR(190) | slug / table code / URL |
+| `target_ref` | VARCHAR(190) | `''` for `menu`, the table `code` for `table`, an absolute URL on this site for `custom` |
 | `downloads` | INT UNSIGNED | counter |
 | `created_at` / `updated_at` | DATETIME | |
 
@@ -212,6 +212,24 @@ Indexes: `PRIMARY(id)`, `UNIQUE(token)`, `KEY(target_type)`.
 
 The printed QR encodes `https://site/?cafecore_qr={token}`. Changing the menu
 page slug only requires updating `target_ref`, never reprinting.
+
+As implemented in Phase 3 (`QR\QrCode`):
+
+* `token` — 16 chars of `[a-z0-9]`, minted once by `QrCode::new_token()`
+  (≈82 bits). It is **never rotated on edit**; a rename must not invalidate a
+  printed sticker. Read back through `by_token()`, which only accepts
+  `^[a-z0-9]{4,32}$` so a token can never carry SQL or markup.
+* `target_type = menu` → stored `target_ref` is always `''`; the URL is resolved
+  at scan time from `Pages::url('menu')`.
+* `target_type = table` → `target_ref` is the table code, and the resolved URL is
+  the menu plus `?table={code}` (filter `cafecore/qr/table_url`, so Phase 5 can
+  point it at the reservation form without touching the printed code).
+* `target_type = custom` → `target_ref` must parse to the same host as
+  `home_url()`, otherwise the save is refused with the `url` error code. An open
+  redirect through a printed QR is a phishing vector.
+* `downloads` — incremented by `QrCode::count_download()` on every PNG/SVG render.
+* Deleting a row makes its token 404. `QR\Redirect` deliberately does **not**
+  fall back to the home page (404 is the honest answer for a retired sticker).
 
 ### 3.5 `{prefix}cafecore_notifications_log`
 

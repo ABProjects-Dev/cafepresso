@@ -24,12 +24,15 @@ $PHP tools/run-tests.php
 # static standards heuristics (escaping, nonce, prepare, i18n)
 $PHP tools/check-standards.php
 
-# boot a real WordPress + SQLite and run integration tests   (Phase 3+)
+# preview the public menu as a static page (no WordPress needed)
+$PHP dev/render-menu-preview.php   # writes dev/menu-preview/index.html
+
+# boot a real WordPress + SQLite and run integration tests   (still pending)
 bash dev/wordpress-smoke.sh
 ```
 
 `tools/lint-php.sh` prints a summary line such as
-`OK: 128 files linted, 0 errors`.
+`OK: 104 files linted, 0 errors`.
 
 ---
 
@@ -146,8 +149,15 @@ Legend: ✅ done & verified · 🟡 in progress · ⬜ not started
   handler without killing the runner.
 
 ### Phase 3 — Digital menu
-⬜ pending: public menu app (server-rendered + progressive JS), category filter,
-search, sort, product detail modal, QR encoder + downloads + stable redirect.
+✅ done (`Frontend\Menu`, `QR\{Encoder,QrTables,ReedSolomon,Svg,Png,QrCode,Redirect}`,
+`templates/{menu,page-menu}.php`, `assets/{css/frontend.css,js/menu.js}`,
+`Admin\QrPage`): server-rendered public menu with progressive JS (category filter,
+search, sort, pagination, detail dialog), pure-PHP QR encoder, PNG/SVG downloads
+and the stable `?cafecore_qr={token}` 302. The menu page is provisioned on
+activation with its companion template. Preview a menu look without WordPress:
+`php dev/render-menu-preview.php`. Not done here: real-WordPress integration
+smoke (`dev/wordpress-smoke.sh` is still a stub) and browser automation; the menu
+was driven through jsdom instead.
 
 ### Phase 4 — WooCommerce integration
 ⬜ pending: product bridge, cart item data, price recalculation, service types,

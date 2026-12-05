@@ -73,7 +73,7 @@ final class Menu {
 			array(
 				'slug'       => 'qr',
 				'title'      => __( 'QR codes', 'cafe-core' ),
-				'callback'   => array( $this, 'render_planned' ),
+				'callback'   => array( new QrPage(), 'render' ),
 				'capability' => Capabilities::MANAGE_MENU,
 			),
 			array(
@@ -231,7 +231,6 @@ final class Menu {
 		$slug = str_replace( self::SLUG_PREFIX, '', Input::get_key( 'page' ) );
 
 		$labels = array(
-			'qr'           => array( __( 'QR codes', 'cafe-core' ), 'phase-3' ),
 			'orders'       => array( __( 'Orders', 'cafe-core' ), 'phase-4' ),
 			'reservations' => array( __( 'Reservations', 'cafe-core' ), 'phase-5' ),
 			'tables'       => array( __( 'Tables', 'cafe-core' ), 'phase-5' ),

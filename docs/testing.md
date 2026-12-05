@@ -106,6 +106,94 @@ same `tools/run-tests.php` plus `php -l` would close the L0/L1/L6 gap. It is
 documented as a deliverable of Phase 9. No workflow file is claimed to exist.
 
 
+### 2026-12-05 — Phase 3 (digital menu + QR)
+
+All commands run from the repository root with
+`PHP=/tmp/phpwasm/node_modules/.bin/php-wasm-cli`.
+
+| Command | Result |
+|---|---|
+| `PHP_BIN=$PHP bash tools/lint-php.sh` | `OK: 106 files linted, 0 errors` |
+| `$PHP tools/run-tests.php` | `Result: 180 passed, 0 failed, 1325 assertions` |
+| `$PHP tools/check-standards.php` | `OK: 86 files, 5 rule groups, 0 findings` |
+| `$PHP dev/render-menu-preview.php /tmp/menu-preview` | `index.html` + real CSS/JS, 8 sample items |
+| jsdom driver over that preview (`/tmp/jsd/check.js`) | enhanced, paginates 6+2, search "cake" → 2, category coffee → 4, price_desc reorders, dialog opens |
+
+**How the QR encoder was verified (this is the part that matters)**
+
+Encoding by hand is worth nothing without an outside opinion, so the encoder was
+checked against two independent references:
+
+1. **Module-for-module against the reference implementation.** 176 fixed cases —
+   5 texts × 4 levels × all 8 masks (160), the 16 largest version-37…40 cases, plus
+   dedicated v1 and UTF-8 cases — compared with the Python `qrcode` 8.2 library
+   (byte mode, quiet zone 4). All 176 match exactly. The five cases that matter
+   most are committed as `cafe-core/tests/fixtures/qr-golden.php`, so the suite
+   keeps checking the bytes instead of the implementation against itself.
+2. **Round-trip decode.** Rendered PNGs of every sample (including Persian text,
+   a 300-byte URL and a table code) were decoded back to their original string by
+   OpenCV's `QRCodeDetector`. 18/20 decode at 8 px/module; the two failures are
+   version-20+ symbols that OpenCV's detector also fails on for the *reference*
+   library's output, so they are a detector limitation, not an encoder bug.
+
+**Bugs this phase found in its own new code (all fixed before commit)**
+
+1. `Encoder::finder()` drew the 7×7 finder as a ring of 3 modules — every symbol
+   was unreadable. Replaced with the real 7×7/5×5/3×3 triple ring plus separator.
+2. `Encoder::place_format()` wrote the 15 format bits in the wrong order *and* in
+   the wrong two copies; the dark module overwrote a data module. Rewritten
+   against the standard's two-run layout.
+3. `Encoder::place_version()` wrote bit 0 where bit 17 belongs.
+4. The terminator could push the bitstream past capacity on the exact-fit
+   version/level combinations. Now clamped; verified for all 160 version/level
+   pairs at exact capacity.
+5. `Encoder::remainder_bits()` ended in a dead ternary for versions 35–40. The
+   table is now explicit (0 for v1, 7 for v2–6, 0 for v7–13, 3 for v14–20, 4 for
+   v21–27, 3 for v28–34, 0 for v35–40) and asserted in `QrEncoderTest`.
+6. `Png::render()` wrote the scanline filter byte into the pixel data, so every
+   PNG was corrupt. Fixed; the test now parses the chunks and verifies every CRC.
+7. `QrCode::save()` rotated the token whenever a code was edited, which would
+   invalidate a printed sticker after a typo fix. Tokens are now minted once.
+8. `QrCode` accepted a custom target on any host (open redirect through a printed
+   QR). It now compares the parsed host against `home_url()`.
+9. The test bootstrap's `add_query_arg()` only implemented the three-argument
+   signature, so `public_url()` came out as `token?`; and the fake `$wpdb` had no
+   `query()` for the download counter. Both added — the second one is the kind of
+   gap that silently skips a write in production code.
+
+**Test suite composition (180 tests, 15 files)**
+
+| File | Covers |
+|---|---|
+| `JalaliTest`, `SanitizerTest`, `NumbersTest`, `SchemaTest`, `ArrTest`, `StrTest` | Phase 1 helpers & settings schema |
+| `OptionGroupTest` (13) | group clamps, dedup, single default, delta bounds, junk input |
+| `PriceResolverTest` (17) | sale windows, deltas, quantity clamp, min/max, inactive options, drafts, out-of-stock, rounding |
+| `ProductMetaTest` (11) | money/stock/boolean/datetime/nutrition/allergen/gallery sanitizers, availability |
+| `OpeningHoursTest` (15) | week normalisation, minutes round-trip, open/closed states, buffers, slots, special dates, malformed dates |
+| `WiringTest` (9) | modules really register CPT, taxonomies, meta and the capability bridge |
+| `AdminControllerTest` (14) | hours save/exception/delete, preset create/refuse/delete, AJAX preset endpoint, nonce + capability denial, menu capabilities |
+| `TemplateTest` (4) | admin templates render (settings with/without tabs, hours, option groups) |
+| `QrEncoderTest` (22) | golden matrices, version choice per level, quiet zone, mask determinism, capacity overflow → `null`, UTF-8 bytes, block/alignment tables, Reed-Solomon vectors, remainder bits, SVG escaping & scaling, PNG chunks/CRC/IHDR, colour parsing, token lifecycle, open-redirect refusal, resolve/404, download counter, redirect signal |
+| `FrontendMenuTest` (18) | server-rendered items, no-JS `<details>` + option deltas, category links, search toggle, sorts, input never widens the query, out-of-stock setting, empty state, per-page clamp, shortcode, active-option filtering, sale price, asset loading, WhatsApp link, page provisioning/adoption/idempotency, malformed groups, admin QR screen render, download scale/name |
+
+**Isolation & stubs.** `apply_filters()` in the test bootstrap is now a real
+filter store (priority-ordered), because the menu legitimately relies on
+`cafecore/frontend/assets/needed`. New stubs this phase: shortcodes, terms and
+term meta, `get_page_by_path()`, loop/queried-object helpers, `wp_parse_url()`,
+`rest_url()`, `wp_script_add_data()`, `esc_js()`, transients, `nocache_headers()`
+and `status_header()`. `cafecore_test_reset()` clears all of them.
+
+Two bootstrap gaps that mattered more than they look:
+
+* `apply_filters()` was a pass-through, so a module could register a filter that
+  never ran and no test would notice. It is now a real priority-ordered store.
+* `wp_insert_post()` ignored `meta_input` and `post_name`, so the companion page
+  template and the `menu` slug silently did not exist — the exact bug that makes
+  a provisioned page land on a generic template in production. Both are honoured
+  now and asserted by the provisioning tests.
+
+---
+
 ### 2026-12-05 — Phase 2 (cafe management)
 
 All commands run from the repository root with

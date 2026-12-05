@@ -142,3 +142,32 @@ function cafepress_missing_core_notice(): void {
 	);
 }
 add_action( 'admin_notices', 'cafepress_missing_core_notice' );
+
+/**
+ * Page templates that ship with Cafe Core rather than with this theme.
+ *
+ * The menu page is provisioned with `templates/page-menu.php` and the template is
+ * written by the plugin, so the page keeps its layout when the visitor switches to
+ * a default theme — the menu is business data, not a theme detail. WordPress only
+ * lists templates it finds in the theme, so this filter adds Cafe Core's own.
+ *
+ * @param array<string,string> $templates Registered page templates.
+ * @return array<string,string>
+ */
+function cafepress_core_page_templates( array $templates ): array {
+	if ( ! cafepress_has_core() ) {
+		return $templates;
+	}
+
+	$core = defined( 'CAFECORE_DIR' ) ? CAFECORE_DIR . 'templates/page-menu.php' : '';
+
+	if ( '' === $core || ! is_readable( $core ) ) {
+		return $templates;
+	}
+
+	$templates['templates/page-menu.php'] = __( 'Menu (Cafe Core)', 'cafepress' );
+
+	return $templates;
+}
+add_filter( 'theme_page_templates', 'cafepress_core_page_templates' );
+

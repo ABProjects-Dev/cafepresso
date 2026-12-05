@@ -4,10 +4,12 @@
 > with an independent companion plugin, **Cafe Core**, that owns the menu, QR
 > codes, orders and table reservations.
 
-**Status:** Phase 0 (architecture & data model) and Phase 1 (core foundation:
-plugin kernel, migrations, settings framework, admin UI, theme foundation) are
-complete and verified. Later phases are tracked honestly in
-[`docs/development.md`](docs/development.md).
+**Status:** Phases 0–3 are complete and verified: architecture & data model, the
+plugin kernel (migrations, settings, admin UI, theme foundation), café management
+(products, options, pricing, hours) and the digital menu — a server-rendered
+public menu with progressive JavaScript plus an original pure-PHP QR encoder,
+PNG/SVG downloads and stable `?cafecore_qr={token}` links. Later phases are
+tracked honestly in [`docs/development.md`](docs/development.md).
 
 | | |
 |---|---|

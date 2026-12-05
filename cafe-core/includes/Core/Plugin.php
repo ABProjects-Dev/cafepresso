@@ -108,6 +108,13 @@ final class Plugin {
 
 		$this->register_services();
 
+		// Later phases ship pages that are only created once something can fill
+		// them. Activator runs Pages::install() too; this covers a site that was
+		// installed while the page was still pending.
+		if ( \CafePress\CafeCore\Helpers\Pages::has_ready_pages() ) {
+			add_action( 'init', array( \CafePress\CafeCore\Helpers\Pages::class, 'install_ready' ), 25 );
+		}
+
 		// Custom post-type capabilities are translated into our own capabilities.
 		\CafePress\CafeCore\Core\PostTypeCaps::register();
 

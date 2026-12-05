@@ -51,6 +51,9 @@ final class Admin {
 
 		$option_groups = new OptionGroupsPage();
 		$option_groups->register();
+
+		$qr = new QrPage();
+		$qr->register();
 	}
 
 	/**
