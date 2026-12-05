@@ -641,3 +641,65 @@
 .cafecore-move__form input[type="time"] {
 	max-width: 110px;
 }
+
+/* ---------- Demo content screen (admin) ---------- */
+.cafecore-demo__grid {
+	display: grid;
+	gap: 1rem;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	margin-block-start: 1.5rem;
+}
+
+.cafecore-demo__card {
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+	padding: 1.25rem;
+	display: flex;
+	flex-direction: column;
+}
+
+.cafecore-demo__card.is-installed {
+	border-color: #2271b1;
+	box-shadow: inset 0 0 0 1px #2271b1;
+}
+
+.cafecore-demo__title {
+	margin-block: 0 0.5rem;
+	font-size: 1.05rem;
+}
+
+.cafecore-demo__desc {
+	color: #50575e;
+	margin-block-start: 0;
+}
+
+.cafecore-demo__plan {
+	margin: 0.5rem 0 1rem;
+	padding-inline-start: 1.1rem;
+	list-style: disc;
+	flex: 1;
+}
+
+.cafecore-demo__warn {
+	color: #8a4b00;
+	background: #fcf3e3;
+	border-inline-start: 4px solid #dba617;
+	padding: 0.5rem 0.75rem;
+	margin-block: 0 0.75rem;
+}
+
+.cafecore-demo__installed {
+	font-weight: 600;
+}
+
+.cafecore-demo__report pre {
+	background: #f6f7f7;
+	padding: 0.75rem;
+	overflow: auto;
+	max-height: 18rem;
+}
+
+.cafecore-demo__intro {
+	max-width: 60ch;
+}

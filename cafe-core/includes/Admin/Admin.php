@@ -57,6 +57,9 @@ final class Admin {
 
 		$orders = new OrdersPage();
 		$orders->register();
+
+		$demo = new DemoPage();
+		$demo->register();
 	}
 
 	/**

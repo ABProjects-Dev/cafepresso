@@ -67,6 +67,17 @@ function cafepress_enqueue_assets(): void {
 		cafepress_asset_version( 'style.css' )
 	);
 
+	// Shop styles only where they can apply: a site without WooCommerce should not
+	// download 450 lines of product-grid CSS.
+	if ( class_exists( 'WooCommerce' ) ) {
+		wp_enqueue_style(
+			'cafepress-shop',
+			CAFEPRESS_URI . '/assets/css/shop.css',
+			array( 'cafepress-components' ),
+			cafepress_asset_version( 'assets/css/shop.css' )
+		);
+	}
+
 	wp_add_inline_style( 'cafepress-tokens', cafepress_inline_tokens() );
 
 	wp_enqueue_script(
@@ -127,6 +138,12 @@ function cafepress_inline_tokens(): string {
 		'--cp-radius-card'     => $number( 'cafepress_radius', (int) $defaults['radius'], 0, 48 ) . 'px',
 		'--cp-container-width' => $number( 'cafepress_container', (int) $defaults['container'], 640, 1920 ) . 'px',
 	);
+
+	// Sticky is the default; the Customizer can turn it off, in which case the
+	// header scrolls away like a normal document header.
+	if ( ! get_theme_mod( 'cafepress_header_sticky', true ) ) {
+		$map['--cp-header-position'] = 'static';
+	}
 
 	$css = ':root{';
 	foreach ( $map as $property => $value ) {

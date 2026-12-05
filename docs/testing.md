@@ -252,6 +252,58 @@ declaration order.
 
 ---
 
+### 2026-12-05 — Phase 7 (Theme)
+
+All commands run from the repository root with
+`PHP=/tmp/phpwasm/node_modules/.bin/php-wasm-cli`.
+
+| Command | Result |
+|---|---|
+| `PHP_BIN=$PHP bash tools/lint-php.sh` | `OK: 225 files linted, 0 errors` |
+| `$PHP tools/run-tests.php` | `Result: 360 passed, 0 failed, 2624 assertions` |
+| `$PHP tools/run-tests.php --filter="Demo"` | `8 passed, 0 failed, 201 assertions` |
+| `$PHP tools/run-tests.php --filter="Phase 7"` | `13 passed, 0 failed, 74 assertions` |
+| `$PHP tools/check-standards.php` | `OK: 194 files, 5 rule groups, 0 findings` |
+| `node --check cafepress/assets/js/customize-preview.js` | clean |
+| `bash -n dev/wordpress-smoke.sh` | clean; preflight exercised with `PHP_BIN=…` (stops at the `pdo_sqlite` check, which is the honest outcome in this sandbox) |
+
+**What the Phase 7 tests pin down**
+
+- **Preset integrity** — every preset has all nine keys; category names are unique;
+  every product's `category` resolves to a category in the same preset; every price is
+  within `ProductMeta::MAX_PRICE`; option-group `type` is `radio` or `checkbox`;
+  preset page slugs are already slugs. A typo in the data fails here rather than
+  producing an orphaned menu item on a real site.
+- **Hours expansion** — `Installer::week()` returns seven named days, and every open
+  day opens before it closes. This is the bug that `Schema::sanitize_week()` would
+  otherwise swallow by silently falling back to defaults.
+- **Installer idempotency** — a second run creates no products, no pages and no
+  tables; the report says so; the table count in the (fake) `$wpdb` is unchanged.
+- **Non-destructiveness** — with one owner product already in the menu, the installer
+  creates zero products, leaves the owner's title intact, and explains why in
+  `skipped_reasons`.
+- **Dry run** — counts equal the preset's array sizes, `settings` is `false`, and
+  nothing lands in `get_posts()` or `Installer::installed()`.
+- **Gallery media** — `Media::ids()` accepts a comma string, an id array and the media
+  picker's `['id' => n]` shape; drops duplicates, zeros and negative ids (a negative id
+  must not `abs()` into a real attachment); `Media::images()` drops an id whose URL no
+  longer resolves.
+- **Contact page** — the phone, address and honeypot are present before any send; the
+  success and error states only appear when asked for.
+- **Demo screen** — all three cards render through `View::render()` with a dry-run plan
+  each, so an undefined template variable is a test failure rather than a blank page.
+- **Tracking** — a blank form returns `fields` rather than `unavailable`; without
+  WooCommerce a real attempt returns `unavailable`; the timeline marks past steps
+  `done`, the current step `current`, and **nothing** as done on a cancelled order.
+
+Latest full-suite numbers (this phase):
+
+| | |
+|---|---|
+| Unit suite | 360 passed / 0 failed / 2624 assertions (22 files) |
+| Lint | 225 files, 0 errors |
+| Standards | 194 files, 0 findings |
+
 ### 2026-12-05 — Phase 6 (Elementor)
 
 All commands run from the repository root with

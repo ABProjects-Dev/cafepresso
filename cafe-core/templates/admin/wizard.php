@@ -11,6 +11,8 @@
  * @var array  $weekdays   Weekday labels.
  * @var string $action_url admin-post.php URL.
  * @var bool   $is_last    Whether this is the last step.
+ * @var array  $presets    Demo preset key => label, for the last step.
+ * @var string $demo_url   Demo content screen URL.
  */
 
 declare(strict_types=1);
@@ -170,11 +172,29 @@ $cafecore_titles = array(
 			</tbody></table>
 
 		<?php else : ?>
-			<p><?php esc_html_e( 'Everything is set up. Next steps:', 'cafe-core' ); ?></p>
+			<table class="form-table" role="presentation"><tbody>
+				<tr>
+					<th scope="row"><label for="cafecore-demo-preset"><?php esc_html_e( 'Starting content', 'cafe-core' ); ?></label></th>
+					<td>
+						<select id="cafecore-demo-preset" name="demo_preset">
+							<option value="none"><?php esc_html_e( 'Nothing — I will add my own', 'cafe-core' ); ?></option>
+							<?php foreach ( (array) $presets as $cafecore_preset_key => $cafecore_preset_label ) : ?>
+								<option value="<?php echo esc_attr( (string) $cafecore_preset_key ); ?>"><?php echo esc_html( (string) $cafecore_preset_label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<p class="description">
+							<?php esc_html_e( 'Fills an empty site with sample products, categories, hours and tables you can edit. A menu that already has items is left untouched.', 'cafe-core' ); ?>
+							<a href="<?php echo esc_url( (string) $demo_url ); ?>"><?php esc_html_e( 'Preview each preset', 'cafe-core' ); ?></a>
+						</p>
+					</td>
+				</tr>
+			</tbody></table>
+
+			<p><?php esc_html_e( 'Everything else is set up. After this, a few good next steps:', 'cafe-core' ); ?></p>
 			<ol class="cafecore-next-steps">
-				<li><?php esc_html_e( 'Create your first menu category and a few products.', 'cafe-core' ); ?></li>
 				<li><?php esc_html_e( 'Open the Digital Menu screen and confirm the menu page is published.', 'cafe-core' ); ?></li>
 				<li><?php esc_html_e( 'Generate a QR code and scan it with your phone.', 'cafe-core' ); ?></li>
+				<li><?php esc_html_e( 'Check the front page on a phone — the theme is the shop window.', 'cafe-core' ); ?></li>
 			</ol>
 		<?php endif; ?>
 

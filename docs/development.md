@@ -292,9 +292,50 @@ Deliberately **not** done in this phase:
   by tests against a shim, but "renders correctly inside the real editor" is a claim
   this phase cannot make yet.
 
-### Phase 7 — Theme
-⬜ pending: all pages, header/footer, WooCommerce templates, 3 demo presets,
-setup wizard UI, Customizer.
+### Phase 7 — Theme  ✅ done
+| Item | Status | Files |
+|---|---|---|
+| Every provisioned page is real (`gallery`, `contact`, `tracking`) | ✅ | `Frontend/{Gallery,Contact,Tracking}.php`, `templates/{gallery,contact,tracking}.php` |
+| `Pages::definitions()` no longer has a `ready => false` entry | ✅ | `Helpers/Pages.php` |
+| Gallery photo list (every stored shape) | ✅ | `Helpers/Media.php` |
+| Header split into overridable parts | ✅ | `template-parts/header/{site-branding,navigation,actions}.php` |
+| Front-page sections (featured, hours, reservation CTA) | ✅ | `template-parts/sections/*.php`, `inc/sections.php` |
+| Footer: social profiles, business info | ✅ | `template-parts/footer/business-info.php` |
+| Customizer (colours, radius, width, header) | ✅ | `cafepress/inc/customizer.php`, `assets/js/customize-preview.js` |
+| WooCommerce templates | ✅ | `cafepress/woocommerce/{archive-product,single-product,cart/cart,checkout/form-checkout,myaccount/my-account}.php` |
+| Shop stylesheet, loaded only with WooCommerce | ✅ | `cafepress/assets/css/shop.css` |
+| 3 demo presets + idempotent installer | ✅ | `Demo/Presets.php`, `Demo/Installer.php` |
+| Demo admin screen (dry-run preview) | ✅ | `Admin/DemoPage.php`, `templates/admin/demo.php` |
+| Wizard's last step installs a preset | ✅ | `Admin/Wizard.php`, `templates/admin/wizard.php` |
+| WordPress smoke test (no longer a stub) | ✅ | `dev/wordpress-smoke.sh` |
+| Tests | ✅ | `tests/unit/{DemoTest,Phase7Test}.php` (19) |
+
+Shipped: `Frontend\Gallery` (`[cafecore_gallery]` — a plain `<a>` grid to the full
+file, lightbox on top, empty state that says where to add photos), `Frontend\Contact`
+(`[cafecore_contact_form]` — honeypot, nonce, `wp_mail()` to the public address,
+`cafecore/contact/handled` filter so Phase 8 can take the message over, and the phone
+number/address/hours rendered next to the form so a broken mail server is not a dead
+end), `Frontend\Tracking` (`[cafecore_order_tracking]` — order number **and** phone
+must match, normalised through `Sanitizer::phone()`, Persian digits accepted, four-step
+timeline where a cancelled order is never shown as half-delivered); `Helpers\Media`
+(ids from string/array/picker shapes, drops deleted attachments); the theme's
+`inc/customizer.php` (panel with colours, radius, content width, sticky header,
+open-status toggle — every value writes a CSS custom property, so nothing can break the
+layout) and `inc/sections.php` + three section parts; five WooCommerce templates that
+reuse WooCommerce's own hooks and loop parts, with `shop.css` doing the visual work so
+the overrides are an enhancement rather than a requirement.
+
+Deliberately **not** done in this phase:
+- **No third-party map iframe** (unchanged from Phase 6) and no cookie banner.
+- **No message store.** The contact form mails; storing messages in a table nobody
+  opens would be worse. Phase 8 owns notifications and will own the log.
+- **No order tracking without a matching phone.** An order id alone is guessable.
+- **Not exercised on a live WordPress in this sandbox**: `dev/wordpress-smoke.sh` is now
+  a real script (activation, CPT/taxonomy, provisioning, preset install twice, template
+  resolution, and HTTP 200s on `/menu/`, `/gallery/`, `/contact/`, `/order-tracking/`),
+  but this sandbox has no PHP with `pdo_sqlite` and no network to wordpress.org, so it
+  has been syntax-checked (`bash -n`) and its preflight exercised — it has **not** been
+  run end to end. That stays a Phase 9 item.
 
 ### Phase 8 — Notifications & integrations
 ⬜ pending: event bus, admin/email/SMS/WhatsApp channels, log, retry.

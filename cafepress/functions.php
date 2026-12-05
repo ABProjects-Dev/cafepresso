@@ -24,6 +24,8 @@ require_once CAFEPRESS_DIR . '/inc/setup.php';
 require_once CAFEPRESS_DIR . '/inc/assets.php';
 require_once CAFEPRESS_DIR . '/inc/template-tags.php';
 require_once CAFEPRESS_DIR . '/inc/template-functions.php';
+require_once CAFEPRESS_DIR . '/inc/customizer.php';
+require_once CAFEPRESS_DIR . '/inc/sections.php';
 require_once CAFEPRESS_DIR . '/inc/integrations/cafe-core.php';
 require_once CAFEPRESS_DIR . '/inc/integrations/woocommerce.php';
 require_once CAFEPRESS_DIR . '/inc/integrations/elementor.php';

@@ -113,6 +113,12 @@ final class Menu {
 				'capability' => Capabilities::MANAGE_SETTINGS,
 			),
 			array(
+				'slug'       => 'demo',
+				'title'      => __( 'Demo content', 'cafe-core' ),
+				'callback'   => array( new DemoPage(), 'render' ),
+				'capability' => Capabilities::MANAGE_MENU,
+			),
+			array(
 				'slug'       => 'settings',
 				'title'      => __( 'Settings', 'cafe-core' ),
 				'callback'   => array( new SettingsPage(), 'render' ),

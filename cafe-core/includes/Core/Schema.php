@@ -72,6 +72,12 @@ final class Schema {
 						'default' => 0,
 						'label'   => __( 'Favicon', 'cafe-core' ),
 					),
+					'gallery'                 => array(
+						'type'    => 'string',
+						'default' => '',
+						'label'   => __( 'Gallery photos', 'cafe-core' ),
+						'help'    => __( 'Comma-separated image ids. The media picker fills this in; the gallery page shows whatever is here.', 'cafe-core' ),
+					),
 					'currency_mode'           => array(
 						'type'    => 'choice',
 						'default' => 'auto',

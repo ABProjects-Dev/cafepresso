@@ -900,3 +900,281 @@
 .cafecore-reservations-page--solo {
 	padding-inline: 16px;
 }
+
+/* ---------- Gallery page ---------- */
+.cafecore-gallery {
+	margin-block: var(--cp-space-5, 1.5rem);
+}
+
+.cafecore-gallery__list {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+	gap: var(--cp-space-4, 1rem);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* The inline `--cp-gallery-columns` wins on wide screens; the fallback above is
+   what a phone gets, because one photo per row beats three tiny ones. */
+@media (min-width: 900px) {
+	.cafecore-gallery__list {
+		grid-template-columns: repeat(var(--cp-gallery-columns, 3), minmax(0, 1fr));
+	}
+}
+
+.cafecore-gallery__figure {
+	margin: 0;
+}
+
+.cafecore-gallery__link {
+	display: block;
+	border-radius: var(--cp-radius-card, 14px);
+	overflow: hidden;
+	background: var(--cp-color-surface-sunken, #f2ece4);
+}
+
+.cafecore-gallery__image {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: var(--cp-gallery-ratio, 1 / 1);
+	object-fit: cover;
+	transition: transform 200ms ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.cafecore-gallery__link:hover .cafecore-gallery__image,
+	.cafecore-gallery__link:focus-visible .cafecore-gallery__image {
+		transform: scale(1.03);
+	}
+}
+
+.cafecore-gallery__caption {
+	margin-block-start: var(--cp-space-2, 0.5rem);
+	font-size: 0.875em;
+	color: var(--cp-color-ink-muted, #6b5d52);
+}
+
+.cafecore-gallery-page__empty {
+	color: var(--cp-color-ink-muted, #6b5d52);
+}
+
+/* ---------- Contact page ---------- */
+.cafecore-contact-page__grid {
+	display: grid;
+	gap: var(--cp-space-6, 2rem);
+	grid-template-columns: 1fr;
+	align-items: start;
+}
+
+@media (min-width: 900px) {
+	.cafecore-contact-page__grid {
+		grid-template-columns: 1fr 1.1fr;
+	}
+}
+
+.cafecore-contact-page__subtitle {
+	font-size: 1.0625rem;
+	margin-block: var(--cp-space-5, 1.5rem) var(--cp-space-2, 0.5rem);
+}
+
+.cafecore-contact-page__subtitle:first-child {
+	margin-block-start: 0;
+}
+
+.cafecore-contact-page__address {
+	font-style: normal;
+	line-height: 1.7;
+	margin-block: 0 var(--cp-space-3, 0.75rem);
+}
+
+.cafecore-contact-page__list,
+.cafecore-contact-page__social {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: var(--cp-space-2, 0.5rem);
+}
+
+.cafecore-contact-page__social {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--cp-space-3, 0.75rem);
+	margin-block-start: var(--cp-space-3, 0.75rem);
+}
+
+.cafecore-contact-page__form-wrap {
+	background: var(--cp-color-surface-raised, #fff);
+	border: 1px solid var(--cp-color-border, #e3d9cd);
+	border-radius: var(--cp-radius-card, 14px);
+	padding: clamp(1rem, 0.5rem + 2vw, 2rem);
+}
+
+.cafecore-form .cafecore-field {
+	margin-block: 0 var(--cp-space-4, 1rem);
+}
+
+.cafecore-form label {
+	display: block;
+	margin-block-end: 0.35rem;
+	font-weight: 600;
+}
+
+.cafecore-form input[type="text"],
+.cafecore-form input[type="tel"],
+.cafecore-form input[type="email"],
+.cafecore-form textarea {
+	width: 100%;
+	padding: 0.6em 0.75em;
+	border: 1px solid var(--cp-color-border, #e3d9cd);
+	border-radius: calc(var(--cp-radius-card, 14px) / 2);
+	background: var(--cp-white, #fff);
+	color: inherit;
+	font: inherit;
+}
+
+.cafecore-form :is(input, textarea):focus-visible {
+	outline: 2px solid var(--cp-color-primary, #c97b4a);
+	outline-offset: 1px;
+}
+
+/* The honeypot: off-screen rather than `display:none`, because some bots skip
+   hidden inputs but still fill absolutely positioned ones. */
+.cafecore-hp {
+	position: absolute;
+	inset-inline-start: -9999px;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+}
+
+.cafecore-alert {
+	padding: var(--cp-space-3, 0.75rem) var(--cp-space-4, 1rem);
+	border-radius: calc(var(--cp-radius-card, 14px) / 2);
+	margin-block-end: var(--cp-space-4, 1rem);
+	border-inline-start: 4px solid currentColor;
+}
+
+.cafecore-alert--success {
+	background: color-mix(in srgb, #1e7a45 8%, transparent);
+	color: #1e7a45;
+}
+
+.cafecore-alert--error {
+	background: color-mix(in srgb, #b32d2e 8%, transparent);
+	color: #b32d2e;
+}
+
+/* ---------- Tracking ---------- */
+.cafecore-tracking__form {
+	display: grid;
+	gap: var(--cp-space-3, 0.75rem);
+	grid-template-columns: 1fr;
+	max-width: 40rem;
+}
+
+@media (min-width: 720px) {
+	.cafecore-tracking__form {
+		grid-template-columns: 1fr 1fr auto;
+		align-items: end;
+	}
+
+	.cafecore-tracking__form .cafecore-form__actions {
+		margin-block-end: 1rem;
+	}
+}
+
+.cafecore-tracking__result {
+	margin-block-start: var(--cp-space-6, 2rem);
+	padding: clamp(1rem, 0.5rem + 2vw, 2rem);
+	border: 1px solid var(--cp-color-border, #e3d9cd);
+	border-radius: var(--cp-radius-card, 14px);
+	background: var(--cp-color-surface-raised, #fff);
+}
+
+.cafecore-tracking__result-title {
+	margin-block-start: 0;
+	font-size: 1.125rem;
+}
+
+.cafecore-timeline {
+	display: grid;
+	gap: var(--cp-space-3, 0.75rem);
+	grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+	margin: var(--cp-space-4, 1rem) 0;
+	padding: 0;
+	list-style: none;
+	counter-reset: cp-step;
+}
+
+.cafecore-timeline__step {
+	position: relative;
+	padding-block-start: 1.75rem;
+	font-size: 0.9375rem;
+	color: var(--cp-color-ink-muted, #6b5d52);
+}
+
+.cafecore-timeline__step::before {
+	content: "";
+	position: absolute;
+	inset-block-start: 0.45rem;
+	inset-inline: 0;
+	height: 2px;
+	background: var(--cp-color-border, #e3d9cd);
+}
+
+.cafecore-timeline__dot {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	width: 1rem;
+	height: 1rem;
+	border-radius: 999px;
+	border: 2px solid var(--cp-color-border, #e3d9cd);
+	background: var(--cp-color-surface, #fbf8f3);
+}
+
+.cafecore-timeline__step.is-current,
+.cafecore-timeline__step.is-done {
+	color: var(--cp-color-ink, #2b211b);
+	font-weight: 600;
+}
+
+.cafecore-timeline__step.is-current .cafecore-timeline__dot,
+.cafecore-timeline__step.is-done .cafecore-timeline__dot {
+	border-color: var(--cp-color-primary, #c97b4a);
+	background: var(--cp-color-primary, #c97b4a);
+}
+
+.cafecore-tracking__items {
+	width: 100%;
+	border-collapse: collapse;
+	margin-block: var(--cp-space-4, 1rem);
+}
+
+.cafecore-tracking__items th,
+.cafecore-tracking__items td {
+	padding-block: 0.5rem;
+	border-block-end: 1px solid var(--cp-color-border, #e3d9cd);
+	text-align: start;
+}
+
+.cafecore-tracking__qty {
+	text-align: end;
+	font-variant-numeric: tabular-nums;
+}
+
+.cafecore-tracking__meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--cp-space-3, 0.75rem);
+	margin: 0;
+	color: var(--cp-color-ink-muted, #6b5d52);
+	font-size: 0.875rem;
+}
+
+.cafecore-tracking__note {
+	color: var(--cp-color-ink-muted, #6b5d52);
+}

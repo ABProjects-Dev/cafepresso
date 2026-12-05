@@ -1484,6 +1484,7 @@ function cafecore_test_reset(): void {
 	$GLOBALS['cafecore_test_is_admin'] = true;
 	$GLOBALS['cafecore_test_terms']       = array();
 	$GLOBALS['cafecore_test_term_meta']   = array();
+	$GLOBALS['cafecore_test_object_terms'] = array();
 	$GLOBALS['cafecore_test_permalinks']  = array();
 	$GLOBALS['cafecore_test_thumbnail']   = array();
 	$GLOBALS['cafecore_test_attachments'] = array();
@@ -2004,6 +2005,70 @@ function get_the_post_thumbnail_url( $post_id = 0, $size = 'post-thumbnail' ) {
  */
 function get_queried_object_id( $args = array() ) {
 	return (int) $GLOBALS['cafecore_test_queried'];
+}
+
+/**
+ * Creates a term in the fake term store. Mirrors the parts of the return value the
+ * plugin reads (`term_id`), and refuses a duplicate slug the way WordPress does.
+ *
+ * @param string $term     Term name.
+ * @param string $taxonomy Taxonomy.
+ * @param array  $args     slug|description|parent.
+ * @return array|WP_Error
+ */
+function wp_insert_term( $term, $taxonomy, $args = array() ) {
+	$slug = isset( $args['slug'] ) ? (string) $args['slug'] : strtolower( (string) preg_replace( '/[^a-z0-9]+/i', '-', (string) $term ) );
+
+	foreach ( $GLOBALS['cafecore_test_terms'] as $by_tax ) {
+		if ( empty( $by_tax[ $taxonomy ] ) ) {
+			continue;
+		}
+
+		foreach ( $by_tax[ $taxonomy ] as $existing ) {
+			if ( $existing->slug === $slug ) {
+				return new WP_Error( 'term_exists', 'A term with that slug exists.', array( 'status' => 400 ) );
+			}
+		}
+	}
+
+	$id   = 7000 + count( $GLOBALS['cafecore_test_terms'] );
+	$term_object = new WP_Term(
+		array(
+			'term_id'     => $id,
+			'taxonomy'    => (string) $taxonomy,
+			'name'        => (string) $term,
+			'slug'        => $slug,
+			'description' => isset( $args['description'] ) ? (string) $args['description'] : '',
+		)
+	);
+
+	$GLOBALS['cafecore_test_terms'][] = array( $taxonomy => array( $term_object ) );
+
+	return array(
+		'term_id'  => $id,
+		'term_taxonomy_id' => $id,
+	);
+}
+
+/**
+ * @param int          $object_id Post id.
+ * @param int|int[]    $terms     Term ids.
+ * @param string       $taxonomy  Taxonomy.
+ * @return array|WP_Error
+ */
+function wp_set_object_terms( $object_id, $terms, $taxonomy = 'category' ) {
+	$GLOBALS['cafecore_test_object_terms'][ (int) $object_id ][ $taxonomy ] = array_map( 'intval', (array) $terms );
+
+	return array_map( 'intval', (array) $terms );
+}
+
+/**
+ * @param string $content Content.
+ * @param string $tag     Shortcode tag.
+ * @return bool
+ */
+function has_shortcode( $content, $tag ) {
+	return false !== strpos( (string) $content, '[' . (string) $tag );
 }
 
 /**

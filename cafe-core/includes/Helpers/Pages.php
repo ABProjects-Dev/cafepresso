@@ -60,7 +60,7 @@ final class Pages {
 				'template' => 'templates/page-checkout.php',
 			),
 			'gallery'      => array(
-				'ready'    => false,
+				'ready'    => true,
 				'slug'     => 'gallery',
 				'option'   => 'cafecore_page_gallery',
 				'title'    => __( 'Gallery', 'cafe-core' ),
@@ -68,7 +68,7 @@ final class Pages {
 				'template' => '',
 			),
 			'contact'      => array(
-				'ready'    => false,
+				'ready'    => true,
 				'slug'     => 'contact',
 				'option'   => 'cafecore_page_contact',
 				'title'    => __( 'Contact us', 'cafe-core' ),
@@ -76,7 +76,7 @@ final class Pages {
 				'template' => '',
 			),
 			'tracking'     => array(
-				'ready'    => false,
+				'ready'    => true,
 				'slug'     => 'order-tracking',
 				'option'   => 'cafecore_page_tracking',
 				'title'    => __( 'Track your order', 'cafe-core' ),

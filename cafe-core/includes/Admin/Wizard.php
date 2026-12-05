@@ -78,6 +78,19 @@ final class Wizard {
 
 		update_option( self::COMPLETED_KEY, time(), false );
 
+		// The last step asks which demo cafe to start from. "none" is a real
+		// answer: the wizard must not install coffee on a site that already has a
+		// menu, and it must not install anything at all unless asked.
+		$preset = Sanitizer::key( Input::post_string( 'demo_preset' ) );
+
+		if ( '' !== $preset && 'none' !== $preset ) {
+			$report = \CafePress\CafeCore\Demo\Installer::install( $preset );
+
+			if ( is_array( $report ) ) {
+				update_option( 'cafecore_demo_report', $report, false );
+			}
+		}
+
 		wp_safe_redirect( admin_url( 'admin.php?page=cafecore-dashboard&cafecore_wizard=done' ) );
 		exit;
 	}
@@ -170,6 +183,8 @@ final class Wizard {
 				'weekdays'   => Schema::weekday_choices(),
 				'action_url' => admin_url( 'admin-post.php' ),
 				'is_last'    => self::TOTAL_STEPS === $step,
+				'presets'    => \CafePress\CafeCore\Demo\Presets::choices(),
+				'demo_url'   => add_query_arg( array( 'page' => 'cafecore-demo' ), admin_url( 'admin.php' ) ),
 			)
 		);
 	}

@@ -329,11 +329,12 @@ test( 'Menu: every sub-screen asks for the capability it belongs to', function (
 	}
 
 	Assert::same( Capabilities::MANAGE_SETTINGS, $by_slug['business'] );
+	Assert::same( Capabilities::MANAGE_MENU, $by_slug['demo'], 'demo content is a menu-owner tool' );
 	Assert::same( Capabilities::MANAGE_MENU, $by_slug['options'] );
 	Assert::same( Capabilities::MANAGE_ORDERS, $by_slug['orders'] );
 	Assert::same( Capabilities::MANAGE_RESERVATIONS, $by_slug['reservations'] );
 	Assert::same( Capabilities::MANAGE_TABLES, $by_slug['tables'] );
-	Assert::same( 14, count( $items ), 'the admin panel exposes 14 sub-screens' );
+	Assert::same( 15, count( $items ), 'the admin panel exposes 15 sub-screens' );
 } );
 
 test( 'Menu: registering the screens never duplicates a slug', function () {
@@ -346,7 +347,7 @@ test( 'Menu: registering the screens never duplicates a slug', function () {
 	// The parent menu and its first sub-menu both use cafecore-dashboard by design
 	// (so the label reads "Dashboard"), every other slug must be unique.
 	Assert::same( 1, count( $slugs ) - count( array_unique( $slugs ) ) );
-	Assert::same( 16, count( $slugs ), '14 sub-screens + the parent + the wizard' );
+	Assert::same( 17, count( $slugs ), '15 sub-screens + the parent + the wizard' );
 	Assert::contains( 'cafecore-dashboard', implode( ',', $slugs ) );
 	Assert::contains( 'cafecore-wizard', implode( ',', $slugs ) );
 	Assert::contains( 'cafecore-hours', implode( ',', $slugs ) );

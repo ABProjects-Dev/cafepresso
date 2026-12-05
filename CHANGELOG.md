@@ -99,6 +99,73 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - **Preview without WordPress**: `dev/render-elementor-preview.php` renders all 18
   widgets to one HTML file with the real stylesheets, for review and for jsdom.
 
+### Added — Phase 7: Theme, demo content and the last three pages
+- **Gallery page** (`Frontend\Gallery`, `[cafecore_gallery]`, `templates/gallery.php`):
+  a photo grid fed by `general.gallery` (comma-separated ids) through the new
+  `Helpers\Media`, which accepts every shape the UI produces (string, id array, the
+  media picker's `['id' => n]`) and silently drops attachments that no longer exist.
+  Real `width`/`height` from the attachment metadata, `loading="lazy"`, and every tile
+  is a plain link to the full-size file — the lightbox is layered on top.
+- **Contact page** (`Frontend\Contact`, `[cafecore_contact_form]`, `templates/contact.php`):
+  name / email-or-phone / message, a honeypot, a nonce, and `wp_mail()` to the public
+  address with `Reply-To`. The phone, address, socials and the week's hours are printed
+  beside the form, so a site whose mail is broken is still a useful page. A
+  `cafecore/contact/handled` filter lets Phase 8 take the message over instead.
+- **Order tracking page** (`Frontend\Tracking`, `[cafecore_order_tracking]`,
+  `templates/tracking.php`): the guest types the order number **and** the phone from
+  the receipt; both are normalised (`Sanitizer::phone()`, Persian digits accepted)
+  before the order is shown. Four-step timeline; a cancelled order shows no completed
+  step and an explicit note. Says "not available" when WooCommerce is missing instead
+  of pretending the order does not exist.
+- **`Pages::definitions()` is complete** — `gallery`, `contact` and `tracking` are now
+  `ready => true`, so `Pages::install()` provisions them and an existing site
+  self-heals on the next request.
+- **Header split into parts** — `template-parts/header/{site-branding,navigation,actions}.php`
+  — and the header's "View menu" button, cart link and open-status badge are now
+  individually replaceable by a child theme.
+- **Front page sections** — `template-parts/sections/{featured,hours,reservation-cta}.php`
+  with `inc/sections.php` supplying the data (featured items through the menu
+  normaliser, the week's hours, the reservation CTA). Each section disappears when it
+  has nothing to say; no empty band of colour on a fresh install.
+- **Footer social profiles** from `contact.social`, with text labels rather than an
+  icon font (no extra request, and screen readers get a real name).
+- **Customizer** (`cafepress/inc/customizer.php`, `assets/js/customize-preview.js`):
+  one panel — primary, accent, surface and ink colours, corner radius, content width,
+  sticky header, open-status badge. Every setting writes a CSS custom property that
+  `cafepress_inline_tokens()` already reads, so the Customizer cannot produce invalid
+  CSS, and a child theme can override a single token. `postMessage` live preview, no
+  build step, no jQuery.
+- **WooCommerce templates**: `archive-product.php`, `single-product.php`,
+  `cart/cart.php`, `checkout/form-checkout.php`, `myaccount/my-account.php` — built on
+  WooCommerce's own hooks and loop parts so extensions keep working, with
+  `assets/css/shop.css` (loaded only when WooCommerce is active) doing the visual work.
+  The cart collapses into stacked rows on a phone instead of scrolling sideways.
+- **Three demo presets** (`Demo\Presets`: coffee shop, bakery, restaurant) with an
+  honest installer (`Demo\Installer`): settings, hours, categories, products, option
+  groups, tables and extra pages. Idempotent by slug, never destructive — a menu that
+  already has items is left untouched and the report says so — and a `$dry_run` mode
+  that walks the same code path, so the admin screen's numbers cannot drift from the
+  button's behaviour.
+- **Demo content screen** (`Admin\DemoPage`, `templates/admin/demo.php`,
+  `CafePress → Demo content`): one card per preset showing exactly what would be
+  created (counted by a dry run), what was installed last, and the full report of the
+  last run.
+- **Wizard's last step asks for a preset** (`none` is the default): a fresh install can
+  start from a plausible cafe, but nothing is installed unless the owner picks one.
+- **`dev/wordpress-smoke.sh`** is no longer a stub: it downloads WordPress and the
+  SQLite drop-in, links the working tree in as the plugin and theme, activates, installs
+  a preset twice, asserts the CPT/taxonomy/template surface, starts PHP's built-in
+  server and checks that `/menu/`, `/gallery/`, `/contact/`, `/order-tracking/` answer
+  200 and render, plus a 404 that stays a 404 and a fatal-free `debug.log`.
+
+### Fixed — Phase 7
+- `Helpers\Media::ids()` drops a **negative** id instead of `abs()`-ing it: a typo in
+  the gallery option must not become a real photo.
+- `Frontend\Tracking::lookup()` reports `fields` for a half-filled form even when
+  WooCommerce is absent — the guest's mistake should not be blamed on the shop.
+- `Frontend\Contact` reads every superglobal through `Helpers\Input`, so the standards
+  audit sees no direct `$_POST`/`$_GET` access in a public handler.
+
 ### Fixed — Phase 5
 - A cafe that had set a party cap but configured **no tables** could not take a
   single reservation ("no table for 2 guests"). Capacity-only mode is now a

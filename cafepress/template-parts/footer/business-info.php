@@ -48,3 +48,35 @@ $cafepress_info = cafepress_business();
 		</li>
 	<?php endif; ?>
 </ul>
+
+<?php
+// Social profiles live in Cafe Core's settings; without the plugin there is
+// nothing to list and nothing is printed.
+$cafepress_social = array();
+
+if ( cafepress_has_core() && class_exists( 'CafePress\\CafeCore\\Core\\Settings' ) ) {
+	$cafepress_social = (array) \CafePress\CafeCore\Core\Settings::get( 'contact.social', array() );
+}
+
+$cafepress_social = array_filter(
+	array_map( 'strval', $cafepress_social ),
+	static function ( string $url ): bool {
+		return '' !== $url;
+	}
+);
+
+if ( $cafepress_social ) :
+	?>
+	<ul class="cp-business-info cp-social" role="list">
+		<?php foreach ( $cafepress_social as $cafepress_network => $cafepress_url ) : ?>
+			<li class="cp-social__item">
+				<a href="<?php echo esc_url( $cafepress_url ); ?>" rel="noopener nofollow" target="_blank">
+					<span class="screen-reader-text"><?php echo esc_html( ucfirst( (string) $cafepress_network ) ); ?></span>
+					<span aria-hidden="true"><?php echo esc_html( strtoupper( substr( (string) $cafepress_network, 0, 2 ) ) ); ?></span>
+				</a>
+			</li>
+		<?php endforeach; ?>
+	</ul>
+	<?php
+endif;
+?>

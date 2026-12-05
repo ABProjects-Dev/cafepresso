@@ -64,15 +64,41 @@ $cafepress_core = cafepress_core();
 					</div>
 				</section>
 
-				<section class="cp-section">
-					<div class="cp-container">
-						<?php cafepress_open_status(); ?>
-						<h2 class="cp-section__title"><?php esc_html_e( 'Welcome', 'cafepress' ); ?></h2>
-						<p>
-							<?php esc_html_e( 'This is the theme\'s starting layout. Add your own sections with the block editor, or design the homepage with Elementor.', 'cafepress' ); ?>
-						</p>
-					</div>
-				</section>
+				<?php
+				/*
+				 * Three sections, each rendered only when it has data: featured
+				 * items from the plugin's menu, the week's hours, and the
+				 * reservation call to action. They are template parts, so a child
+				 * theme can replace one without touching this file.
+				 */
+				$cafepress_sections = array(
+					'featured'        => array(
+						'items'    => cafepress_featured_items(),
+						'menu_url' => (string) $cafepress_core['menu_url'],
+					),
+					'hours'           => array( 'hours' => cafepress_hours() ),
+					'reservation-cta' => array(
+						'cta'     => cafepress_reservation_cta(),
+						'address' => (string) $cafepress_core['business']['address'],
+					),
+				);
+
+				foreach ( $cafepress_sections as $cafepress_slug => $cafepress_args ) {
+					if ( 'featured' === $cafepress_slug && ! $cafepress_args['items'] ) {
+						continue;
+					}
+
+					if ( 'hours' === $cafepress_slug && ! $cafepress_args['hours'] ) {
+						continue;
+					}
+
+					if ( 'reservation-cta' === $cafepress_slug && empty( $cafepress_args['cta']['enabled'] ) && '' === (string) $cafepress_args['cta']['phone'] ) {
+						continue;
+					}
+
+					cafepress_part( 'sections/' . $cafepress_slug, '', $cafepress_args );
+				}
+				?>
 				<?php
 			endif;
 		endwhile;

@@ -27,33 +27,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 <div id="cp-page" class="cp-page">
 	<header id="cp-header" class="cp-header" role="banner">
 		<div class="cp-container cp-header__inner">
-			<?php cafepress_site_branding(); ?>
+			<?php get_template_part( 'template-parts/header/site-branding' ); ?>
+			<?php get_template_part( 'template-parts/header/navigation' ); ?>
 
-			<nav class="cp-header__nav" aria-label="<?php esc_attr_e( 'Primary', 'cafepress' ); ?>">
-				<?php cafepress_primary_nav(); ?>
-			</nav>
-
-			<div class="cp-header__actions">
-				<?php cafepress_open_status(); ?>
-
-				<?php
-				$cafepress_data = cafepress_core();
-
-				if ( '' !== $cafepress_data['menu_url'] ) :
-					?>
-					<a class="cp-button cp-button--primary cp-header__cta" href="<?php echo esc_url( (string) $cafepress_data['menu_url'] ); ?>">
-						<?php esc_html_e( 'View menu', 'cafepress' ); ?>
-					</a>
-					<?php
-				endif;
-
-				if ( function_exists( 'cafepress_cart_link' ) ) {
-					cafepress_cart_link();
-				}
-				?>
-
-				<?php cafepress_nav_toggle(); ?>
-			</div>
+			<?php get_template_part( 'template-parts/header/actions' ); ?>
 		</div>
 	</header>
 
