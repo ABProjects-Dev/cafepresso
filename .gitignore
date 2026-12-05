@@ -1,0 +1,12 @@
+.DS_Store
+Thumbs.db
+*.log
+node_modules/
+.phpunit.result.cache
+vendor/
+dist/
+build/*.zip
+dev/wordpress/
+dev/.wp/
+.idea/
+.vscode/

@@ -1,0 +1,160 @@
+# CafePress – Development Plan & Status
+
+> This file is the single source of truth for **what is done, what is in
+> progress and what was actually verified**. It is updated at the end of every
+> phase. Claims here are only made after running the command shown.
+
+---
+
+## 1. How to verify anything in this repo
+
+The sandbox has no system PHP, so PHP runs through WebAssembly:
+
+```bash
+# one-time
+mkdir -p /tmp/phpwasm && cd /tmp/phpwasm && npm init -y && npm i @php-wasm/cli
+PHP="/tmp/phpwasm/node_modules/.bin/php-wasm-cli"
+
+# syntax-lint every PHP file
+bash tools/lint-php.sh
+
+# run the unit/integration test suite (pure PHP, no WordPress needed)
+$PHP tools/run-tests.php
+
+# static standards heuristics (escaping, nonce, prepare, i18n)
+$PHP tools/check-standards.php
+
+# boot a real WordPress + SQLite and run integration tests   (Phase 3+)
+bash dev/wordpress-smoke.sh
+```
+
+`tools/lint-php.sh` prints a summary line such as
+`OK: 128 files linted, 0 errors`.
+
+---
+
+## 2. Conventions (binding for all phases)
+
+### PHP
+* **PHP 7.4 syntax only.** No typed properties, no `match`, no named arguments,
+  no constructor promotion, no `str_contains`, no union types, no enums, no
+  `readonly`, no first-class callable syntax.
+* `declare(strict_types=1);` at the top of every PHP file that contains only
+  class declarations/statements. (Templates that emit HTML also use it — it only
+  affects function calls, not output.)
+* One class per file, file name === class name, PSR-4 path mapping.
+* Final classes unless designed for extension; `private` by default, `protected`
+  for template hooks, `public` only for the documented API.
+* Type hints + return types on every method. `array` / `?Type` where relevant.
+  Docblocks with `@param`, `@return`, `@throws` for anything non-obvious.
+* No `echo` inside service classes. Rendering goes through `Helpers\View`.
+* No direct `$_POST`/`$_GET` access outside `Helpers\Input`.
+
+### Naming
+| Thing | Pattern | Example |
+|---|---|---|
+| Hook | `cafecore/{module}/{event}` | `cafecore/reservation/created` |
+| Filter | `cafecore/{area}/{thing}` | `cafecore/pricing/option_delta` |
+| Option | `cafecore_{module}_...` | `cafecore_settings` |
+| Cron | `cafecore_{task}` | `cafecore_cleanup_logs` |
+| Nonce | `cafecore_{screen}_{action}` | `cafecore_reservation_save` |
+| Cap | `cafecore_{manage,x}` | `cafecore_manage_reservations` |
+| CSS var | `--cp-{token}` | `--cp-color-primary` |
+| CSS class | `cp-{block}__{elem}--{mod}` (BEM) | `cp-card__media--ratio` |
+
+### Security checklist for every write path
+1. Capability check first (`current_user_can`), then nonce.
+2. `wp_unslash` → `sanitize_*` → validate → only then persist.
+3. Escape at output, always (`esc_html`/`esc_attr`/`esc_url`/`wp_kses_post`).
+4. All SQL through `$wpdb->prepare` inside repositories.
+5. REST/AJAX return `WP_Error` with correct HTTP status, never a raw `false`.
+6. Prices/availability recomputed server-side; client values are hints only.
+
+### Theme
+* Presentation only. Using `add_theme_support`, `register_nav_menus`,
+  Customizer and templates. Never `register_post_type`, never business options.
+* Every template escapes; every string translated with `cafepress`.
+* All front-end assets enqueued conditionally and versioned by filemtime in dev
+  / `CAFEPRESS_VERSION` in production.
+
+---
+
+## 3. Phase plan & status
+
+Legend: ✅ done & verified · 🟡 in progress · ⬜ not started
+
+### Phase 0 — Discovery & Architecture
+| Item | Status | Evidence |
+|---|---|---|
+| Repo/environment audit (no files overwritten) | ✅ | `git status` clean, only `README.md` existed |
+| PHP runtime provisioned for verification | ✅ | `php -v` → 8.5.13 (php-wasm) |
+| Architecture document | ✅ | `docs/architecture.md` |
+| Data model & DDL plan | ✅ | `docs/database.md` |
+| Dependency list | ✅ | `docs/architecture.md §3, §9` + `docs/installation.md` |
+| Risk register & open questions | ✅ | `docs/architecture.md §12` (R1–R12) |
+| Executable plan | ✅ | this file |
+
+### Phase 1 — Core foundation (plugin + theme skeleton)
+⬜ pending: autoloader, kernel/container, activator/migrator, capabilities,
+settings schema+API, admin menu shell, asset loader, theme bootstrap, tokens.css.
+
+### Phase 2 — Cafe management
+⬜ pending: business info screen, opening hours (+special hours), menu category
+taxonomy UI, product meta boxes, option-group presets, bulk actions, menu admin screen.
+
+### Phase 3 — Digital menu
+⬜ pending: public menu app (server-rendered + progressive JS), category filter,
+search, sort, product detail modal, QR encoder + downloads + stable redirect.
+
+### Phase 4 — WooCommerce integration
+⬜ pending: product bridge, cart item data, price recalculation, service types,
+custom order statuses, invoice print, WhatsApp ordering link.
+
+### Phase 5 — Reservations
+⬜ pending: tables CRUD, availability engine, capacity/locking, public form,
+admin calendar, approval flow.
+
+### Phase 6 — Elementor
+⬜ pending: 18 widgets, widget category, dynamic tags, graceful degradation.
+
+### Phase 7 — Theme
+⬜ pending: all pages, header/footer, WooCommerce templates, 3 demo presets,
+setup wizard UI, Customizer.
+
+### Phase 8 — Notifications & integrations
+⬜ pending: event bus, admin/email/SMS/WhatsApp channels, log, retry.
+
+### Phase 9 — QA
+⬜ pending: full lint, unit tests, standards check, WP integration smoke, a11y/RTL audit.
+
+### Phase 10 — Release
+⬜ pending: .pot regeneration, ZIP build script, changelog, versioning, final docs.
+
+---
+
+## 4. Dependency inventory
+
+| Dependency | Ship in ZIP? | Why |
+|---|---|---|
+| WordPress ≥ 6.0 | no | platform |
+| WooCommerce ≥ 7.0 | **optional** | only for ordering; features gate on `class_exists('WooCommerce')` |
+| Elementor ≥ 3.5 | **optional** | widgets gate on `did_action('elementor/loaded')` |
+| PHP ≥ 7.4 | no | platform |
+| Composer | no (dev only) | autoloader is bundled |
+| npm / Node | no | no build step |
+| QR encoder | bundled, original code | no external service |
+| Google Fonts | **not used by default** | privacy + performance; optional local font upload in Phase 7 |
+| Google Maps | optional | only if an API key is entered; otherwise a static link (documented) |
+| Iranian payment gateways | no | external plugins; documented + test gateway shipped |
+| SMS providers | no | adapters only; require merchant API key |
+| WhatsApp Business API | no | requires Meta approval; link mode works without it |
+
+---
+
+## 5. Definition of done (per phase)
+
+1. Code written and `php -l` clean.
+2. Phase tests written and green (`tools/run-tests.php`).
+3. `tools/check-standards.php` shows no new findings.
+4. Docs updated (`docs/*.md`, this status table).
+5. `docs/testing.md` has the real command output pasted in.

@@ -1,0 +1,146 @@
+# CafePress – Testing Strategy & Evidence Log
+
+> Rule of this document: **no test is reported as passing unless the command was
+> actually executed and its output reviewed.** Everything not executed is listed
+> under "Not executed yet" with the reason.
+
+---
+
+## 1. Test pyramid for this product
+
+| Level | Tool | Runs where | Scope |
+|---|---|---|---|
+| L0 Syntax | `php -l` on every file | sandbox | parse errors, 7.4 compatibility is enforced by a tokenizer check (see §3) |
+| L1 Unit | `tools/run-tests.php` (own runner) | sandbox | pricing, discounts, option validation, capacity math, Jalali conversion, numerals, QR encoding matrix, sanitizer |
+| L2 Static audit | `tools/check-standards.php` | sandbox | unescaped output heuristics, missing nonce, `$wpdb->query` without `prepare`, i18n text-domain mistakes, `$_POST` direct access |
+| L3 WordPress integration | `dev/wordpress-smoke.sh` (WP + SQLite drop-in) | sandbox, best effort | plugin activation, CPT/taxonomy registration, migrations, REST endpoints, template rendering |
+| L4 Browser | manual + Playwright scripted (later) | sandbox browser | RTL, mobile/tablet/desktop layouts, forms, cart, menu app |
+| L5 Security | manual scripted list (§5) | dev/staging | IDOR, CSRF, XSS, SQLi, price tampering, rate limiting |
+| L6 Compatibility | matrix run by maintainers | staging | WP 6.0/6.4/6.7 × PHP 7.4/8.1/8.3 × WC 7/8/9 × EL 3.5/3.25 |
+
+Unit tests are **plain PHP** (no PHPUnit dependency in the ZIP); the runner uses
+PHPUnit-compatible assertions so the same test files can be executed by real
+PHPUnit in CI later. See `docs/development.md §1` for the exact commands.
+
+---
+
+## 2. What each module must be tested for
+
+| Module | Mandatory unit tests |
+|---|---|
+| `Products\PriceResolver` | base price; sale price with/without schedule; single-select delta; multi-select delta + min/max; required group missing → error; out-of-stock → error; negative deltas rejected; float rounding to 4 dp; currency-agnostic |
+| `Products\OptionValidator` | unknown option id, option from another group, too many selections, disabled option, duplicate selections |
+| `Reservations\Availability` | closed weekday, special closed date, before open, after close, inside turn window, party > table capacity, party > max party, notice too short, max days ahead, daily capacity, table already booked at slot, overlapping slot math |
+| `Reservations\Repository` | duplicate-key → `SlotUnavailable` exception; advisory lock released on error (try/finally) |
+| `QR\Encoder` | byte/numeric/alphanumeric mode selection, version selection, known output vectors for fixed input (golden files), PNG and SVG writers |
+| `Helpers\Jalali` | leap years, 1 Farvardin 1400/1403, 1404 (year of this sandbox), round-trip Gregorian↔Jalali, month lengths |
+| `Helpers\Numbers` | Persian digit mapping, thousands separator, negative numbers, decimals |
+| `Helpers\Sanitizer` | phone normalization (IR formats `+98`, `0098`, `09…`), email, hex color, date/time, integer ranges |
+| `Notifications\Dispatcher` | event → enabled channels only; adapter failure logged, not fatal; no duplicate send in same request |
+| `Settings\Schema` | unknown keys dropped, defaults filled, invalid type rejected, reset to defaults |
+
+Integration tests (L3) must cover: activation, migration idempotency (run twice),
+CPT/taxonomy registration, option group snapshot semantics, WC product bridge,
+cart line meta, custom order status transitions, REST nonce rejection without
+`X-WP-Nonce`, QR redirect resolving a valid token and 404 on an invalid one.
+
+---
+
+## 3. PHP 7.4 compatibility guard
+
+The sandbox interpreter is PHP 8.5, so "it runs here" does **not** prove "it runs
+on PHP 7.4". `tools/check-standards.php` therefore also scans with
+`token_get_all()` for constructs that do not exist in 7.4:
+
+`readonly`, `enum`, `match (`, `?->`, `str_contains(`, `str_starts_with(`,
+`str_ends_with(`, typed properties (`public int $x`), constructor promotion
+(`public function __construct(private `), named arguments, `#[\Attribute]`,
+union types in signatures, `never` return type, first-class callable `(...)`.
+
+Any hit fails the check. This is a static guarantee, not a runtime accident.
+
+---
+
+## 4. Evidence log
+
+### 2026-12-05 — Phase 0 (discovery & documentation)
+
+| Command | Result |
+|---|---|
+| `git status --short` | `?? docs/` — clean baseline before Phase 0 docs, only `README.md` tracked |
+| `php -v` (`@php-wasm/cli` 3.1.67) | `PHP 8.5.13 (cli) (built: Nov 25 2026) (NTS)` |
+| `print_r(get_loaded_extensions())` | contains `sqlite3 pdo_sqlite mysqli mbstring gd zip tokenizer dom openssl curl imagick` |
+| `apt-get update` | **failed** — Debian mirrors unreachable from sandbox (documented, no system PHP possible) |
+| `curl -I https://objects.githubusercontent.com` | **failed** — GitHub release binaries blocked |
+| `npm i @php-wasm/cli` | OK, 50 packages |
+| `PHP_BIN=…/php-wasm-cli bash tools/lint-php.sh` | `PHP: 8.5.13` → `OK: 2 files linted, 0 errors` (the 2 files are the dev tools themselves) |
+| `php tools/run-tests.php` | `No tests discovered yet` + `This runner is ready` — exit 0 (expected: no product code yet) |
+| `php tools/check-standards.php` | `No product PHP files yet` — exit 0 (expected: `cafepress/` and `cafe-core/` are still empty) |
+
+> The three verification commands now **exist and execute**, so every later phase
+> only has to add code and re-run them. They were run against the dev tools
+> themselves, which is why the file counts are 2 / 0 / 0 and not a fake "all green".
+
+**Conclusion for Phase 0:** the deliverables are documentation plus three
+executable dev tools (`tools/lint-php.sh`, `tools/run-tests.php`,
+`tools/check-standards.php`). The docs were reviewed for internal consistency
+(compatibility table, table list and option schema agree with
+`architecture.md`). **No functional claim is made about the product itself**,
+because it has no source code yet.
+
+### Not executed yet (and why)
+
+| Item | Why |
+|---|---|
+| Any PHP lint/test | no PHP source written yet (Phase 1 onward) |
+| WordPress boot | requires WP core download; attempted in Phase 3 with the SQLite drop-in |
+| WooCommerce / Elementor integration | plugins not installed in sandbox |
+| Real SMS / WhatsApp / payment calls | require merchant credentials (documented limits R1–R3) |
+| Browser/RTL visual tests | no browser tooling wired up yet |
+| PHP 7.4 matrix | sandbox has only 8.5; mitigated by the static guard in §3 + CI note below |
+
+### CI recommendation (not yet wired)
+
+A GitHub Actions matrix (`php: [7.4, 8.1, 8.3]` × `wp: [6.4, latest]`) running the
+same `tools/run-tests.php` plus `php -l` would close the L0/L1/L6 gap. It is
+documented as a deliverable of Phase 9. No workflow file is claimed to exist.
+
+---
+
+## 5. Manual security test script (run before release)
+
+1. **CSRF** — take an admin form, remove the nonce, submit: must fail with
+   "link expired" and no data change.
+2. **Capability** — create a `subscriber`, log in, hit every admin screen URL and
+   every AJAX action: must get 403/`wp_die`, never data.
+3. **IDOR** — request `/wp-json/cafe-core/v1/reservations/{id}` with another
+   user's id and without a valid token: 401/403.
+4. **Price tampering** — intercept "add to cart", set `price=0` / `option delta=-99`:
+   cart total must stay server-calculated.
+5. **XSS** — save `<script>` in product name, category description, reservation
+   note, contact message: must render escaped everywhere including the admin list
+   tables and the invoice print view.
+6. **SQLi** — `?s=' OR 1=1-- ` in menu search and in every admin filter.
+7. **Race** — fire 10 concurrent reservation requests for one table/slot with
+   `xargs -P10 curl`: exactly one success, nine `SlotUnavailable`.
+8. **Rate limit** — 30 contact submissions/minute from one IP: blocked after N.
+9. **Secret exposure** — grep the whole codebase and `debug.log` for the SMS key:
+   none, masked in UI.
+10. **Uninstall** — uninstall with the option off: all data intact; with the
+    option on: all `cp_*` / `cafecore_*` removed and nothing else touched.
+11. **Upload** — try uploading a `.php` renamed to `.png` as category image: rejected.
+12. **REST auth** — call a mutating endpoint without `X-WP-Nonce`: 401.
+
+---
+
+## 6. Accessibility & RTL checklist (manual, per page)
+
+- One `<h1>`, no skipped heading levels.
+- All form fields have `<label>`; errors announced with `aria-describedby` and
+  `role="alert"`.
+- Focus visible (`:focus-visible`), tab order logical, skip-link present.
+- Contrast ≥ 4.5:1 body / 3:1 large text (token pairs pre-verified).
+- Keyboard-only: menu filter, product modal (focus trap + `Esc`), cart, reservation form.
+- `dir="rtl"` rendering: no horizontal scrollbar at 320 px, icons mirrored where
+  directional, digits localized on display only.
+- Images have `alt`; decorative images `alt=""` + `aria-hidden`.
