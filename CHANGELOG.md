@@ -6,6 +6,23 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed — the two CI failures, and the gaps that hid them
+- **PHP 7.4 job.** Two unit test files called `str_contains()`, a PHP 8 function —
+  the product code is 7.4-safe via `Str::contains`, the tests were not. Worse,
+  `tools/check-standards.php` skips `/tests/` entirely, so the interpreter floor
+  was never enforced on the code the 7.4 matrix job executes. The tests now use
+  `Str::contains`, and the standards gate audits `cafe-core/tests` and
+  `tools/run-tests.php` for the `php74` rules (verified by re-introducing the call).
+- **jsdom job.** `npm install --no-save jsdom` floated to jsdom 31, whose `engines`
+  is `^22.22 || ^24.15 || >=26`; it cannot install on Node 20. jsdom is now a pinned
+  devDependency (`^26.1.0`) with a lockfile, installed by `npm ci`.
+- **A harness bug that pinning exposed.** Under jsdom 26 two menu tests failed,
+  because the harness evaluated the scripts while `document.readyState` was
+  `'loading'` and never fired `DOMContentLoaded` — under jsdom 31 the document had
+  already completed, so `boot()` ran inline. The gate had been depending on library
+  startup timing. The harness now fires the event explicitly; 19/19 under both
+  26.1.0 and 31.0.1.
+
 ### Fixed — Phase 9 follow-up: three defects only a real WordPress could show
 - **`Admin` and `Frontend` were never loaded, so every front-end shortcode was
   dead.** `Plugin::boot_modules()` wrote its first six entries as fully qualified
@@ -71,8 +88,9 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - `tools/qa.sh` — one command for lint, standards, the suite and all four audits,
   stopping at the first failure and naming the gate in the log.
 - `.github/workflows/qa.yml` — a PHP 7.4/8.1/8.3/8.5 matrix, a jsdom job and the
-  WordPress smoke job. **The workflow itself has still never run**; the smoke test
-  it wraps has now been executed by hand against a real WP 6.7 (`17 passed, 0 failed`).
+  WordPress smoke job. It has now run: the first six attempts all failed (PHP 7.4
+  job: `str_contains` in tests; jsdom job: dependency needing Node ≥ 22.22), both
+  are fixed and every job is green.
 - `dev/wordpress-smoke.sh` now also asserts the custom tables exist, both cron
   jobs are scheduled, the five-minute schedule is registered, a dispatch with no
   provider configured neither throws nor sends, the dispatch writes a log row, and

@@ -416,7 +416,7 @@ Deliberately **not** done in this phase:
 | Responsive audit (new tool) | ✅ | `3176 declarations, nothing forces a 320px viewport wider` + `--self-test` |
 | Behaviour pass (new, jsdom) | ✅ | `19 passed, 0 failed` on the real `menu.js` / `reservations.js` |
 | QA runner | ✅ | `tools/qa.sh` — all seven gates in order |
-| CI matrix | 🟡 written, **never executed** | `.github/workflows/qa.yml` (PHP 7.4/8.1/8.3/8.5 + jsdom + WP smoke) |
+| CI matrix | ✅ **green** | `.github/workflows/qa.yml` (PHP 7.4/8.1/8.3/8.5 + jsdom + WP smoke); runs `47531561624` / `47531654158` |
 | WordPress integration smoke | ✅ **run** | `dev/wordpress-smoke.sh`: WP 6.7 + SQLite fetched from codeload.github.com, installed with `wp_install()`. `Smoke result: 17 passed, 0 failed` (47 PHP assertions). Found three product defects that every other gate had missed — see `docs/testing.md` §Phase 9 |
 | RTL visual review | 🟡 static only | 0 physical-direction declarations outside `rtl.css`; no browser render |
 | Real browser / Playwright | ⬜ | Playwright CDN blocked in sandbox |
@@ -448,7 +448,10 @@ The QA pass found and fixed seven defects rather than decorating the build:
    a `wp_rest` nonce for a namespace the plugin never registers). Removed.
 
 Deliberately **not** claimed:
-- The CI workflow has never run. The first green check is the proof.
+- ~~The CI workflow has never run.~~ It now has, and it earned its keep: the first
+  runs failed on the PHP 7.4 job (`str_contains` in tests) and the jsdom job
+  (unpinned dependency needing Node ≥ 22.22). Both are fixed and all six jobs are
+  green. Details in `docs/testing.md` §4.
 - `dev/wordpress-smoke.sh` has never completed. It was extended, syntax-checked,
   and its preflight exercised — which is where it stops in this sandbox.
 - No page was rendered in a real browser here. jsdom proves logic, not layout.
