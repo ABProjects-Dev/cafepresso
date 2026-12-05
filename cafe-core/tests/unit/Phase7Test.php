@@ -68,7 +68,7 @@ test( 'Phase 7: an empty gallery says where to add photos', function () {
 
 	Assert::contains( 'cafecore-gallery-page', $html );
 	Assert::contains( 'cafecore-gallery-page__empty', $html );
-	Assert::false( str_contains( $html, '<img' ), 'no empty image tags' );
+	Assert::false( \CafePress\CafeCore\Helpers\Str::contains( $html, '<img' ), 'no empty image tags' );
 } );
 
 test( 'Phase 7: the gallery grid carries its column count', function () {
@@ -114,7 +114,7 @@ test( 'Phase 7: the contact page shows the phone number whatever the form does',
 	Assert::contains( 'valiasr', strtolower( $html ) );
 	Assert::contains( 'cafecore_website', $html, 'the honeypot is present' );
 	Assert::contains( Contact::ACTION, $html, 'the form posts to the right action' );
-	Assert::false( str_contains( $html, 'cafecore-alert--success' ), 'no success message before a send' );
+	Assert::false( \CafePress\CafeCore\Helpers\Str::contains( $html, 'cafecore-alert--success' ), 'no success message before a send' );
 } );
 
 test( 'Phase 7: a sent message is confirmed and an error is explained', function () {
@@ -201,7 +201,7 @@ test( 'Phase 7: the tracking page renders the form before it renders a result', 
 	Assert::contains( 'cafecore-order', $html );
 	Assert::contains( 'cafecore-phone', $html );
 	Assert::contains( 'Track', $html );
-	Assert::false( str_contains( $html, 'cafecore-timeline' ), 'no timeline without an order' );
+	Assert::false( \CafePress\CafeCore\Helpers\Str::contains( $html, 'cafecore-timeline' ), 'no timeline without an order' );
 } );
 
 test( 'Phase 7: the installer and the wizard agree on the preset list', function () {
