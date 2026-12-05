@@ -39,6 +39,12 @@ jobs:
       - name: Static standards audit
         run: php tools/check-standards.php
 
+      - name: Translation catalogues are current
+        run: php tools/build-fa.php --check
+
+      - name: Translation integrity (placeholders, plurals)
+        run: php tools/check-i18n.php
+
       - name: Unit suite
         run: php tools/run-tests.php
 

@@ -32,6 +32,14 @@ $PHP tools/check-responsive.php --self-test
 # behaviour pass in a real DOM (needs `npm i jsdom`); renders the previews first
 node tools/check-behaviour.js
 
+# translations: regenerate the templates, then the Persian catalogues
+$PHP tools/make-pot.php            # writes */languages/*.pot from the source
+$PHP tools/build-fa.php            # writes the fa_IR .po files
+$PHP tools/po2mo.php cafe-core/languages/cafe-core-fa_IR.po
+$PHP tools/po2mo.php cafepress/languages/fa_IR.po
+$PHP tools/check-i18n.php          # placeholders, plurals, newlines
+$PHP tools/build-fa.php --check    # the committed .po matches the source
+
 # everything above, one command
 bash tools/qa.sh
 
