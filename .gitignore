@@ -13,4 +13,12 @@ dev/menu-preview/
 dev/checkout-preview/
 dev/reservations-preview/
 .smoke/
+# Release output. The zips ARE committed on purpose: GitHub asset uploads are
+# unreachable from this environment, and a release nobody can download is not a
+# release. They are small (396 KB + 162 KB) and the checksums let anyone verify
+# they got what the tag says.
+release/*
+!release/*.zip
+!release/SHA256SUMS.txt
+!release/MANIFEST.txt
 build/

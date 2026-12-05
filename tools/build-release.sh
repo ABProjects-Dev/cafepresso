@@ -4,9 +4,14 @@
 #
 # Produces exactly what a shop owner installs, and nothing else:
 #
-#   build/cafe-core-<version>.zip     → upload via Plugins → Add New → Upload
-#   build/cafepress-<version>.zip     → upload via Appearance → Themes → Add New
-#   build/SHA256SUMS.txt              → checksums to publish beside the files
+#   release/cafe-core-<version>.zip     → upload via Plugins → Add New → Upload
+#   release/cafepress-<version>.zip     → upload via Appearance → Themes → Add New
+#   release/SHA256SUMS.txt              → checksums to publish beside the files
+#   release/MANIFEST.txt                → version, commit and build time
+#
+# The output directory is `release/`, not `build/`: `build/` is a conventional
+# name for throwaway output and is ignored by most tooling, while these two files
+# are the deliverable and need to survive a cleanup.
 #
 # The zips are built from `git ls-files`, not from the working tree, so a stray
 # .DS_Store, an editor backup or a half-finished file can never ship. `tests/`
@@ -23,7 +28,7 @@
 set -u -o pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-BUILD_DIR="$ROOT/build"
+BUILD_DIR="${BUILD_DIR:-$ROOT/release}"
 ZIP="${ZIP:-zip}"
 CHECK_ONLY=0
 
