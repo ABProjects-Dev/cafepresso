@@ -1,0 +1,334 @@
+<?php
+/**
+ * Product meta registration and accessors.
+ *
+ * @package CafePress\CafeCore
+ */
+
+declare(strict_types=1);
+
+namespace CafePress\CafeCore\Products;
+
+use CafePress\CafeCore\Helpers\Arr;
+use CafePress\CafeCore\Helpers\Numbers;
+use CafePress\CafeCore\Helpers\Sanitizer;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * One place that knows every product meta key, its type and its sanitizer.
+ */
+final class ProductMeta {
+
+	const PRICE           = '_cp_price';
+	const SALE_PRICE      = '_cp_sale_price';
+	const SALE_START      = '_cp_sale_starts_at';
+	const SALE_END        = '_cp_sale_ends_at';
+	const STOCK           = '_cp_stock_status';
+	const PREP_TIME       = '_cp_prep_time';
+	const IS_POPULAR      = '_cp_is_popular';
+	const IS_FEATURED     = '_cp_is_featured';
+	const BADGE           = '_cp_badge';
+	const GALLERY         = '_cp_gallery';
+	const ALLERGENS       = '_cp_allergens';
+	const INGREDIENTS     = '_cp_ingredients';
+	const NUTRITION       = '_cp_nutrition';
+	const OPTION_GROUPS   = '_cp_option_groups';
+	const WC_PRODUCT_ID   = '_cp_wc_product_id';
+	const SORT_ORDER      = '_cp_sort_order';
+	const CUSTOMIZABLE    = '_cp_customizable';
+
+	/**
+	 * Upper bound for any single amount. Far above a realistic menu price, far
+	 * below the point where float arithmetic or a typo becomes dangerous.
+	 */
+	const MAX_PRICE = 1000000000.0;
+
+	/** Longest preparation time accepted, in minutes. */
+	const MAX_PREP_TIME = 600;
+
+	const STOCK_IN     = 'instock';
+	const STOCK_OUT    = 'outofstock';
+	const STOCK_BACKORDER = 'onbackorder';
+
+	/**
+	 * Allergen vocabulary. Stored as slugs, displayed translated.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function allergen_choices(): array {
+		return array(
+			'gluten'      => __( 'Gluten', 'cafe-core' ),
+			'milk'        => __( 'Milk', 'cafe-core' ),
+			'eggs'        => __( 'Eggs', 'cafe-core' ),
+			'nuts'        => __( 'Tree nuts', 'cafe-core' ),
+			'peanuts'     => __( 'Peanuts', 'cafe-core' ),
+			'soy'         => __( 'Soy', 'cafe-core' ),
+			'sesame'      => __( 'Sesame', 'cafe-core' ),
+			'sulphites'   => __( 'Sulphites', 'cafe-core' ),
+			'caffeine'    => __( 'Caffeine', 'cafe-core' ),
+			'gelatin'     => __( 'Gelatin', 'cafe-core' ),
+		);
+	}
+
+	/**
+	 * Stock status labels.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function stock_choices(): array {
+		return array(
+			self::STOCK_IN        => __( 'In stock', 'cafe-core' ),
+			self::STOCK_OUT       => __( 'Out of stock', 'cafe-core' ),
+			self::STOCK_BACKORDER => __( 'Available to pre-order', 'cafe-core' ),
+		);
+	}
+
+	/**
+	 * Field definitions: key => [type, default, meta type for REST].
+	 *
+	 * @return array<string,array{type:string,default:mixed,rest:string}>
+	 */
+	public static function fields(): array {
+		return array(
+			self::PRICE         => array( 'type' => 'money', 'default' => 0.0, 'rest' => 'number' ),
+			self::SALE_PRICE    => array( 'type' => 'money', 'default' => 0.0, 'rest' => 'number' ),
+			self::SALE_START    => array( 'type' => 'datetime', 'default' => '', 'rest' => 'string' ),
+			self::SALE_END      => array( 'type' => 'datetime', 'default' => '', 'rest' => 'string' ),
+			self::STOCK         => array( 'type' => 'stock', 'default' => self::STOCK_IN, 'rest' => 'string' ),
+			self::PREP_TIME     => array( 'type' => 'minutes', 'default' => 0, 'rest' => 'integer' ),
+			self::IS_POPULAR    => array( 'type' => 'bool', 'default' => false, 'rest' => 'boolean' ),
+			self::IS_FEATURED   => array( 'type' => 'bool', 'default' => false, 'rest' => 'boolean' ),
+			self::BADGE         => array( 'type' => 'text', 'default' => '', 'rest' => 'string' ),
+			self::GALLERY       => array( 'type' => 'ids', 'default' => array(), 'rest' => 'array' ),
+			self::ALLERGENS     => array( 'type' => 'allergens', 'default' => array(), 'rest' => 'array' ),
+			self::INGREDIENTS   => array( 'type' => 'html', 'default' => '', 'rest' => 'string' ),
+			self::NUTRITION     => array( 'type' => 'nutrition', 'default' => array(), 'rest' => 'object' ),
+			self::OPTION_GROUPS => array( 'type' => 'groups', 'default' => array(), 'rest' => 'array' ),
+			self::WC_PRODUCT_ID => array( 'type' => 'int', 'default' => 0, 'rest' => 'integer' ),
+			self::SORT_ORDER    => array( 'type' => 'int', 'default' => 0, 'rest' => 'integer' ),
+			self::CUSTOMIZABLE  => array( 'type' => 'bool', 'default' => true, 'rest' => 'boolean' ),
+		);
+	}
+
+	/**
+	 * Registers post meta for REST + sanitization.
+	 *
+	 * @return void
+	 */
+	public static function register(): void {
+		foreach ( self::fields() as $key => $definition ) {
+			register_post_meta(
+				ProductPostType::POST_TYPE,
+				$key,
+				array(
+					'type'              => $definition['rest'],
+					'single'            => true,
+					'show_in_rest'      => false, // The public REST surface is our own controller (Phase 3).
+					'sanitize_callback' => static function ( $value ) use ( $key ) {
+						return self::sanitize( $key, $value );
+					},
+					'auth_callback'     => static function () {
+						return current_user_can( 'cafecore_manage_menu' );
+					},
+				)
+			);
+		}
+	}
+
+	/**
+	 * Sanitizes one field.
+	 *
+	 * @param string $key   Meta key.
+	 * @param mixed  $value Raw value.
+	 * @return mixed
+	 */
+	public static function sanitize( string $key, $value ) {
+		$fields = self::fields();
+
+		if ( ! isset( $fields[ $key ] ) ) {
+			return $value;
+		}
+
+		switch ( $fields[ $key ]['type'] ) {
+			case 'money':
+				$number = Numbers::to_float( is_scalar( $value ) ? $value : null );
+				$number = null === $number ? 0.0 : max( 0.0, min( self::MAX_PRICE, $number ) );
+				return Numbers::round_money( $number );
+
+			case 'datetime':
+				return self::sanitize_datetime( $value );
+
+			case 'stock':
+				return Sanitizer::choice( $value, array_keys( self::stock_choices() ), self::STOCK_IN );
+
+			case 'minutes':
+				return Sanitizer::int_range( $value, 0, self::MAX_PREP_TIME, 0 );
+
+			case 'bool':
+				// Stored as 1/0 because WordPress returns "0" as a non-empty
+				// string; a real false would make `(bool) get_post_meta()` true.
+				return Sanitizer::bool( $value ) ? 1 : 0;
+
+			case 'int':
+				return Sanitizer::int_range( $value, -999999, 999999, 0 );
+
+			case 'ids':
+				return Arr::ids( is_array( $value ) ? $value : explode( ',', (string) $value ) );
+
+			case 'allergens':
+				return Sanitizer::choice_list( (array) $value, array_keys( self::allergen_choices() ) );
+
+			case 'html':
+				return Sanitizer::html( $value );
+
+			case 'nutrition':
+				return self::sanitize_nutrition( $value );
+
+			case 'groups':
+				return OptionGroup::sanitize_groups( $value );
+
+			case 'text':
+			default:
+				return Sanitizer::text( $value );
+		}
+	}
+
+	/**
+	 * Accepts "YYYY-MM-DD HH:MM", "YYYY-MM-DDTHH:MM" or a Unix timestamp and
+	 * returns a UTC "Y-m-d H:i:s" string, or '' when the value is not a date.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return string
+	 */
+	public static function sanitize_datetime( $value ): string {
+		if ( is_numeric( $value ) ) {
+			$timestamp = (int) $value;
+			return $timestamp > 0 ? gmdate( 'Y-m-d H:i:s', $timestamp ) : '';
+		}
+
+		if ( ! is_string( $value ) ) {
+			return '';
+		}
+
+		$raw = trim( str_replace( 'T', ' ', $value ) );
+
+		if ( '' === $raw ) {
+			return '';
+		}
+
+		if ( 10 === strlen( $raw ) ) {
+			$raw .= ' 00:00:00';
+		} elseif ( 16 === strlen( $raw ) ) {
+			$raw .= ':00';
+		}
+
+		$format = 'Y-m-d H:i:s';
+		$date   = \DateTime::createFromFormat( $format, $raw, new \DateTimeZone( 'UTC' ) );
+
+		if ( ! $date instanceof \DateTime ) {
+			return '';
+		}
+
+		// Reject impossible dates like 2026-02-31 that DateTime silently rolls over.
+		if ( $date->format( $format ) !== $raw ) {
+			return '';
+		}
+
+		return $raw;
+	}
+
+	/**
+	 * @param mixed $value Raw value.
+	 * @return array<string,mixed>
+	 */
+	public static function sanitize_nutrition( $value ): array {
+		$input = is_array( $value ) ? $value : array();
+
+		return array(
+			'calories' => Sanitizer::int_range( Arr::get( $input, 'calories', 0 ), 0, 9999, 0 ),
+			'caffeine' => Sanitizer::int_range( Arr::get( $input, 'caffeine', 0 ), 0, 9999, 0 ),
+			'sugar'    => Sanitizer::int_range( Arr::get( $input, 'sugar', 0 ), 0, 9999, 0 ),
+			'fat'      => Sanitizer::int_range( Arr::get( $input, 'fat', 0 ), 0, 9999, 0 ),
+			'notes'    => Sanitizer::text( Arr::get( $input, 'notes', '' ) ),
+		);
+	}
+
+	/**
+	 * Reads one field.
+	 *
+	 * @param int    $post_id Product id.
+	 * @param string $key     Meta key.
+	 * @param mixed  $default Fallback.
+	 * @return mixed
+	 */
+	public static function get( int $post_id, string $key, $default = null ) {
+		$fields = self::fields();
+
+		if ( null === $default && isset( $fields[ $key ] ) ) {
+			$default = $fields[ $key ]['default'];
+		}
+
+		$value = get_post_meta( $post_id, $key, true );
+
+		if ( '' === $value || null === $value ) {
+			return $default;
+		}
+
+		return $value;
+	}
+
+	/**
+	 * Reads every field of a product.
+	 *
+	 * @param int $post_id Product id.
+	 * @return array<string,mixed>
+	 */
+	public static function all( int $post_id ): array {
+		$out = array();
+
+		foreach ( array_keys( self::fields() ) as $key ) {
+			$out[ $key ] = self::get( $post_id, $key );
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Writes every field. Values are sanitized even if the caller already did,
+	 * because this method is the last gate before the database.
+	 *
+	 * @param int                 $post_id Product id.
+	 * @param array<string,mixed> $values  Key => value.
+	 * @return void
+	 */
+	public static function save( int $post_id, array $values ): void {
+		foreach ( $values as $key => $value ) {
+			if ( ! array_key_exists( $key, self::fields() ) ) {
+				continue;
+			}
+
+			update_post_meta( $post_id, $key, self::sanitize( $key, $value ) );
+		}
+	}
+
+	/**
+	 * Whether the product is currently purchasable at all.
+	 *
+	 * @param int $post_id Product id.
+	 * @return bool
+	 */
+	public static function is_available( int $post_id ): bool {
+		$post = get_post( $post_id );
+
+		if ( ! $post instanceof \WP_Post || ProductPostType::POST_TYPE !== $post->post_type ) {
+			return false;
+		}
+
+		$status = (string) self::get( $post_id, self::STOCK );
+
+		return self::STOCK_OUT !== $status;
+	}
+}

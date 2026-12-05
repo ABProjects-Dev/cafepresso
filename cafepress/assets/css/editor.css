@@ -1,0 +1,41 @@
+/**
+ * CafePress – block editor styles.
+ * Keeps the editor visually close to the front end without loading the whole
+ * stylesheet (the editor needs no header, footer or card components).
+ */
+
+.editor-styles-wrapper {
+	background: #fbf8f3;
+	color: #2b211b;
+	font-family: "Vazirmatn", "IRANSans", "Segoe UI", system-ui, sans-serif;
+	line-height: 1.7;
+}
+
+.editor-styles-wrapper h1,
+.editor-styles-wrapper h2,
+.editor-styles-wrapper h3,
+.editor-styles-wrapper h4,
+.editor-styles-wrapper h5,
+.editor-styles-wrapper h6 {
+	font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+	line-height: 1.25;
+	color: #2b211b;
+}
+
+.editor-styles-wrapper a {
+	color: #94501f;
+}
+
+.editor-styles-wrapper blockquote {
+	border-inline-start: 3px solid #a3592b;
+	padding-inline-start: 1rem;
+	color: #6f5647;
+}
+
+.editor-styles-wrapper .wp-block {
+	max-width: 760px;
+}
+
+.editor-styles-wrapper .wp-block[data-align="wide"] {
+	max-width: 1180px;
+}

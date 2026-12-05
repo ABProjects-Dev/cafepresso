@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+#
+# One command for the whole QA gate set.
+#
+# Runs, in order, and stops at the first hard failure:
+#   1. PHP lint ............ every product file parses (PHP_BIN aware)
+#   2. Standards .......... escaping, nonce, SQL, i18n, PHP 7.4 constructs
+#   3. Unit suite ......... tools/run-tests.php
+#   4. Accessibility ...... labels, alt text, heading order, roles, tabindex
+#   5. Contrast ........... WCAG 2.1 AA on the design tokens (measured)
+#   6. Responsive ......... nothing forces a horizontal scrollbar at 320px
+#   7. Behaviour .......... the menu/booking scripts in a real DOM (jsdom, if installed)
+#
+# Every step prints its own summary line, so a CI log names the failing gate.
+#
+# Usage:
+#   bash tools/qa.sh                 # full run
+#   bash tools/qa.sh --no-js         # skip the jsdom pass (no node_modules)
+#   PHP_BIN=/path/to/php bash tools/qa.sh
+#
+# Exit code: 0 when every gate passed, 1 otherwise.
+
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PHP_BIN="${PHP_BIN:-${PHP:-php}}"
+RUN_JS=1
+STATUS=0
+
+for arg in "$@"; do
+	case "$arg" in
+		--no-js) RUN_JS=0 ;;
+		-h|--help) sed -n '2,26p' "$0"; exit 0 ;;
+		*) echo "Unknown argument: $arg" >&2; exit 2 ;;
+	esac
+done
+
+if ! command -v "$PHP_BIN" >/dev/null 2>&1; then
+	echo "ERROR: no PHP binary found. Set PHP_BIN=/path/to/php (see docs/development.md §1)." >&2
+	exit 127
+fi
+
+# The WASM CLI reads $PHP as a version, so it must not leak into child processes.
+case "$(basename "$PHP_BIN")" in
+	php-wasm-cli) PHP_ENV=(env -u PHP) ;;
+	*)            PHP_ENV=(env) ;;
+esac
+
+step() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
+fail() { STATUS=1; printf '\033[31m%s\033[0m\n' "$*"; }
+
+step "1/7 Lint"
+if PHP_BIN="$PHP_BIN" bash "$ROOT/tools/lint-php.sh"; then
+	:
+else
+	fail "lint failed"
+fi
+
+step "2/7 Standards"
+if "${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/tools/check-standards.php"; then :; else fail "standards failed"; fi
+
+step "3/7 Unit suite"
+if "${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/tools/run-tests.php"; then :; else fail "tests failed"; fi
+
+step "4/7 Accessibility"
+if "${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/tools/check-accessibility.php" --self-test; then :; else fail "accessibility failed"; fi
+
+step "5/7 Contrast"
+if "${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/tools/check-contrast.php"; then :; else fail "contrast failed"; fi
+
+step "6/7 Responsive"
+if "${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/tools/check-responsive.php" --self-test; then :; else fail "responsive failed"; fi
+
+step "7/7 Behaviour (jsdom)"
+if [ "$RUN_JS" -eq 0 ]; then
+	echo "skipped (--no-js)"
+elif ! command -v node >/dev/null 2>&1; then
+	echo "skipped (node not installed; the jsdom pass is a dev-machine gate)"
+elif ! node -e "require.resolve('jsdom')" >/dev/null 2>&1; then
+	echo "skipped (jsdom not installed: npm i jsdom)"
+else
+	# The behaviour pass needs the renderers' output; regenerate it so a stale
+	# preview cannot make the pass look green.
+	"${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/dev/render-menu-preview.php" "$ROOT/dev/menu-preview" >/dev/null
+	"${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/dev/render-reservations-preview.php" "$ROOT/dev/reservations-preview" >/dev/null
+	if node "$ROOT/tools/check-behaviour.js"; then :; else fail "behaviour failed"; fi
+fi
+
+echo
+if [ "$STATUS" -eq 0 ]; then
+	echo "----------------------------------------"
+	echo "QA: all gates passed"
+	echo "----------------------------------------"
+else
+	echo "----------------------------------------"
+	echo "QA: FAILED — see the gate named above"
+	echo "----------------------------------------"
+fi
+
+exit "$STATUS"

@@ -1,0 +1,107 @@
+<?php
+/**
+ * Renders pending notifications as admin notices.
+ *
+ * @package CafePress\CafeCore
+ */
+
+declare(strict_types=1);
+
+namespace CafePress\CafeCore\Notifications;
+
+use CafePress\CafeCore\Notifications\Channels\AdminChannel;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * The "admin notice" channel's other half.
+ *
+ * `AdminChannel` writes the notice; this class draws it. Kept apart so the channel
+ * stays testable without a browser and the drawing stays out of the channel's
+ * send path (a notice that is only drawn on the notifications screen would not be
+ * a notice).
+ *
+ * Two rules govern when a notice is drawn:
+ *
+ *  - **Only for someone who can act on it.** An order notice is useless to a
+ *    subscriber who happens to be in wp-admin.
+ *  - **Not on the notifications screen.** That page already lists every pending
+ *    notice; repeating them as site-wide banners is noise on the one screen where
+ *    the owner is specifically looking for them.
+ */
+final class AdminNotices {
+
+	/**
+	 * @return void
+	 */
+	public function register(): void {
+		add_action( 'admin_notices', array( $this, 'render' ) );
+	}
+
+	/**
+	 * Prints the pending notices.
+	 *
+	 * @return void
+	 */
+	public function render(): void {
+		if ( ! is_admin() || ! $this->current_user_can_act() ) {
+			return;
+		}
+
+		$page = \CafePress\CafeCore\Helpers\Input::get_key( 'page' );
+
+		if ( 'cafecore-notifications' === $page ) {
+			return;
+		}
+
+		foreach ( AdminChannel::pending() as $notice ) {
+			$subject = (string) ( $notice['subject'] ?? '' );
+			$body    = (string) ( $notice['body'] ?? '' );
+
+			echo '<div class="notice notice-info cafecore-live-notice">';
+			echo '<p><strong>' . esc_html( $subject ) . '</strong></p>';
+
+			if ( '' !== $body ) {
+				echo '<p>' . nl2br( esc_html( $body ) ) . '</p>';
+			}
+
+			$links = array();
+
+			foreach ( (array) ( $notice['links'] ?? array() ) as $label => $url ) {
+				if ( '' === (string) $url ) {
+					continue;
+				}
+
+				$links[] = '<a href="' . esc_url( (string) $url ) . '">' . esc_html( (string) $label ) . '</a>';
+			}
+
+			if ( $links ) {
+				echo '<p>' . wp_kses_post( implode( ' · ', $links ) ) . '</p>';
+			}
+
+			echo '<p><a class="button button-small" href="' . esc_url( $this->screen_url() ) . '">';
+			echo esc_html__( 'All notifications', 'cafe-core' );
+			echo '</a></p>';
+
+			echo '</div>';
+		}
+	}
+
+	/**
+	 * Whether the current user could do anything about a notice.
+	 *
+	 * @return bool
+	 */
+	private function current_user_can_act(): bool {
+		return current_user_can( 'edit_posts' ) || current_user_can( \CafePress\CafeCore\Core\Capabilities::MANAGE_ORDERS );
+	}
+
+	/**
+	 * @return string
+	 */
+	private function screen_url(): string {
+		return (string) add_query_arg( array( 'page' => 'cafecore-notifications' ), admin_url( 'admin.php' ) );
+	}
+}

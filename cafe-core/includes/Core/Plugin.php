@@ -1,0 +1,287 @@
+<?php
+/**
+ * Plugin kernel.
+ *
+ * Owns the container, decides which modules load and in which order, and is the
+ * single place where WordPress hooks are attached at the top level.
+ *
+ * @package CafePress\CafeCore
+ */
+
+declare(strict_types=1);
+
+namespace CafePress\CafeCore\Core;
+
+use CafePress\CafeCore\Admin\Admin;
+use CafePress\CafeCore\Frontend\Frontend;
+use CafePress\CafeCore\Helpers\Input;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Boots the plugin exactly once.
+ */
+final class Plugin {
+
+	/**
+	 * @var Plugin|null
+	 */
+	private static $instance = null;
+
+	/**
+	 * @var Container
+	 */
+	private $container;
+
+	/**
+	 * @var bool
+	 */
+	private $booted = false;
+
+	/**
+	 * Private constructor: use instance().
+	 */
+	private function __construct() {
+		$this->container = new Container();
+	}
+
+	/**
+	 * Singleton accessor.
+	 *
+	 * @return Plugin
+	 */
+	public static function instance(): Plugin {
+		if ( null === self::$instance ) {
+			self::$instance = new self();
+		}
+
+		return self::$instance;
+	}
+
+	/**
+	 * Prevents cloning of the singleton.
+	 *
+	 * @return void
+	 */
+	private function __clone() {
+	}
+
+	/**
+	 * Service container.
+	 *
+	 * @return Container
+	 */
+	public function container(): Container {
+		return $this->container;
+	}
+
+	/**
+	 * Resolves a service, for module-to-module access and third-party code.
+	 *
+	 * @param string $id Service id.
+	 * @return object|null
+	 */
+	public function get( string $id ): ?object {
+		return $this->container->get( $id );
+	}
+
+	/**
+	 * Wires everything up. Safe to call multiple times.
+	 *
+	 * @return void
+	 */
+	public function boot(): void {
+		if ( $this->booted ) {
+			return;
+		}
+
+		$this->booted = true;
+
+		add_action( 'init', array( $this, 'load_textdomain' ), 1 );
+
+		if ( ! Requirements::is_satisfied() ) {
+			add_action( 'admin_notices', array( $this, 'render_requirement_notice' ) );
+			return;
+		}
+
+		$this->register_services();
+
+		// Later phases ship pages that are only created once something can fill
+		// them. Activator runs Pages::install() too; this covers a site that was
+		// installed while the page was still pending.
+		if ( \CafePress\CafeCore\Helpers\Pages::has_ready_pages() ) {
+			add_action( 'init', array( \CafePress\CafeCore\Helpers\Pages::class, 'install_ready' ), 25 );
+		}
+
+		// Custom post-type capabilities are translated into our own capabilities.
+		\CafePress\CafeCore\Core\PostTypeCaps::register();
+
+		Cron::register_hooks();
+		add_action( 'init', array( Cron::class, 'schedule' ), 20 );
+
+		add_action( 'plugins_loaded', array( $this, 'maybe_migrate' ), 6 );
+		add_action( 'init', array( $this, 'maybe_flush_rewrites' ), 99 );
+		add_action( 'admin_init', array( $this, 'maybe_redirect_to_wizard' ) );
+
+		$this->boot_modules();
+	}
+
+	/**
+	 * Registers lazily built shared services.
+	 *
+	 * @return void
+	 */
+	private function register_services(): void {
+		$this->container->set( Container::class, $this->container );
+	}
+
+	/**
+	 * Instantiates and registers every module. A missing optional integration
+	 * simply does not add itself to the list, so nothing here can fatal.
+	 *
+	 * @return void
+	 */
+	private function boot_modules(): void {
+		$modules = array(
+			\CafePress\CafeCore\Menu\MenuModule::class,
+			\CafePress\CafeCore\Products\ProductsModule::class,
+			\CafePress\CafeCore\Orders\OrdersModule::class,
+			\CafePress\CafeCore\Reservations\ReservationsModule::class,
+			\CafePress\CafeCore\Elementor\ElementorModule::class,
+			\CafePress\CafeCore\Notifications\NotificationsModule::class,
+			Admin\Admin::class,
+			Frontend\Frontend::class,
+		);
+
+		/**
+		 * Filters the module list, so add-ons can inject their own boot class.
+		 *
+		 * @param string[] $modules Fully qualified class names implementing register().
+		 */
+		$modules = (array) apply_filters( 'cafecore/modules', $modules );
+
+		foreach ( $modules as $module ) {
+			if ( ! is_string( $module ) || ! class_exists( $module ) ) {
+				continue;
+			}
+
+			$instance = new $module();
+			$this->container->set( $module, $instance );
+
+			if ( method_exists( $instance, 'register' ) ) {
+				$instance->register();
+			}
+		}
+	}
+
+	/**
+	 * Loads translations. Called on init priority 1 because WordPress 6.7 warns
+	 * when translations load earlier than init.
+	 *
+	 * @return void
+	 */
+	public function load_textdomain(): void {
+		load_plugin_textdomain( 'cafe-core', false, dirname( CAFECORE_BASENAME ) . '/languages' );
+	}
+
+	/**
+	 * Runs pending migrations when the plugin was updated by file copy rather
+	 * than by re-activation.
+	 *
+	 * @return void
+	 */
+	public function maybe_migrate(): void {
+		if ( ! Migrator::needs_migration() ) {
+			return;
+		}
+
+		if ( ! current_user_can( 'activate_plugins' ) && ! is_admin() ) {
+			return;
+		}
+
+		Migrator::migrate();
+		Capabilities::install();
+		Settings::install_defaults();
+	}
+
+	/**
+	 * Flushes rewrite rules once after activation (deferred, because the post
+	 * types are not registered during the activation hook itself).
+	 *
+	 * @return void
+	 */
+	public function maybe_flush_rewrites(): void {
+		if ( ! get_option( 'cafecore_flush_rewrite' ) ) {
+			return;
+		}
+
+		delete_option( 'cafecore_flush_rewrite' );
+		flush_rewrite_rules( false );
+	}
+
+	/**
+	 * Sends the shop owner to the setup wizard right after activation.
+	 *
+	 * @return void
+	 */
+	public function maybe_redirect_to_wizard(): void {
+		if ( ! get_transient( 'cafecore_activation_redirect' ) ) {
+			return;
+		}
+
+		delete_transient( 'cafecore_activation_redirect' );
+
+		if ( wp_doing_ajax() || '1' === Input::get_key( 'activate-multi' ) ) {
+			return;
+		}
+
+		if ( ! Capabilities::current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
+			return;
+		}
+
+		if ( get_option( 'cafecore_wizard_completed' ) ) {
+			return;
+		}
+
+		wp_safe_redirect( admin_url( 'admin.php?page=cafecore-wizard' ) );
+		exit;
+	}
+
+	/**
+	 * Shows the hard requirement problems.
+	 *
+	 * @return void
+	 */
+	public function render_requirement_notice(): void {
+		$problems = Requirements::problems();
+		if ( ! $problems ) {
+			return;
+		}
+
+		echo '<div class="notice notice-error"><p><strong>';
+		echo esc_html__( 'Cafe Core is inactive:', 'cafe-core' );
+		echo '</strong> ';
+		echo esc_html( implode( ' ', $problems ) );
+		echo '</p></div>';
+	}
+
+	/**
+	 * Surfaces a migration error instead of hiding it.
+	 *
+	 * @return void
+	 */
+	public static function render_db_error_notice(): void {
+		$error = (string) get_option( 'cafecore_db_error', '' );
+
+		if ( '' === $error || ! Capabilities::current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
+			return;
+		}
+
+		echo '<div class="notice notice-error is-dismissible"><p><strong>';
+		echo esc_html__( 'CafePress database error:', 'cafe-core' );
+		echo '</strong> ' . esc_html( $error );
+		echo '</p></div>';
+	}
+}
