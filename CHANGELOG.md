@@ -4,6 +4,42 @@ All notable changes to this project are documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] — 2026-12-05
+
+First public release. Two installable archives, built from the tagged commit:
+
+| Artifact | Contents |
+|---|---|
+| `cafe-core-1.0.0.zip` | companion plugin (184 tracked files, `tests/` excluded) |
+| `cafepress-1.0.0.zip` | theme (47 tracked files) |
+| `SHA256SUMS.txt`, `MANIFEST.txt` | checksums and build provenance |
+
+### Added
+- `tools/build-release.sh` — builds both archives from `git ls-files` (never the
+  working tree, so an editor backup cannot ship), verifies each archive has one
+  top-level directory and every required file, confirms `tests/` is excluded,
+  re-reads the version out of the packaged file, and writes checksums.
+- `LICENSE` — the GPL-2.0 text both plugin and theme headers already declared.
+- `docs/release-1.0.0.md` — what is in the release and, in the same document,
+  what is **not**.
+
+### Verified before tagging
+- Both archives install on a real WordPress 6.7: plugin activates, theme passes
+  `wp_get_theme()`, 6/6 tables created, front-end shortcodes register, boot
+  diagnostics empty.
+- All 209 shipped PHP files parse (checked inside the archive, not the checkout).
+- No `.git/`, `.DS_Store`, `node_modules`, `.env`, `.log` or `.sqlite` in either
+  archive.
+
+### Known gaps at 1.0.0
+- No translation files: strings are translatable, but no `.pot`/`.po` exists and
+  no Persian translation is shipped. The interface is English.
+- No bundled payment gateway; online payment is only possible through WooCommerce.
+- Real SMTP/SMS/WhatsApp delivery is untested (needs merchant credentials).
+- No real-browser pass: rendering, layout and RTL were reviewed statically and in
+  jsdom, not painted in a browser.
+- WooCommerce and Elementor were never exercised with the real plugins.
+
 ## [Unreleased]
 
 ### Fixed — the two CI failures, and the gaps that hid them

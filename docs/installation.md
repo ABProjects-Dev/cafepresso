@@ -24,20 +24,33 @@ WooCommerce and Elementor are **optional**:
 ## 2. Install from ZIP
 
 1. **Back up** your site (files + database). Always.
-2. WP Admin → *Plugins → Add New → Upload Plugin* → `cafe-core.zip` → **Install
-   Now** → **Activate**.
+2. WP Admin → *Plugins → Add New → Upload Plugin* →
+   `cafe-core-1.0.0.zip` → **Install Now** → **Activate**.
    * Cafe Core must be installed **first**: it owns the data.
-3. WP Admin → *Appearance → Themes → Add New → Upload Theme* → `cafepress.zip` →
-   **Install** → **Activate**.
+3. WP Admin → *Appearance → Themes → Add New → Upload Theme* →
+   `cafepress-1.0.0.zip` → **Install** → **Activate**.
 4. The **CafePress setup wizard** opens automatically
    (`CafePress → Dashboard → Run setup wizard`).
 5. Install dependencies you want:
    * *Plugins → Add New* → **WooCommerce** (for online orders)
    * *Plugins → Add New* → **Elementor** (for drag-and-drop pages)
 
+### Where the archives come from
+The release ships two files, built from the tagged commit by
+`tools/build-release.sh`:
+
+| File | Installs into |
+|---|---|
+| `cafe-core-1.0.0.zip` | `wp-content/plugins/cafe-core/` — **install and activate first** |
+| `cafepress-1.0.0.zip` | `wp-content/themes/cafepress/` |
+
+`SHA256SUMS.txt` and `MANIFEST.txt` sit beside them: check the checksum if the
+download came from anywhere other than the project page.
+
 ### Alternative: manual upload
 Unzip both archives into `wp-content/plugins/cafe-core/` and
-`wp-content/themes/cafepress/`, then activate in the admin.
+`wp-content/themes/cafepress/`, then activate in the admin. The archives already
+contain exactly one top-level directory, so `unzip` needs no `--strip-components`.
 
 ### Multisite
 Network-activate Cafe Core; each site gets its own tables (prefixed per site) on
