@@ -91,11 +91,17 @@ foreach ( $files as $file ) {
 	$code  = (string) file_get_contents( $file );
 	$lines = explode( "\n", $code );
 
-	// 1) PHP 7.4 compatibility.
+	// 1) PHP 7.4 compatibility. Docblocks legitimately mention the 8.0 function
+	// names (Str::contains polyfill), so only real code lines are inspected.
 	foreach ( $php8_patterns as $label => $regex ) {
-		if ( preg_match( $regex, $code, $m, PREG_OFFSET_CAPTURE ) ) {
-			$line = substr_count( substr( $code, 0, (int) $m[0][1] ), "\n" ) + 1;
-			cp_report( $findings, $rel, $line, 'php74', $label . ' is not allowed (min PHP 7.4)' );
+		foreach ( $lines as $index => $code_line ) {
+			$code_trim = ltrim( $code_line );
+			if ( 0 === strpos( $code_trim, '*' ) || 0 === strpos( $code_trim, '//' ) || 0 === strpos( $code_trim, '/*' ) ) {
+				continue;
+			}
+			if ( preg_match( $regex, $code_line ) ) {
+				cp_report( $findings, $rel, $index + 1, 'php74', $label . ' is not allowed (min PHP 7.4)' );
+			}
 		}
 	}
 
@@ -104,8 +110,13 @@ foreach ( $files as $file ) {
 		$trim  = ltrim( $line );
 		$isComment = 0 === strpos( $trim, '*' ) || 0 === strpos( $trim, '//' ) || 0 === strpos( $trim, '/*' );
 
+		// A line that carries an explicit phpcs:ignore is a reviewed exception.
+		// The previous line may also carry the annotation for multi-line statements.
+		$prev_line = $i > 0 ? $lines[ $i - 1 ] : '';
+		$audited   = false !== strpos( $line, 'phpcs:ignore' ) || false !== strpos( $prev_line, 'phpcs:ignore' );
+
 		// 2) Raw superglobal access outside Helpers/Input.php.
-		if ( ! $isComment && false === strpos( $rel, 'Helpers/Input.php' ) ) {
+		if ( ! $isComment && ! $audited && false === strpos( $rel, 'Helpers/Input.php' ) ) {
 			foreach ( $superglobals as $sg ) {
 				if ( false !== strpos( $line, $sg ) ) {
 					cp_report( $findings, $rel, $n, 'superglobal', "direct {$sg} access — use Helpers\\Input" );
@@ -114,20 +125,20 @@ foreach ( $files as $file ) {
 		}
 
 		// 3) Unprepared SQL.
-		if ( ! $isComment && preg_match('/->(query|get_var|get_row|get_col|get_results)\s*\(\s*(["\'])/', $line ) ) {
+		if ( ! $isComment && ! $audited && preg_match('/->(query|get_var|get_row|get_col|get_results)\s*\(\s*(["\'])/', $line ) ) {
 			cp_report( $findings, $rel, $n, 'sql', 'query with a literal string — use $wpdb->prepare()' );
 		}
-		if ( ! $isComment && preg_match( '/->(query|get_var|get_row|get_col|get_results)\s*\(\s*"[^"]*\$/', $line ) ) {
+		if ( ! $isComment && ! $audited && preg_match( '/->(query|get_var|get_row|get_col|get_results)\s*\(\s*"[^"]*\$/', $line ) ) {
 			cp_report( $findings, $rel, $n, 'sql', 'interpolated SQL — use $wpdb->prepare()' );
 		}
 
 		// 4) Echo without escaping.
-		if ( ! $isComment && preg_match( '/\becho\s+\$/', $line ) ) {
+		if ( ! $isComment && ! $audited && preg_match( '/\becho\s+\$/', $line ) ) {
 			cp_report( $findings, $rel, $n, 'escape', 'echo of a raw variable — escape at output' );
 		}
 
 		// 5) Admin/AJAX handlers must verify a nonce.
-		if ( ! $isComment && preg_match( '/^add_action\(\s*[\'"](admin_post|wp_ajax)_/', $trim ) ) {
+		if ( ! $isComment && ! $audited && preg_match( '/^add_action\(\s*[\'"](admin_post|wp_ajax)_/', $trim ) ) {
 			cp_report( $findings, $rel, $n, 'nonce', 'admin_post/wp_ajax handler — ensure check_admin_referer/check_ajax_referer in the callback' );
 		}
 

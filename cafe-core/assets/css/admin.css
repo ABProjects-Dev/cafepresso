@@ -1,0 +1,236 @@
+/**
+ * CafePress – admin styles.
+ * Scoped to .cafecore-admin so no other WordPress screen is affected.
+ * Uses logical properties so RTL works without a separate stylesheet.
+ */
+
+.cafecore-admin {
+	--cp-admin-radius: 10px;
+	--cp-admin-border: #dcdcde;
+	--cp-admin-muted: #646970;
+	--cp-admin-ok: #1e7b34;
+	--cp-admin-warn: #b26200;
+}
+
+.cafecore-admin .cafecore-tabs {
+	margin-block: 16px 0;
+}
+
+.cafecore-admin .cafecore-form {
+	max-width: 980px;
+}
+
+.cafecore-admin .form-table th {
+	font-weight: 600;
+	width: 240px;
+}
+
+.cafecore-admin .cafecore-toggle span {
+	vertical-align: middle;
+}
+
+.cafecore-admin .cafecore-checklist {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+	gap: 6px 18px;
+	border: 0;
+	margin: 0;
+	padding: 0;
+}
+
+.cafecore-admin .cafecore-checklist label {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+}
+
+.cafecore-admin .cafecore-week {
+	border-collapse: collapse;
+	margin-block-start: 8px;
+}
+
+.cafecore-admin .cafecore-week th,
+.cafecore-admin .cafecore-week td {
+	padding: 8px 12px;
+	text-align: start;
+	vertical-align: middle;
+}
+
+.cafecore-admin .cafecore-week input[type="time"] {
+	direction: ltr;
+}
+
+/* Media picker ---------------------------------------------------------- */
+.cafecore-admin .cafecore-media__preview img {
+	display: block;
+	max-width: 160px;
+	height: auto;
+	border: 1px solid var(--cp-admin-border);
+	border-radius: 8px;
+	background: #fff;
+	margin-block-end: 8px;
+}
+
+.cafecore-admin .cafecore-media__preview:empty {
+	display: none;
+}
+
+/* Dashboard ------------------------------------------------------------ */
+.cafecore-admin .cafecore-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	gap: 16px;
+	margin-block: 20px;
+}
+
+.cafecore-admin .cafecore-card {
+	background: #fff;
+	border: 1px solid var(--cp-admin-border);
+	border-radius: var(--cp-admin-radius);
+	padding: 16px 20px;
+	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+
+.cafecore-admin .cafecore-card h2 {
+	margin-block-start: 0;
+	font-size: 15px;
+}
+
+.cafecore-admin .cafecore-stat {
+	font-size: 28px;
+	font-weight: 600;
+	line-height: 1.1;
+	margin: 0;
+	font-variant-numeric: tabular-nums;
+}
+
+.cafecore-admin .cafecore-stat__label {
+	margin: 0 0 12px;
+	color: var(--cp-admin-muted);
+	font-size: 12px;
+}
+
+.cafecore-admin .cafecore-progress {
+	height: 10px;
+	border-radius: 999px;
+	background: #f0f0f1;
+	overflow: hidden;
+	margin-block: 12px;
+}
+
+.cafecore-admin .cafecore-progress span {
+	display: block;
+	height: 100%;
+	background: #7f5af0;
+	border-radius: inherit;
+	transition: width 0.3s ease;
+}
+
+.cafecore-admin .cafecore-status th {
+	width: 260px;
+	font-weight: 600;
+}
+
+.cafecore-admin .cafecore-status__value.is-ok::before {
+	content: "●";
+	color: var(--cp-admin-ok);
+	margin-inline-end: 6px;
+}
+
+.cafecore-admin .cafecore-status__value.is-warn::before {
+	content: "●";
+	color: var(--cp-admin-warn);
+	margin-inline-end: 6px;
+}
+
+/* Wizard --------------------------------------------------------------- */
+.cafecore-admin .cafecore-steps {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	list-style: none;
+	padding: 0;
+	margin: 18px 0 24px;
+}
+
+.cafecore-admin .cafecore-steps li {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--cp-admin-muted);
+	font-size: 13px;
+}
+
+.cafecore-admin .cafecore-steps__num {
+	display: grid;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	border-radius: 999px;
+	border: 1px solid var(--cp-admin-border);
+	background: #fff;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.cafecore-admin .cafecore-steps li.is-current {
+	color: #1d2327;
+	font-weight: 600;
+}
+
+.cafecore-admin .cafecore-steps li.is-current .cafecore-steps__num {
+	background: #1d2327;
+	border-color: #1d2327;
+	color: #fff;
+}
+
+.cafecore-admin .cafecore-steps li.is-done .cafecore-steps__num {
+	background: #e6f6e9;
+	border-color: #a7d8b3;
+	color: var(--cp-admin-ok);
+}
+
+.cafecore-admin .cafecore-wizard__form {
+	max-width: 780px;
+	background: #fff;
+	border: 1px solid var(--cp-admin-border);
+	border-radius: var(--cp-admin-radius);
+	padding: 8px 24px 24px;
+}
+
+.cafecore-admin .cafecore-wizard__actions {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-block-start: 24px;
+	padding-block-start: 16px;
+	border-block-start: 1px solid #f0f0f1;
+}
+
+.cafecore-admin .cafecore-wizard__skip {
+	margin-inline-start: auto;
+	color: var(--cp-admin-muted);
+}
+
+.cafecore-admin .cafecore-danger-zone {
+	max-width: 980px;
+	margin-block-start: 32px;
+	padding: 16px 20px;
+	border: 1px solid #f0c8c8;
+	border-radius: var(--cp-admin-radius);
+	background: #fff8f8;
+}
+
+.cafecore-admin .cafecore-next-steps li {
+	margin-block-end: 6px;
+}
+
+@media (max-width: 782px) {
+	.cafecore-admin .form-table th {
+		width: auto;
+	}
+
+	.cafecore-admin .cafecore-wizard__form {
+		padding-inline: 14px;
+	}
+}

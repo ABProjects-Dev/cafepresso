@@ -1,0 +1,108 @@
+<?php
+/**
+ * Front-end assets.
+ *
+ * @package CafePress\CafeCore
+ */
+
+declare(strict_types=1);
+
+namespace CafePress\CafeCore\Frontend;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Enqueues the public bundle only where it is needed and exposes a small config
+ * object to JavaScript. No jQuery dependency.
+ */
+final class Assets {
+
+	const HANDLE = 'cafecore-frontend';
+
+	/**
+	 * Registers hooks.
+	 *
+	 * @return void
+	 */
+	public function register(): void {
+		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue' ), 20 );
+	}
+
+	/**
+	 * Whether the current request renders one of our shortcodes or templates.
+	 *
+	 * @return bool
+	 */
+	private function needed(): bool {
+		if ( is_singular() ) {
+			$post = get_post();
+			if ( $post instanceof \WP_Post ) {
+				foreach ( array( '[cafecore_', 'cafecore/' ) as $needle ) {
+					if ( false !== strpos( (string) $post->post_content, $needle ) ) {
+						return true;
+					}
+				}
+
+				$template = get_page_template_slug( $post->ID );
+				if ( is_string( $template ) && false !== strpos( $template, 'cafecore' ) ) {
+					return true;
+				}
+			}
+		}
+
+		/**
+		 * Filters whether the front-end bundle should load.
+		 *
+		 * @param bool $needed Detected automatically.
+		 */
+		return (bool) apply_filters( 'cafecore/frontend/assets/needed', false );
+	}
+
+	/**
+	 * Enqueues CSS/JS.
+	 *
+	 * @return void
+	 */
+	public function enqueue(): void {
+		if ( ! $this->needed() ) {
+			return;
+		}
+
+		wp_enqueue_style(
+			self::HANDLE,
+			CAFECORE_URL . 'assets/css/frontend.css',
+			array(),
+			CAFECORE_VERSION
+		);
+
+		wp_enqueue_script(
+			self::HANDLE,
+			CAFECORE_URL . 'assets/js/frontend.js',
+			array(),
+			CAFECORE_VERSION,
+			true
+		);
+
+		wp_script_add_data( self::HANDLE, 'strategy', 'defer' );
+
+		wp_localize_script(
+			self::HANDLE,
+			'cafecoreData',
+			array(
+				'restUrl' => esc_url_raw( rest_url( 'cafe-core/v1/' ) ),
+				'nonce'   => wp_create_nonce( 'wp_rest' ),
+				'homeUrl' => home_url( '/' ),
+				'i18n'    => array(
+					'loading'   => __( 'Loading…', 'cafe-core' ),
+					'error'     => __( 'Something went wrong. Please try again.', 'cafe-core' ),
+					'close'     => __( 'Close', 'cafe-core' ),
+					'added'     => __( 'Added to the order', 'cafe-core' ),
+					'required'  => __( 'Please choose the required options.', 'cafe-core' ),
+					'noResults' => __( 'No items found.', 'cafe-core' ),
+				),
+			)
+		);
+	}
+}

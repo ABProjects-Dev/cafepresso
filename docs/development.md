@@ -94,9 +94,28 @@ Legend: ✅ done & verified · 🟡 in progress · ⬜ not started
 | Risk register & open questions | ✅ | `docs/architecture.md §12` (R1–R12) |
 | Executable plan | ✅ | this file |
 
-### Phase 1 — Core foundation (plugin + theme skeleton)
-⬜ pending: autoloader, kernel/container, activator/migrator, capabilities,
-settings schema+API, admin menu shell, asset loader, theme bootstrap, tokens.css.
+### Phase 1 — Core foundation (plugin + theme skeleton) — ✅ done
+| Item | Status | Files |
+|---|---|---|
+| PSR-4 autoloader (no Composer at runtime) | ✅ | `cafe-core/includes/Autoloader.php` |
+| Plugin kernel + service container | ✅ | `Core/Plugin.php`, `Core/Container.php` |
+| Requirements guard (PHP/WP/mbstring, soft WC/EL detection) | ✅ | `Core/Requirements.php` |
+| Activation / deactivation / cron registry | ✅ | `Core/Activator.php`, `Core/Deactivator.php`, `Core/Cron.php` |
+| Database migration v1.0.0 (6 tables, dbDelta, version option, error surfacing) | ✅ | `Core/Migrator.php`, `Database/Tables.php` |
+| Capabilities (6 granular caps + roles) | ✅ | `Core/Capabilities.php` |
+| Settings schema (9 sections, whitelist sanitizer, secrets, weekly hours) | ✅ | `Core/Schema.php`, `Core/Settings.php` |
+| Admin menu (14 sub-screens) + dashboard + settings UI + 5-step wizard | ✅ | `Admin/*`, `templates/admin/*` |
+| Request plumbing (single superglobal reader) | ✅ | `Helpers/Input.php` |
+| Helpers: Arr, Str, Numbers, Jalali, Sanitizer, View, Pages | ✅ | `includes/Helpers/*` |
+| Admin CSS/JS (media picker, RTL, no jQuery) | ✅ | `assets/css/admin.css`, `assets/js/admin.js` |
+| Uninstall policy (keeps data by default) | ✅ | `uninstall.php` |
+| Theme bootstrap, supports, assets, template tags | ✅ | `cafepress/functions.php`, `inc/*` |
+| Design tokens + base/layout/components/RTL/editor CSS | ✅ | `cafepress/assets/css/*` |
+| theme.json mirroring the tokens | ✅ | `cafepress/theme.json` |
+| Templates: header, footer, index, page, single, archive, search, 404, front, comments, full-width | ✅ | `cafepress/*.php` |
+| Mobile navigation (vanilla, accessible) | ✅ | `assets/js/navigation.js` |
+| Screenshot 1200×900 | ✅ | `cafepress/screenshot.png` |
+| Unit tests for Phase 1 logic | ✅ | `cafe-core/tests/unit/*.php` (47 tests) |
 
 ### Phase 2 — Cafe management
 ⬜ pending: business info screen, opening hours (+special hours), menu category

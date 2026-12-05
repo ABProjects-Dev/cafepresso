@@ -4,8 +4,10 @@
 > with an independent companion plugin, **Cafe Core**, that owns the menu, QR
 > codes, orders and table reservations.
 
-**Status:** Phase 0 complete (architecture & data model). Implementation phases
-are tracked honestly in [`docs/development.md`](docs/development.md).
+**Status:** Phase 0 (architecture & data model) and Phase 1 (core foundation:
+plugin kernel, migrations, settings framework, admin UI, theme foundation) are
+complete and verified. Later phases are tracked honestly in
+[`docs/development.md`](docs/development.md).
 
 | | |
 |---|---|
@@ -44,6 +46,20 @@ dev/           dev-only WordPress bootstrap for integration tests
 | [`docs/installation.md`](docs/installation.md) | install, upgrade, troubleshooting |
 | [`docs/testing.md`](docs/testing.md) | test strategy, PHP 7.4 guard, **real evidence log**, manual security script |
 | [`docs/user-guide.md`](docs/user-guide.md) | how the shop owner uses the product |
+
+## What already works
+
+* Activates cleanly, creates its six tables and records the schema version.
+* `CafePress` admin menu with dashboard, business info, hours, notifications and
+  settings screens driven by a validated schema.
+* Five-step setup wizard (business details, logo, hours, features, finish).
+* Business details, opening hours and contact data are stored in the plugin and
+  exposed to the theme (`cafepress_business()`), so switching themes never loses
+  them.
+* Theme renders header/footer/index/page/single/archive/search/404 with the
+  design tokens, RTL support and a fully static layout without JS.
+* Nothing is faked: menu pages, QR codes, orders and reservations appear in the
+  admin menu with an explicit "scheduled for phase N" panel until they ship.
 
 ## Verify the repository
 

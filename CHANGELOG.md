@@ -6,6 +6,50 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — Phase 1: Core foundation
+- **Plugin architecture**: PSR-4 autoloader (no Composer at runtime), kernel with
+  a tiny service container, requirement guard (PHP 7.4 / WP 6.0 / mbstring) that
+  deactivates cleanly instead of fataling, activation/deactivation hooks and a
+  cron registry.
+- **Database**: versioned migrator (`cafecore_db_version`) creating the six
+  custom tables with `dbDelta`, capturing `$wpdb->last_error` into an admin
+  notice instead of failing silently.
+- **Capabilities**: six granular capabilities granted to `administrator` and
+  `shop_manager` (never blanket `manage_options`).
+- **Settings framework**: schema-driven registry with 9 sections
+  (general, contact, hours, menu, QR, reservations, orders, notifications,
+  advanced) — strict whitelist sanitizer, typed sanitizers per field, bounded
+  numbers, `sanitize_hex_color`, phone/WhatsApp normalisation, weekly-hours
+  validation, masked secrets that survive a save, per-section reset, and a
+  `merge_submitted()` writer so saving one tab can never wipe another.
+- **Admin UI**: CaféPress menu with 14 sub-screens, dashboard with real counters
+  and system status, tabbed settings screen rendered from the schema, 5-step
+  setup wizard on `admin-post.php`, RTL enforcement, media picker, unsaved-safe
+  reset action with its own nonce.
+- **Helpers**: `Arr`, `Str` (PHP 7.4-safe polyfills), `Numbers` (Persian digits,
+  separators, safe float parsing), `Jalali` (full Jalali↔Gregorian algorithm),
+  `Sanitizer`, `View` (child-theme-overridable templates), `Pages`, `Input`
+  (the only file that reads `$_GET`/`$_POST`).
+- **Uninstall**: keeps all data by default; only the explicit opt-in (or the
+  `cafecore/uninstall/should_delete_data` filter) removes posts, terms, tables,
+  options and capabilities.
+- **Theme**: thin bootstrap, theme supports, conditional asset loading,
+  Customizer-driven design tokens with fallbacks, `theme.json` mirroring the
+  token palette, header/footer/index/page/single/archive/search/404/front-page/
+  comments templates, accessible vanilla mobile navigation, WooCommerce and
+  Elementor integration guards, SEO duplicate-output protection, 1200×900
+  screenshot.
+- **Tests**: 47 unit tests / 836 assertions covering Jalali conversion, schema
+  whitelisting, secret handling, tab-isolation, sanitizers, numerals and
+  helpers. Found and fixed a real bug (`Arr::ids()` turning negative ids into
+  positive ones).
+
+### Verified (Phase 1)
+- `bash tools/lint-php.sh` → `OK: 64 files linted, 0 errors`
+- `php tools/run-tests.php` → `Result: 47 passed, 0 failed, 836 assertions`
+- `php tools/check-standards.php` → `OK: 62 files, 5 rule groups, 0 findings`
+  (superglobal, SQL, nonce, escaping, i18n and PHP 7.4 guard all clean)
+
 ### Added — Phase 0: Discovery & Architecture
 - `docs/architecture.md`: environment audit, compatibility policy (PHP 7.4 /
   WP 6.0 / WC 7.0 / Elementor 3.5), namespace & prefix scheme, plugin module map,
