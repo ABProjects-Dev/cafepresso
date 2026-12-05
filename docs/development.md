@@ -243,8 +243,54 @@ Deliberately **not** done in this phase:
   is still a stub): the SQL shapes were designed around the test fake, not
   against MySQL, and the race path is unit-tested rather than curl-tested.
 
-### Phase 6 — Elementor
-⬜ pending: 18 widgets, widget category, dynamic tags, graceful degradation.
+### Phase 6 — Elementor  ✅ done
+| Item | Status | Files |
+|---|---|---|
+| Widget base (dual-mode: real `Widget_Base` or inert stub) | ✅ | `Elementor/BaseWidget.php` |
+| Guarded Elementor access, category, registration, assets | ✅ | `Elementor/ElementorSupport.php`, `Elementor/Assets.php` |
+| Data layer for widgets (no Elementor imports) | ✅ | `Elementor/Data.php` |
+| 18 widgets in the `cafecore` category | ✅ | `Elementor/Widgets/*.php` (18) |
+| Widget templates (theme-overridable) | ✅ | `templates/elementor/*.php` (15) + `partials/heading.php` |
+| Dynamic tags (11, one group) | ✅ | `Elementor/DynamicTags/*.php` (13 incl. bases) |
+| Module + hook wiring | ✅ | `Elementor/ElementorModule.php`, `Core/Plugin.php` |
+| Widget stylesheet | ✅ | `assets/css/elementor.css` |
+| Gallery lightbox + notice dismissal | ✅ | `assets/js/elementor.js` |
+| Preview renderer (no WordPress) | ✅ | `dev/render-elementor-preview.php` |
+| Tests (registration, rendering, degradation, controls) | ✅ | `cafe-core/tests/unit/ElementorTest.php` (37), `cafe-core/tests/elementor-shim.php` |
+
+Shipped: `Elementor\ElementorSupport` (the only class that names Elementor: version
+floor `3.5.0`, `elementor/widgets/register`, `elementor/elements/categories_registered`,
+`elementor/frontend/after_register_styles`, a registered style handle that depends on
+the shortcode bundle); `Elementor\BaseWidget` declared twice inside a
+`class_exists('\Elementor\Widget_Base')` guard so the widget files never fatal on a
+site without the builder; `Elementor\Data` (items, categories, hours, business card,
+map link, socials, logo, gallery ids, testimonials, price rows — zero Elementor
+imports, so it is unit-testable); 18 `Elementor\Widgets\*` classes and 15 templates
+whose empty states explain the fix to the owner and print nothing for a guest;
+`Elementor\DynamicTags\{BaseTag,UrlTag}` + 11 tags in one `cafecore` group;
+`Elementor\ElementorModule`; `assets/css/elementor.css`; `assets/js/elementor.js`
+(lightbox with focus trap + arrow keys + escape, `sessionStorage` notice dismissal,
+editor re-init, no jQuery, no build step); `dev/render-elementor-preview.php` (18
+widgets → one HTML file with the real CSS); `cafe-core/tests/elementor-shim.php` +
+`cafe-core/tests/unit/ElementorTest.php` (37 tests, 513 assertions).
+
+Deliberately **not** done in this phase:
+- **No JS map widget.** A key-less Google/OSM embed is a grey box or a cookie the
+  guest did not ask for; the Location widget is a styled address card that opens the
+  guest's own maps app (`Data::map_link()`), and it ships no iframe.
+- **No fake contact form.** The Contact widget renders the message form only when
+  `admin_post_(nopriv_)cafecore_contact_message` actually has a handler (Phase 8);
+  until then it shows phone/WhatsApp/email. A form that thanks the guest for a message
+  nobody receives is worse than no form.
+- **No third-party QR image.** The QR widget renders the plugin's own `QR\Encoder` +
+  `QR\Svg` inline, so nothing leaks to a QR service and nothing breaks offline.
+- No Elementor **Pro** features (posts/widget loops, forms, popups), no Theme Builder
+  header/footer templates (that is Phase 7's job), no per-widget custom CSS UI beyond
+  the shared colour/typography/spacing controls.
+- Not exercised against a **live Elementor install** (`dev/wordpress-smoke.sh` is still
+  a stub): the API surface was verified against Elementor 3.25.0 source and is pinned
+  by tests against a shim, but "renders correctly inside the real editor" is a claim
+  this phase cannot make yet.
 
 ### Phase 7 — Theme
 ⬜ pending: all pages, header/footer, WooCommerce templates, 3 demo presets,

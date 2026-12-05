@@ -161,7 +161,7 @@ checked against two independent references:
    `query()` for the download counter. Both added — the second one is the kind of
    gap that silently skips a write in production code.
 
-**Test suite composition (302 tests, 19 files)**
+**Test suite composition (339 tests, 20 files)**
 
 | File | Covers |
 |---|---|
@@ -182,6 +182,7 @@ checked against two independent references:
 | `Phase4Test` (12) | module wiring with and without WooCommerce, checkout page provisioning gate, `template_include`, empty and filled checkout rendering, no order form without a shop, shortcode/page parity, invoice escaping, orders screen without a shop, duck-typed WC order flattening |
 | `QrEncoderTest` (22) | golden matrices, version choice per level, quiet zone, mask determinism, capacity overflow → `null`, UTF-8 bytes, block/alignment tables, Reed-Solomon vectors, remainder bits, SVG escaping & scaling, PNG chunks/CRC/IHDR, colour parsing, token lifecycle, open-redirect refusal, resolve/404, download counter, redirect signal |
 | `FrontendMenuTest` (18) | server-rendered items, no-JS `<details>` + option deltas, category links, search toggle, sorts, input never widens the query, out-of-stock setting, empty state, per-page clamp, shortcode, active-option filtering, sale price, asset loading, WhatsApp link, page provisioning/adoption/idempotency, malformed groups, admin QR screen render, download scale/name |
+| `ElementorTest` (37) | 18 widgets registered on the 3.5+ hook (and the removed one absent), category added once, no widget extends Elementor directly, empty states guest-silent/owner-explained, sanitising and escaping through the real renderer, the 11 dynamic tags and their empty values, control contract (ids, defaults among options), asset handles and the base-bundle dependency |
 
 **Isolation & stubs.** `apply_filters()` in the test bootstrap is now a real
 filter store (priority-ordered), because the menu legitimately relies on
@@ -250,6 +251,60 @@ test, so a shared fake `$wpdb`/option store can no longer make the result depend
 declaration order.
 
 ---
+
+### 2026-12-05 — Phase 6 (Elementor)
+
+All commands run from the repository root with
+`PHP=/tmp/phpwasm/node_modules/.bin/php-wasm-cli`.
+
+| Command | Result |
+|---|---|
+| `PHP_BIN=$PHP bash tools/lint-php.sh` | `OK: 199 files linted, 0 errors` |
+| `$PHP tools/run-tests.php` | `Result: 339 passed, 0 failed, 2345 assertions` |
+| `$PHP tools/run-tests.php --filter="Phase 6"` | `37 passed, 0 failed, 513 assertions` |
+| `$PHP tools/check-standards.php` | `OK: 170 files, 5 rule groups, 0 findings` |
+| `$PHP dev/render-elementor-preview.php /tmp/elem-prev` | `widgets.html`, 18 widgets, 76 KB, real CSS |
+| jsdom driver over that preview (`/tmp/jsd/check6.js`) | 19 checks: 18 sections, lightbox opens on the clicked image, `aria-modal`, scroll lock, arrow-key paging, `Esc` closes, notice dismisses and is remembered, one `<h1>`, every image lazy/decoded |
+
+**How Elementor is tested without Elementor**
+
+`cafe-core/tests/elementor-shim.php` defines `Elementor\Widget_Base`,
+`Controls_Stack`, `Repeater`, `Plugin` (with `editor->is_edit_mode()`), the elements
+and widgets managers and `Elementor\Core\DynamicTags\Tag`, and the bootstrap defines
+`ELEMENTOR_VERSION = 3.25.0` *before* the plugin loads. That means the suite always
+exercises the "Elementor is present" branch of `BaseWidget`/`BaseTag` — the branch a
+real builder site runs — instead of the inert stub.
+
+The shim also records what a widget declares, so the tests can assert on the panel
+contract: every widget has a title, an icon, keywords, the cafe category, the shared
+style handle, at least one control, unique control ids, and every `select` control
+has options and a default that exists among them (a default that is not an option is
+the classic reason a widget shows an empty field on drop).
+
+**What the Elementor tests actually pin down**
+
+- **Registration contract**: 18 widgets, unique `cafecore-` names, all registered on
+  `elementor/widgets/register`; the removed `elementor/widgets/widgets_registered`
+  hook is asserted *absent*; the category is added once and never overwritten; a
+  manager without `register()` is refused instead of fataling.
+- **Graceful degradation**: no widget file extends an Elementor class directly (a
+  file-scan test, because this is the mistake that would white-screen a site without
+  the builder); with reservations off the reservation widget prints nothing for a
+  guest and an explanation for the owner; the booking button falls back to `tel:`;
+  the order button falls back to the menu page.
+- **Empty states**: an empty price list / gallery / call-to-action is silent for a
+  guest and explains the fix in the editor — asserted by flipping
+  `$GLOBALS['cafecore_test_elementor_edit']`.
+- **Escaping and sanitising**: a `<script>` in a repeater title is stripped by
+  `Sanitizer` and an `<em>` in a heading is escaped at output; a phone number goes
+  through the project's canonical `Sanitizer::phone()` before it becomes a `tel:` link.
+- **Data flow**: dynamic tags return the values the plugin owns (name, tagline,
+  phone, `tel:`, email, `mailto:`, address, map link, WhatsApp, menu page, booking
+  page) and return `''` — not `tel:` — when the setting is empty.
+- **Assets**: `elementor.css` depends on `cafecore-frontend`, which is registered by
+  the integration because an Elementor-only page has no shortcode to trigger it;
+  both files exist, are non-trivial, and the script is wired to
+  `data-cafecore-lightbox` / `data-cafecore-dismiss`.
 
 ### 2026-12-05 — Phase 5 (reservations)
 

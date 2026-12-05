@@ -409,6 +409,12 @@ function wp_rand( $min = 0, $max = 0 ) {
  * @return string
  */
 function wp_get_attachment_image_url( $attachment_id, $size = 'thumbnail' ) {
+	$id = (int) $attachment_id;
+
+	if ( isset( $GLOBALS['cafecore_test_attachments'][ $id ] ) ) {
+		return (string) $GLOBALS['cafecore_test_attachments'][ $id ];
+	}
+
 	return '';
 }
 
@@ -1005,6 +1011,60 @@ function wp_enqueue_style( $handle, $src = '', $deps = array(), $version = false
 }
 
 /**
+ * Registering a style is a no-op store; tests assert on the store, not on HTML.
+ *
+ * @param string $handle Handle.
+ * @param string $src    Source.
+ * @param array  $deps   Dependencies.
+ * @param string $version Version.
+ * @param string $media Media.
+ * @return bool
+ */
+function wp_register_style( $handle, $src = '', $deps = array(), $version = false, $media = 'all' ) {
+	$GLOBALS['cafecore_test_registered_styles'][ (string) $handle ] = array(
+		'src'  => (string) $src,
+		'deps' => (array) $deps,
+	);
+
+	return true;
+}
+
+/**
+ * @param string $handle Handle.
+ * @param string $src    Source.
+ * @param array  $deps   Dependencies.
+ * @param string $version Version.
+ * @param bool   $in_footer Footer.
+ * @return bool
+ */
+function wp_register_script( $handle, $src = '', $deps = array(), $version = false, $in_footer = false ) {
+	$GLOBALS['cafecore_test_registered_scripts'][ (string) $handle ] = array(
+		'src'  => (string) $src,
+		'deps' => (array) $deps,
+	);
+
+	return true;
+}
+
+/**
+ * @param string $handle Handle.
+ * @param string $list   Status.
+ * @return bool
+ */
+function wp_style_is( $handle, $list = 'enqueued' ) {
+	return isset( $GLOBALS['cafecore_test_registered_styles'][ (string) $handle ] );
+}
+
+/**
+ * @param string $handle Handle.
+ * @param string $list   Status.
+ * @return bool
+ */
+function wp_script_is( $handle, $list = 'enqueued' ) {
+	return isset( $GLOBALS['cafecore_test_registered_scripts'][ (string) $handle ] );
+}
+
+/**
  * @return void
  */
 function wp_enqueue_media( $args = array() ) {
@@ -1426,6 +1486,10 @@ function cafecore_test_reset(): void {
 	$GLOBALS['cafecore_test_term_meta']   = array();
 	$GLOBALS['cafecore_test_permalinks']  = array();
 	$GLOBALS['cafecore_test_thumbnail']   = array();
+	$GLOBALS['cafecore_test_attachments'] = array();
+	$GLOBALS['cafecore_test_registered_styles']  = array();
+	$GLOBALS['cafecore_test_registered_scripts'] = array();
+	$GLOBALS['cafecore_test_elementor_edit'] = false;
 	$GLOBALS['cafecore_test_singular']    = false;
 	$GLOBALS['cafecore_test_queried']     = 0;
 	$GLOBALS['cafecore_test_loop']        = true;
@@ -2152,6 +2216,18 @@ function update_post_meta( $post_id, $key, $value ) {
 function get_post_status( $post_id ) {
 	$post = get_post( $post_id );
 	return $post ? $post->post_status : false;
+}
+
+/*
+ * The Elementor stand-in has to exist before `BaseWidget` is autoloaded, because
+ * that class decides at declaration time whether it extends Elementor's base.
+ */
+if ( ! defined( 'ELEMENTOR_VERSION' ) ) {
+	define( 'ELEMENTOR_VERSION', '3.25.0' );
+}
+
+if ( ! class_exists( 'Elementor\\Widget_Base' ) ) {
+	require_once __DIR__ . '/elementor-shim.php';
 }
 
 /*

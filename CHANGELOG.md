@@ -55,6 +55,50 @@ versioning follows [Semantic Versioning](https://semver.org/).
   A cafe with no tables configured still works: capacity-only mode, bookings left
   "unassigned" for the host to seat.
 
+### Added — Phase 6: Elementor
+- **18 widgets in one panel category** (`Elementor\Widgets\*`,
+  `Elementor\ElementorSupport`): menu, featured items, categories, opening hours,
+  business card, contact, location, reservation form, booking button, order button,
+  QR code, gallery, testimonials, price list, hero banner, call to action, notice and
+  social links. Registered on `elementor/widgets/register` and the category on
+  `elementor/elements/categories_registered` — the 3.5+ hooks; the removed
+  `widgets_registered` hook is not used, and a test asserts that it stays that way.
+- **Optional by construction**: no widget file extends an Elementor class directly.
+  `BaseWidget` is declared twice inside a `class_exists('\Elementor\Widget_Base')`
+  guard, so on a site without Elementor the widget files are never loaded, no hook is
+  added and no memory is used; on Elementor < 3.5 the widgets are not registered and
+  one admin notice names the version (the shortcodes keep working). Every Elementor
+  call sits behind `ElementorSupport`, which is the only class that names the builder.
+- **Widgets reuse the plugin, they do not re-implement it**: the reservation widget
+  renders `Frontend\Reservations` (the same form as `[cafecore_reservation_form]`),
+  the menu widget renders `Frontend\Menu`'s normalised items, the QR widget renders
+  `QR\Encoder` + `QR\Svg`, and the hours/map/business widgets read the same data as
+  the pages. No markup is duplicated, so a widget cannot drift from the shortcode.
+- **Editable, not hard-coded**: shared heading controls (level whitelisted to
+  h1–h4/p), accent and text colour written to `--cp-widget-accent` / `--cp-widget-ink`,
+  typography, responsive gap, plus per-widget controls (columns, layout, price/image/
+  description toggles, overlay, height, size, colours, link targets).
+- **Empty states that name the fix**: an empty widget prints nothing for a guest and
+  a "Nothing to show yet + what to do" card for the owner in the editor preview —
+  including on the server-rendered page, because a widget with no items is a setup
+  mistake, not something to apologise for publicly.
+- **11 dynamic tags** (`Elementor\DynamicTags\*`, one `cafecore` group): business
+  name, tagline, phone, phone link, email, email link, address, map link, WhatsApp
+  link, menu page and booking page. A tag with nothing configured returns an empty
+  string rather than `tel:` or `mailto:`, so a button built on it disappears instead
+  of dialling nowhere.
+- **Progressive enhancement only**: the gallery works as plain links to the full-size
+  files and the notice's close button is only rendered when the script can honour it;
+  `assets/js/elementor.js` adds a focus-trapped, keyboard-navigable lightbox and
+  `sessionStorage` dismissal, and re-initialises inside Elementor's editor. No jQuery
+  dependency, no build step.
+- **`assets/css/elementor.css`** (widget layout only, depends on `frontend.css` for
+  buttons/pills/forms/notices; `elementor.css` registers the base bundle itself when
+  a page has no shortcode, because a style whose dependency was never registered is
+  a style WordPress silently refuses to print).
+- **Preview without WordPress**: `dev/render-elementor-preview.php` renders all 18
+  widgets to one HTML file with the real stylesheets, for review and for jsdom.
+
 ### Fixed — Phase 5
 - A cafe that had set a party cap but configured **no tables** could not take a
   single reservation ("no table for 2 guests"). Capacity-only mode is now a
