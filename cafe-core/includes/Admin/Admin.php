@@ -60,6 +60,9 @@ final class Admin {
 
 		$demo = new DemoPage();
 		$demo->register();
+
+		$notifications = new NotificationsPage();
+		$notifications->register();
 	}
 
 	/**

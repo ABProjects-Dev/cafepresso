@@ -150,6 +150,7 @@ final class Plugin {
 			\CafePress\CafeCore\Orders\OrdersModule::class,
 			\CafePress\CafeCore\Reservations\ReservationsModule::class,
 			\CafePress\CafeCore\Elementor\ElementorModule::class,
+			\CafePress\CafeCore\Notifications\NotificationsModule::class,
 			Admin\Admin::class,
 			Frontend\Frontend::class,
 		);

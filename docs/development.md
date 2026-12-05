@@ -337,8 +337,59 @@ Deliberately **not** done in this phase:
   has been syntax-checked (`bash -n`) and its preflight exercised — it has **not** been
   run end to end. That stays a Phase 9 item.
 
-### Phase 8 — Notifications & integrations
-⬜ pending: event bus, admin/email/SMS/WhatsApp channels, log, retry.
+### Phase 8 — Notifications & integrations  ✅ done
+| Item | Status | Files |
+|---|---|---|
+| Event object (two audiences, SMS-safe text, fingerprint) | ✅ | `Notifications/Event.php` |
+| Channel contract | ✅ | `Notifications/Channels/Channel.php` |
+| Admin notice channel (stored, dismissible, expiring) | ✅ | `Notifications/Channels/AdminChannel.php` |
+| Email channel (`wp_mail`, SPF-safe From, guest Reply-To) | ✅ | `Notifications/Channels/EmailChannel.php` |
+| SMS channel (Kavenegar / Ghasedak / MelliPayamak) | ✅ | `Notifications/Channels/SmsChannel.php` |
+| WhatsApp channel (link mode by default, Cloud API on request) | ✅ | `Notifications/Channels/WhatsAppChannel.php` |
+| Dispatcher (four gates, per-channel log, error containment) | ✅ | `Notifications/Dispatcher.php` |
+| Log repository (masked recipients, duplicate window, counts) | ✅ | `Notifications/Log.php` |
+| Retry queue + five-minute cron job | ✅ | `Notifications/Retry.php`, `Core/Cron.php` |
+| Event handlers (reservations, orders, contact form) | ✅ | `Notifications/Notifier.php` |
+| wp-admin notice renderer | ✅ | `Notifications/AdminNotices.php` |
+| Admin screen: channel health, test send, log, retry now | ✅ | `Admin/NotificationsPage.php`, `templates/admin/notifications.php` |
+| Module + kernel wiring | ✅ | `Notifications/NotificationsModule.php`, `Core/Plugin.php` |
+| Tests | ✅ | `tests/unit/NotificationsTest.php` (39) |
+
+Shipped: `Notifications\Event` (a plain value object with two audiences — `admin`
+and `customer` — a link block, a body that flattens to plain text, and a
+fingerprint that deliberately ignores the person's *name* so a retyped confirmation
+is still recognised as the same message); four channels behind one
+`Channels\Channel` interface; `Notifications\Dispatcher` with four independent
+gates (event on? channel on? can this channel deliver? was it just sent?) where
+**every** path ends in a log row, including the ones that sent nothing;
+`Notifications\Log` (one row per attempt, recipient masked, payload stored as a
+hash rather than as text); `Notifications\Retry` (a 15-minute option queue plus a
+five-minute cron job, three attempts, then given up on); `Notifications\Notifier`
+which is the only class that knows what a sentence about a booking or an order
+says; `Notifications\AdminNotices` which draws the admin channel's notices on every
+wp-admin screen for a user who can act on them; and an admin screen
+(`CafePress → Notifications`) that reports channel health before the owner wonders,
+sends a test message on demand, lists the last 50 attempts with the reason nothing
+went out, and runs a retry pass.
+
+Deliberately **not** done in this phase:
+- **No third-party delivery library.** Every channel is `wp_mail()` or
+  `wp_remote_request()`; the plugin never opens a socket, never bundles an SDK and
+  never stores a provider's credentials anywhere but the settings option.
+- **No queue table.** The retry queue is an option with a 15-minute life. A cafe
+  takes tens of bookings a day, not thousands; a table plus a worker would be
+  infrastructure the product does not need, and a message that is still worth
+  sending 15 minutes later is almost never worth sending.
+- **No automatic WhatsApp by default.** Link mode is the default because
+  business-initiated messages need an approved template and a verified number;
+  a plugin that quietly tries anyway gets the cafe's number restricted.
+- **No payload in the log.** The log keeps a hash, so a retry cannot be rebuilt
+  from it — that is why the queue exists separately. The alternative (guests'
+  phone numbers and messages in a database table for 90 days) is worse.
+- **Not exercised against real SMTP/provider accounts** in this sandbox: the
+  channel contracts, the request shapes, the error parsing and the retry path are
+  covered by unit tests against a `wp_mail()`/`wp_remote_request()` stub, and the
+  live provider handshake remains a Phase 9 checklist item.
 
 ### Phase 9 — QA
 ⬜ pending: full lint, unit tests, standards check, WP integration smoke, a11y/RTL audit.

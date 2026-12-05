@@ -20,6 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Cron {
 
 	const CLEANUP_LOGS = 'cafecore_cleanup_logs';
+	const RETRY_NOTIFICATIONS = 'cafecore_notification_retry';
 	const PURGE_SLOTS  = 'cafecore_purge_slot_cache';
 
 	/**
@@ -30,6 +31,10 @@ final class Cron {
 	public static function registry(): array {
 		return array(
 			self::CLEANUP_LOGS => array( 'daily', array( __CLASS__, 'cleanup_logs' ) ),
+			// Grabbing the five-minute slot rather than a custom interval: a failed
+			// confirmation is worth retrying within minutes, not within the hour,
+			// and the schedule already exists for exactly this kind of job.
+			self::RETRY_NOTIFICATIONS => array( 'cafecore_five_minutes', array( \CafePress\CafeCore\Notifications\Retry::class, 'run' ) ),
 			self::PURGE_SLOTS  => array( 'daily', array( __CLASS__, 'purge_slot_cache' ) ),
 		);
 	}

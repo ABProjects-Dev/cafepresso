@@ -109,7 +109,7 @@ final class Menu {
 			array(
 				'slug'       => 'notifications',
 				'title'      => __( 'Notifications', 'cafe-core' ),
-				'callback'   => array( new SettingsPage( 'notifications' ), 'render' ),
+				'callback'   => array( new NotificationsPage(), 'render' ),
 				'capability' => Capabilities::MANAGE_SETTINGS,
 			),
 			array(
@@ -236,11 +236,12 @@ final class Menu {
 
 		$slug = str_replace( self::SLUG_PREFIX, '', Input::get_key( 'page' ) );
 
+		// Everything that has shipped is removed from this list as it lands, so a
+		// reachable "scheduled for phase-3" screen cannot lie about the build.
 		$labels = array(
 			'orders'       => array( __( 'Orders', 'cafe-core' ), 'phase-4' ),
 			'reservations' => array( __( 'Reservations', 'cafe-core' ), 'phase-5' ),
 			'tables'       => array( __( 'Tables', 'cafe-core' ), 'phase-5' ),
-			'gallery'      => array( __( 'Gallery', 'cafe-core' ), 'phase-7' ),
 		);
 
 		$label = isset( $labels[ $slug ] ) ? $labels[ $slug ][0] : __( 'CafePress', 'cafe-core' );

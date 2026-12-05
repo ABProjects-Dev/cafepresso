@@ -781,6 +781,79 @@ function wp_die( $message = '', $title = '', $args = array() ) {
 }
 
 /**
+ * @param float  $number   Number.
+ * @param int    $decimals Decimals.
+ * @return string
+ */
+function number_format_i18n( $number, $decimals = 0 ) {
+	return number_format( (float) $number, (int) $decimals, '.', ',' );
+}
+
+/**
+ * Records outgoing mail instead of sending it.
+ *
+ * The plugin's email channel is a thin wrapper over `wp_mail()`, so asserting on
+ * what WordPress was *asked* to send is the whole contract.
+ *
+ * @param string|string[] $to      Recipients.
+ * @param string          $subject Subject.
+ * @param string          $message Body.
+ * @param string|string[] $headers Headers.
+ * @return bool False when the test asked the mail server to fail.
+ */
+function wp_mail( $to, $subject, $message, $headers = array() ) {
+	$GLOBALS['cafecore_test_mail'][] = array(
+		'to'      => $to,
+		'subject' => $subject,
+		'message' => $message,
+		'headers' => (array) $headers,
+	);
+
+	return empty( $GLOBALS['cafecore_test_mail_fails'] );
+}
+
+/**
+ * Records an HTTP request and replays a canned answer.
+ *
+ * @param string $url  URL.
+ * @param array  $args Request args.
+ * @return array|WP_Error
+ */
+function wp_remote_request( $url, $args = array() ) {
+	$GLOBALS['cafecore_test_http'][] = array(
+		'url'  => $url,
+		'args' => (array) $args,
+	);
+
+	$response = isset( $GLOBALS['cafecore_test_http_response'] ) ? $GLOBALS['cafecore_test_http_response'] : null;
+
+	if ( $response instanceof WP_Error ) {
+		return $response;
+	}
+
+	return is_array( $response ) ? $response : array(
+		'response' => array( 'code' => 200 ),
+		'body'     => '{"status":"ok"}',
+	);
+}
+
+/**
+ * @param array $response Response array.
+ * @return int
+ */
+function wp_remote_retrieve_response_code( $response ) {
+	return isset( $response['response']['code'] ) ? (int) $response['response']['code'] : 0;
+}
+
+/**
+ * @param array $response Response array.
+ * @return string
+ */
+function wp_remote_retrieve_body( $response ) {
+	return isset( $response['body'] ) ? (string) $response['body'] : '';
+}
+
+/**
  * @param string $url       URL.
  * @param int    $component Component constant.
  * @return mixed
@@ -1485,6 +1558,10 @@ function cafecore_test_reset(): void {
 	$GLOBALS['cafecore_test_terms']       = array();
 	$GLOBALS['cafecore_test_term_meta']   = array();
 	$GLOBALS['cafecore_test_object_terms'] = array();
+	$GLOBALS['cafecore_test_mail']       = array();
+	$GLOBALS['cafecore_test_mail_fails'] = false;
+	$GLOBALS['cafecore_test_http']       = array();
+	unset( $GLOBALS['cafecore_test_http_response'] );
 	$GLOBALS['cafecore_test_permalinks']  = array();
 	$GLOBALS['cafecore_test_thumbnail']   = array();
 	$GLOBALS['cafecore_test_attachments'] = array();

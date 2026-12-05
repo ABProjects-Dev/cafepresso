@@ -252,6 +252,67 @@ declaration order.
 
 ---
 
+### 2026-12-05 — Phase 8 (Notifications)
+
+All commands run from the repository root with
+`PHP=/tmp/phpwasm/node_modules/.bin/php-wasm-cli`.
+
+| Command | Result |
+|---|---|
+| `PHP_BIN=$PHP bash tools/lint-php.sh` | `OK: 240 files linted, 0 errors` |
+| `$PHP tools/run-tests.php` | `Result: 399 passed, 0 failed, 2773 assertions` |
+| `$PHP tools/run-tests.php --filter="Notifications"` | `39 passed, 0 failed, 149 assertions` |
+| `$PHP tools/check-standards.php` | `OK: 208 files, 5 rule groups, 0 findings` |
+
+**How delivery is tested without a mail server or a provider**
+
+The bootstrap now stubs the two seams every channel goes through: `wp_mail()`
+records what WordPress was *asked* to send (and can be told to fail) and
+`wp_remote_request()` records the request and replays a canned response. That means
+the interesting contracts are assertable:
+
+- **Request shape** — the Kavenegar URL carries the key in the path and the phone
+  in `receptor`; Ghasedak carries the key in the body as `apikey`; MelliPayamak
+  posts `from`/`to`/`text`. A provider changing its field names fails here.
+- **Error parsing** — a `200` with `{"status":"error","message":"invalid receptor"}`
+  is a failure, and the provider's own words reach the log; a `401` is a failure.
+- **Secret hygiene** — an error body containing the API key is scrubbed to
+  `[redacted]` before it is stored.
+- **WhatsApp** — link mode never touches the network (`0` recorded HTTP calls); the
+  automatic path refuses to start without a token and phone-number id, and a `400`
+  from the Graph API surfaces its `error.message`.
+
+**What the notification tests pin down**
+
+- **Non-sending is a first-class outcome.** A disabled channel, a disabled event, a
+  guest with no email address and a duplicate inside 60 seconds all end in a log
+  row with a reason, and in zero emails.
+- **Duplicate detection** uses the *meaning* of a message: a different recipient
+  name is the same message, a different body is a different message.
+- **Failures are retried, then dropped.** A failed send is queued; `Retry::run()`
+  delivers it when the server comes back and clears the queue; three failed attempts
+  flip the row to `failed` so it stops looking retryable; queue entries expire after
+  15 minutes.
+- **Masking.** The log stores `a****@example.test` and `0912***89`, never the full
+  address — asserted, because a log that becomes a contact list is the failure mode.
+- **Wording follows reality.** A `pending` reservation's guest message says "we
+  received your request … the cafe will confirm shortly", not "confirmed". A
+  cancelled booking's message contains no cancel link.
+- **Order statuses are announced once.** This test caught a real defect:
+  `OrderStatus::RECEIVED` is `cp-received` but `normalize()` returns the short slug,
+  so the guard never matched and every new order was announced twice.
+- **Admin notices** are drawn only for a user who can act on them, never on the
+  notifications screen itself (where they are already listed), and expired notices
+  are dropped rather than shown a day later.
+
+Latest full-suite numbers (this phase):
+
+| | |
+|---|---|
+| Unit suite | 399 passed / 0 failed / 2773 assertions (23 files) |
+| Lint | 240 files, 0 errors |
+| Standards | 208 files, 0 findings |
+
 ### 2026-12-05 — Phase 7 (Theme)
 
 All commands run from the repository root with

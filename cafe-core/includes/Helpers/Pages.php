@@ -211,10 +211,11 @@ final class Pages {
 	/**
 	 * URL of a provisioned page, or '' when it does not exist.
 	 *
-	 * @param string $key Page key from definitions().
+	 * @param string               $key  Page key from definitions().
+	 * @param array<string,string> $args Query args to append (e.g. a booking token).
 	 * @return string
 	 */
-	public static function url( string $key ): string {
+	public static function url( string $key, array $args = array() ): string {
 		$definitions = self::definitions();
 
 		if ( ! isset( $definitions[ $key ] ) ) {
@@ -229,6 +230,13 @@ final class Pages {
 
 		$permalink = get_permalink( $page_id );
 
-		return is_string( $permalink ) ? $permalink : '';
+		if ( ! is_string( $permalink ) || '' === $permalink ) {
+			return '';
+		}
+
+		// Args are appended here rather than by each caller so every deep link —
+		// a booking token, a QR source — goes through one place and cannot end up
+		// with a hand-built query string on the wrong side of a pretty permalink.
+		return $args ? (string) add_query_arg( array_map( 'strval', $args ), $permalink ) : $permalink;
 	}
 }

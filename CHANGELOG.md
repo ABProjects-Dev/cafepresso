@@ -99,6 +99,58 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - **Preview without WordPress**: `dev/render-elementor-preview.php` renders all 18
   widgets to one HTML file with the real stylesheets, for review and for jsdom.
 
+### Added — Phase 8: Notifications
+- **Event and channel layer** (`Notifications\Event`, `Notifications\Channels\Channel`):
+  an event is plain data with two audiences — the **owner** and the **guest** — a
+  plain-text body that flattens with its links, an SMS-safe cut that always keeps
+  the link whole, and a fingerprint that ignores the person's name so a retyped
+  confirmation is still recognised as the same message.
+- **Four channels**: **admin notice** (stored in an option, dismissible per notice,
+  expires after a day — the channel a cafe actually watches during service),
+  **email** (`wp_mail()`, so whatever SMTP plugin the site uses keeps working; a
+  `From` on the site's own domain to avoid SPF failures, and a guest `Reply-To` on
+  customer messages), **SMS** (Kavenegar, Ghasedak, MelliPayamak behind one
+  interface, 5-second timeout, provider errors parsed and scrubbed of the API key)
+  and **WhatsApp** (link mode by default; the Cloud API only when the owner turns it
+  on *and* supplies a token and phone-number id).
+- **Dispatcher with four gates** — event enabled, channel enabled, channel can
+  deliver, not sent in the last minute — where **every** outcome is logged,
+  including the ones that sent nothing. A channel that throws is caught, logged and
+  does not stop the other channels; a dead mail server must not cost the owner the
+  admin notice.
+- **Log** (`Notifications\Log`, `{prefix}cafecore_notifications_log`): one row per
+  attempt with a **masked** recipient, the error, the attempt count and a payload
+  hash. A log that becomes a contact list is a privacy problem, so the full address
+  is never stored.
+- **Retry** (`Notifications\Retry`, `cafecore_notification_retry` five-minutely):
+  failed sends are queued with the message itself (the log only holds a hash), one
+  more attempt each pass, three attempts then given up on, entries expire after 15
+  minutes so nobody gets yesterday's confirmation.
+- **Handlers** (`Notifications\Notifier`): new reservation (owner + guest, with the
+  guest wording following the real status — a pending request never reads as
+  "confirmed"), confirmation, cancellation, new order with the line items and
+  formatted total, order status changes, and the contact form — which now claims
+  the message through `cafecore/contact/handled` instead of sending its own mail,
+  so it gets the log, the channels and the retry queue like everything else.
+- **wp-admin surface** (`Notifications\AdminNotices`): pending notices are drawn
+  on every admin screen for a user who can act on them, with their links and a
+  shortcut to the full list. Never duplicated on the notifications screen itself.
+- **Notifications screen** (`Admin\NotificationsPage`, `templates/admin/notifications.php`):
+  channel health before the owner has to wonder ("SMS is on but has no API key"),
+  a **send-a-test** button, the last 50 attempts with the reason nothing went out,
+  "retry now", dismiss and per-row delete. The settings themselves stay on the
+  schema-driven settings screen, so there is still one write path.
+
+### Fixed — Phase 8
+- `OrderStatus::normalize()` returns the short slug while the constants carry the
+  `cp-` prefix; the notifier compared against the constant, so **every new order
+  was announced twice** (once as `received`, once as the real status). Caught by the
+  notification test and fixed by comparing the normalised slug.
+- `Pages::url()` now accepts query args, so a booking token or a QR source is
+  appended through one helper instead of being hand-built at each call site.
+- An SMS longer than the limit no longer truncates its own booking link: the link is
+  budgeted for first and the body is shortened around it.
+
 ### Added — Phase 7: Theme, demo content and the last three pages
 - **Gallery page** (`Frontend\Gallery`, `[cafecore_gallery]`, `templates/gallery.php`):
   a photo grid fed by `general.gallery` (comma-separated ids) through the new

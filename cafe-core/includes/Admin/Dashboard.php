@@ -79,6 +79,22 @@ final class Dashboard {
 				)
 			)
 		);
+
+		// Notifications that nobody has dealt with yet: the number the owner
+		// actually acts on, so it belongs above the fold.
+		$cafecore_pending = count( \CafePress\CafeCore\Notifications\Channels\AdminChannel::pending() );
+
+		printf(
+			'<li>%s</li>',
+			esc_html(
+				sprintf(
+					/* translators: %d: number of pending notifications. */
+					_n( '%d notification waiting', '%d notifications waiting', $cafecore_pending, 'cafe-core' ),
+					$cafecore_pending
+				)
+			)
+		);
+
 		echo '</ul>';
 		echo '<p><a class="button" href="' . esc_url( admin_url( 'admin.php?page=cafecore-dashboard' ) ) . '">' . esc_html__( 'Open dashboard', 'cafe-core' ) . '</a></p>';
 	}
