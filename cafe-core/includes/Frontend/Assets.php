@@ -131,8 +131,10 @@ final class Assets {
 			self::HANDLE,
 			'cafecoreData',
 			array(
-				'restUrl' => esc_url_raw( rest_url( 'cafe-core/v1/' ) ),
-				'nonce'   => wp_create_nonce( 'wp_rest' ),
+				// No REST namespace is advertised: every public write is a real
+				// form post to admin-post.php with a nonce, which works with the
+				// script blocked as well. An empty `restUrl` here once told the JS
+				// helper to call a route the plugin never registered.
 				'homeUrl' => home_url( '/' ),
 				'i18n'    => array(
 					'loading'   => __( 'Loading…', 'cafe-core' ),

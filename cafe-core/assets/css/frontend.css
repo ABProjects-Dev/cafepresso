@@ -12,7 +12,7 @@
 	--cp-ink: var(--cp-color-ink, #2b211b);
 	--cp-ink-muted: var(--cp-color-ink-muted, #6f5647);
 	--cp-line: var(--cp-color-border, #e6ded2);
-	--cp-primary: var(--cp-color-primary, #c97b4a);
+	--cp-primary: var(--cp-color-primary, #a3592b);
 	--cp-focus: var(--cp-color-focus, #2b6cb0);
 }
 
@@ -189,11 +189,26 @@
 	border-color: var(--cp-category);
 }
 
+/*
+ * The active category is tinted with the category's own colour and keeps ink
+ * text on top. The earlier white-on-category version was readable only for
+ * colours light enough to fail contrast with white — and the colour is chosen
+ * by the site owner, so it cannot be assumed. Older browsers simply get the
+ * untinted surface, which is still legible.
+ */
 .cafecore-menu__category.is-active,
 .cafecore-menu__category[aria-current="page"] {
 	border-color: var(--cp-category);
-	background: var(--cp-category);
-	color: #fff;
+	border-width: 2px;
+	background: var(--cp-surface);
+	color: var(--cp-ink);
+}
+
+@supports (background: color-mix(in srgb, red 10%, white)) {
+	.cafecore-menu__category.is-active,
+	.cafecore-menu__category[aria-current="page"] {
+		background: color-mix(in srgb, var(--cp-category) 16%, var(--cp-surface));
+	}
 }
 
 .cafecore-menu__count {
@@ -587,10 +602,24 @@
 	padding-block-start: 10px;
 }
 
+.cafecore-checkout__fields {
+	/* A wrapper fieldset, not a visual box: it exists so the whole group can be
+	   disabled atomically when the order cannot be submitted. */
+	border: 0;
+	margin: 0;
+	padding: 0;
+	min-inline-size: auto;
+}
+
+.cafecore-checkout__fields:disabled {
+	opacity: 0.7;
+}
+
 .cafecore-checkout__services {
 	border: 0;
 	margin: 0 0 var(--cp-gap);
 	padding: 0;
+	min-inline-size: auto;
 }
 
 .cafecore-checkout__services legend {
@@ -1022,13 +1051,18 @@
 	font-weight: 600;
 }
 
+/*
+ * A field's edge is what tells a user there is something to type into, so it uses
+ * the stronger border (>= 3:1 on every surface). The soft border stays for
+ * dividers and card edges, which are decoration rather than a control.
+ */
 .cafecore-form input[type="text"],
 .cafecore-form input[type="tel"],
 .cafecore-form input[type="email"],
 .cafecore-form textarea {
 	width: 100%;
 	padding: 0.6em 0.75em;
-	border: 1px solid var(--cp-color-border, #e3d9cd);
+	border: 1px solid var(--cp-color-border-strong, #948169);
 	border-radius: calc(var(--cp-radius-card, 14px) / 2);
 	background: var(--cp-white, #fff);
 	color: inherit;
@@ -1036,7 +1070,7 @@
 }
 
 .cafecore-form :is(input, textarea):focus-visible {
-	outline: 2px solid var(--cp-color-primary, #c97b4a);
+	outline: 2px solid var(--cp-color-primary, #a3592b);
 	outline-offset: 1px;
 }
 
@@ -1144,8 +1178,8 @@
 
 .cafecore-timeline__step.is-current .cafecore-timeline__dot,
 .cafecore-timeline__step.is-done .cafecore-timeline__dot {
-	border-color: var(--cp-color-primary, #c97b4a);
-	background: var(--cp-color-primary, #c97b4a);
+	border-color: var(--cp-color-primary, #a3592b);
+	background: var(--cp-color-primary, #a3592b);
 }
 
 .cafecore-tracking__items {

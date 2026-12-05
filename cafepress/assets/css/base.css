@@ -168,19 +168,26 @@ textarea {
 	width: 100%;
 	min-height: 44px;
 	padding: var(--cp-space-3) var(--cp-space-4);
-	border: 1px solid var(--cp-color-border);
+	/* Strong border: a field has to be visible before you click it (3:1). */
+	border: 1px solid var(--cp-color-border-strong);
 	border-radius: var(--cp-radius-input);
 	background: var(--cp-color-surface-raised);
 	color: var(--cp-color-ink);
 	transition: border-color var(--cp-duration-fast) var(--cp-ease), box-shadow var(--cp-duration-fast) var(--cp-ease);
 }
 
+/*
+ * Focus on a text control: every user gets an obvious ring, not only the ones
+ * whose browser supports :focus-visible. A pointer click showing the ring too is
+ * a small price for never leaving a keyboard user without one.
+ */
 input:focus,
 select:focus,
 textarea:focus {
 	border-color: var(--cp-color-primary);
-	box-shadow: 0 0 0 3px rgba(201, 123, 74, 0.18);
-	outline: none;
+	box-shadow: 0 0 0 3px rgba(163, 89, 43, 0.28);
+	outline: 2px solid var(--cp-color-focus);
+	outline-offset: 1px;
 }
 
 button {

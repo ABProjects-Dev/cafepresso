@@ -106,6 +106,18 @@ $cafecore_empty = empty( $lines );
 					<?php wp_nonce_field( $nonce_action ); ?>
 					<input type="hidden" name="action" value="<?php echo esc_attr( \CafePress\CafeCore\Orders\PlaceOrder::ACTION ); ?>">
 
+					<?php
+					/*
+					 * When checkout cannot proceed the fields are still shown (so the
+					 * guest can see what would be asked) but the whole group is
+					 * disabled and explained: a form that silently refuses to submit
+					 * is worse than one that says why, and a disabled fieldset keeps
+					 * the fields out of the tab order and out of the submission.
+					 */
+					$cafecore_details_disabled = ! $ready;
+					?>
+					<fieldset class="cafecore-checkout__fields"<?php echo $cafecore_details_disabled ? ' disabled' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- literal attribute. ?>>
+
 					<fieldset class="cafecore-checkout__services">
 						<legend><?php esc_html_e( 'Service', 'cafe-core' ); ?></legend>
 						<?php foreach ( $services as $cafecore_type => $cafecore_label ) : ?>
@@ -151,6 +163,8 @@ $cafecore_empty = empty( $lines );
 						<label for="cafecore_note"><?php echo esc_html( $fields['note'] ); ?></label>
 						<textarea id="cafecore_note" name="order_comments" rows="2" maxlength="500"></textarea>
 					</div>
+
+					</fieldset>
 
 					<?php if ( $ready ) : ?>
 						<button type="submit" class="cafecore-button cafecore-checkout__submit">

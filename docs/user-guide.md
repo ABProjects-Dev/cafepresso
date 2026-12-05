@@ -175,6 +175,19 @@ door. Add tables whenever you are ready; nothing is lost.
 colours, font pair, header/footer layout, card radius, button style, container
 width, mobile options. Colour pairs shipped by the three demos meet WCAG AA.
 
+**If you change the primary colour yourself, check it before you go live.** The
+shipped terracotta (`#A3592B`) reaches 5.2:1 against white text, which is the
+accessibility minimum for small text. A light orange or a pastel will not, and the
+result is a menu that older customers cannot read. Two quick rules:
+
+* put your colour and `#FFFFFF` into any contrast checker — the score must be
+  **4.5 or higher**;
+* text on a photo needs a dark overlay behind it, whatever the colour is.
+
+The plugin's own screens are audited automatically on every build
+(`tools/check-contrast.php`); a colour *you* pick is your call, which is exactly
+why the live preview is worth a look on a phone screen in daylight.
+
 ---
 
 ## 9. Demos

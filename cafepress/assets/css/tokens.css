@@ -14,15 +14,15 @@
 	--cp-cream-100: #fbf8f3;
 	--cp-sand-200: #efe7da;
 	--cp-sand-300: #e6ded2;
-	--cp-clay-400: #d9c4ad;
+	--cp-clay-400: #948169;   /* 3.5:1 on cream, 4.2:1 under ink — borders and fills */
 	--cp-mocha-500: #8a6f5c;
 	--cp-mocha-600: #6f5647;
 	--cp-espresso-800: #3d2f26;
 	--cp-espresso-900: #2b211b;
-	--cp-terracotta-500: #c97b4a;
-	--cp-terracotta-600: #b3673a;
-	--cp-sage-500: #7e8c6e;
-	--cp-sage-600: #67755a;
+	--cp-terracotta-500: #a3592b;
+	--cp-terracotta-600: #94501f;
+	--cp-sage-500: #5f6d51;
+	--cp-sage-600: #55614a;
 	--cp-berry-500: #a8443f;
 	--cp-focus-ring: #2b6cb0;
 	--cp-white: #ffffff;
@@ -111,6 +111,13 @@
 	--cp-color-danger: var(--cp-berry-500);
 	--cp-color-success: var(--cp-sage-600);
 	--cp-color-focus: var(--cp-focus-ring);
+
+	/*
+	 * Contrast (WCAG 2.1, measured not guessed — see docs/testing.md §4 Phase 9):
+	 * every text token below is >= 4.5:1 on --cp-color-surface and on white, and
+	 * the primary/accent/danger tokens are >= 4.5:1 against white text on them.
+	 * --cp-color-border is >= 3:1, the minimum for a UI boundary.
+	 */
 
 	--cp-font-body: var(--cp-font-sans);
 	--cp-font-heading: var(--cp-font-sans);

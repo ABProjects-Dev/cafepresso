@@ -19,7 +19,8 @@ declare(strict_types=1);
 
 $root = dirname( __DIR__ );
 
-require $root . '/cafe-core/tests/bootstrap.php';
+// `require_once`: tools/check-accessibility.php renders this same preview in-process.
+require_once $root . '/cafe-core/tests/bootstrap.php';
 
 use CafePress\CafeCore\Core\Settings;
 use CafePress\CafeCore\Frontend\Menu;
@@ -57,7 +58,7 @@ foreach ( $categories as $term_id => $term ) {
 	);
 }
 
-$GLOBALS['cafecore_test_term_meta'][11]['_cp_color'] = '#c97b4a';
+$GLOBALS['cafecore_test_term_meta'][11]['_cp_color'] = '#a3592b';
 
 /**
  * @param string $title   Title.
@@ -244,7 +245,7 @@ $page = "<!doctype html>\n"
 	. "<link rel=\"stylesheet\" href=\"frontend.css\">\n"
 	. "<style>body{margin:0;padding:24px;font:16px/1.5 system-ui,sans-serif;background:#faf7f2;color:#2b211b}"
 	. ".cp-shell{max-width:1100px;margin:0 auto}.cp-note{max-width:1100px;margin:0 auto 16px;padding:12px 16px;"
-	. "border:1px dashed #c97b4a;border-radius:12px;background:#fff;font-size:14px}</style>\n"
+	. "border:1px dashed #a3592b;border-radius:12px;background:#fff;font-size:14px}</style>\n"
 	. "</head>\n<body>\n"
 	. "<p class=\"cp-note\"><strong>Static preview.</strong> The real template, rendered by "
 	. "<code>dev/render-menu-preview.php</code> with sample data. Search, sorting, category tabs, "

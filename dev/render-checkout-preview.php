@@ -17,7 +17,8 @@ declare(strict_types=1);
 
 $root = dirname( __DIR__ );
 
-require $root . '/cafe-core/tests/bootstrap.php';
+// `require_once`: tools/check-accessibility.php renders the previews in-process.
+require_once $root . '/cafe-core/tests/bootstrap.php';
 
 use CafePress\CafeCore\Core\Settings;
 use CafePress\CafeCore\Frontend\Checkout;

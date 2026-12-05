@@ -13,8 +13,12 @@
 | L0 Syntax | `php -l` on every file | sandbox | parse errors, 7.4 compatibility is enforced by a tokenizer check (see §3) |
 | L1 Unit | `tools/run-tests.php` (own runner) | sandbox | pricing, discounts, option validation, capacity math, Jalali conversion, numerals, QR encoding matrix, sanitizer |
 | L2 Static audit | `tools/check-standards.php` | sandbox | unescaped output heuristics, missing nonce, `$wpdb->query` without `prepare`, i18n text-domain mistakes, `$_POST` direct access |
-| L3 WordPress integration | `dev/wordpress-smoke.sh` (WP + SQLite drop-in) | sandbox, best effort | plugin activation, CPT/taxonomy registration, migrations, REST endpoints, template rendering |
-| L4 Browser | manual + Playwright scripted (later) | sandbox browser | RTL, mobile/tablet/desktop layouts, forms, cart, menu app |
+| L2b Accessibility | `tools/check-accessibility.php` | sandbox | missing labels/alt text, unassociated controls, heading order, duplicate ids, unnamed interactive elements, positive tabindex, dialog names, RTL-blind markup (`dir="rtl"`, `align=`); has a `--self-test` that proves each rule fires |
+| L2c Contrast | `tools/check-contrast.php` | sandbox | WCAG 2.1 AA on the design tokens: 30 real colour pairs, measured, not eyeballed |
+| L2d Responsive | `tools/check-responsive.php` | sandbox | fixed widths, unbreakable min-widths, shrinking grids and `nowrap` at the 320px floor; `--self-test` proves the four rules fire |
+| L2e Behaviour | `tools/check-behaviour.js` (jsdom) | dev machine / CI | the real `menu.js`, `order.js`, `reservations.js` in a real DOM: search, sort, pagination, dialog open/Escape/focus return, party-size slot filtering, no-slot submit message |
+| L3 WordPress integration | `dev/wordpress-smoke.sh` (WP + SQLite drop-in) | CI (not run in this sandbox) | plugin activation, CPT/taxonomy registration, migrations, REST endpoints, template rendering |
+| L4 Browser | manual + Playwright scripted (still not wired) | sandbox browser | RTL, mobile/tablet/desktop layouts, forms, cart, menu app |
 | L5 Security | manual scripted list (§5) | dev/staging | IDOR, CSRF, XSS, SQLi, price tampering, rate limiting |
 | L6 Compatibility | matrix run by maintainers | staging | WP 6.0/6.4/6.7 × PHP 7.4/8.1/8.3 × WC 7/8/9 × EL 3.5/3.25 |
 
@@ -99,11 +103,19 @@ because it has no source code yet.
 | Browser/RTL visual tests | no browser tooling wired up yet |
 | PHP 7.4 matrix | sandbox has only 8.5; mitigated by the static guard in §3 + CI note below |
 
-### CI recommendation (not yet wired)
+### CI (wired in Phase 9, never executed in this sandbox)
 
-A GitHub Actions matrix (`php: [7.4, 8.1, 8.3]` × `wp: [6.4, latest]`) running the
-same `tools/run-tests.php` plus `php -l` would close the L0/L1/L6 gap. It is
-documented as a deliverable of Phase 9. No workflow file is claimed to exist.
+`.github/workflows/qa.yml` now exists with three jobs:
+
+| Job | What it proves |
+|---|---|
+| `php` × `[7.4, 8.1, 8.3, 8.5]` | the 7.4 floor is real, not just statically scanned: lint, standards, unit suite, accessibility, contrast and responsive audits all run on each interpreter |
+| `js` | renders the previews and runs the jsdom behaviour pass |
+| `wordpress` | runs `dev/wordpress-smoke.sh` against a real WordPress + SQLite drop-in, with `pdo_sqlite` present |
+
+**Honesty note:** the sandbox that wrote this workflow has no network and no system
+PHP, so **none of these jobs has ever run**. The first green check is the proof, not
+this paragraph. Until then the local gates below are what was actually executed.
 
 
 ### 2026-12-05 — Phase 3 (digital menu + QR)
@@ -251,6 +263,106 @@ test, so a shared fake `$wpdb`/option store can no longer make the result depend
 declaration order.
 
 ---
+
+### 2026-12-05 — Phase 9 (QA)
+
+All commands run from the repository root with
+`PHP=/tmp/phpwasm/node_modules/.bin/php-wasm-cli`.
+
+| Command | Result |
+|---|---|
+| `PHP_BIN=$PHP bash tools/lint-php.sh` | `OK: 244 files linted, 0 errors` |
+| `$PHP tools/check-standards.php` | `OK: 208 files, 5 rule groups, 0 findings` |
+| `$PHP tools/run-tests.php` | `Result: 410 passed, 0 failed, 2812 assertions` |
+| `$PHP tools/run-tests.php --filter="Phase 9"` | `11 passed, 0 failed, 39 assertions` |
+| `$PHP tools/check-accessibility.php --self-test` | `9 rules fired on a deliberately broken fragment` then `OK: 9 screens, 10 stylesheets, 0 findings` |
+| `$PHP tools/check-contrast.php` | `OK: 30 colour pairs meet WCAG 2.1 AA (4.5:1 text, 3:1 UI)` |
+| `$PHP tools/check-responsive.php --self-test` | `all four rules fired on their fixture` then `OK: 10 stylesheets, 3176 declarations` |
+| `node tools/check-behaviour.js` | `Behaviour result: 19 passed, 0 failed` |
+| `bash -n dev/wordpress-smoke.sh` | clean; **the script itself was not run** (no network for wordpress.org, see below) |
+| `PHP_BIN=… bash dev/wordpress-smoke.sh` (attempted) | stops at the preflight download: `curl: (35) OpenSSL SSL_connect … Could not download WordPress` |
+| `PHP_BIN=… bash tools/qa.sh` | every gate above, in order: `QA: all gates passed` |
+
+#### The four real defects this phase found
+
+0. **The shared JS advertised an API that does not exist.** `frontend.js` exported
+   `window.cafecore.api`, a `fetch` wrapper posting to `cafe-core/v1/…`, and
+   `Assets.php` handed it a `restUrl` and a `wp_rest` nonce — but the plugin
+   registers **no REST routes at all** (every write is a real form post to
+   `admin-post.php`, which is the better design because it works with JS blocked).
+   Nothing called it yet, so nothing was broken in the browser; it was a trap
+   waiting for the first feature that used it. Removed, and the dead
+   `nonce`/`restUrl` localisation went with it. `docs/architecture.md` now says so
+   instead of promising `X-WP-Nonce` on endpoints that do not exist.
+1. **Text inputs lost their focus ring.** `base.css` had `input:focus { outline: none }`
+   with only a faint amber glow as a replacement, and `:focus-visible` above it did
+   not help because the more specific `:focus` rule won. A keyboard user tabbing
+   through the booking form could not see which field they were on. Fixed with a
+   real 2px `--cp-color-focus` ring plus a stronger glow, applied on `:focus` so it
+   does not depend on browser support.
+2. **The palette failed AA.** Measured, not guessed: white on `#c97b4a` is
+   **3.27:1** and links (`#b3673a`) on cream are **4.03:1** — both below the 4.5:1
+   floor for normal text. The terracotta and sage ramps were darkened
+   (`#a3592b` = 5.22:1 with white, `#94501f` = 5.79:1 on cream, sage `#5f6d51` =
+   5.54:1) and `theme.json`, `inc/assets.php`, the category-colour default and the
+   editor CSS were updated together, because two sources of truth for one colour
+   drift apart. `Phase9Test` now fails if they disagree.
+3. **The active menu category was white-on-owner-colour.** The colour comes from a
+   colour picker per category, so *any* value could be behind white text. It is now
+   ink text on a 16% tint (`color-mix`, with the untinted surface as the fallback).
+4. **The product dialog was not a dialog to a screen reader and ate focus.** It had
+   no `role`, no `aria-modal`, no accessible name, Escape only worked through the
+   native `<dialog>` behaviour, and closing left focus on `<body>` — the classic way
+   a modal makes a keyboard user start over from the top of the page. Now named,
+   modal, Escape-aware on the dialog itself (so the non-`showModal` fallback closes
+   too), and focus returns to the trigger.
+5. **No throttle on the public cart endpoint.** `PlaceOrder` and the booking form
+   both throttle; adding to the cart did not, on an endpoint anyone can post to.
+   A floor of 40 writes / 5 minutes per hashed address was added, checked before any
+   cart work, with a test that proves a flood is refused *and* adds nothing.
+
+6. **The checkout form was unsubmittable without saying so.** When
+   `PlaceOrder` is not ready (no shop, shop closed, cart gone) the template still
+   rendered six inputs and no button — a keyboard user could tab into fields that
+   could never be submitted. They are now wrapped in a disabled `<fieldset>` with
+   the existing `role="status"` explanation, which is both the accessible pattern
+   and the honest one. New rule A10 catches the pattern anywhere else.
+
+#### What the audits can and cannot see
+
+| Gate | Sees | Does not see |
+|---|---|---|
+| `check-accessibility.php` | what is in the DOM: labels, names, alt text, heading order, ids, roles, tabindex, hard-coded direction | computed contrast, visual focus, reading order after CSS, ARIA live-region behaviour |
+| `check-contrast.php` | the token pairs the product actually uses | colours a site owner picks in the Customizer, photographs, gradients, `opacity` |
+| `check-responsive.php` | declarations that cannot fit 320px | reflow of long Persian words, `clamp()` maths, real paint |
+| `check-behaviour.js` | the scripts' logic in a DOM | layout, paint, touch gestures, Safari/Firefox differences |
+| `dev/wordpress-smoke.sh` | activation, tables, cron, a real dispatch, screen rendering | **not run here** |
+
+Every checker above has a `--self-test` that injects a known violation and asserts
+it is reported. A checker that has never failed is not evidence; that flag is the
+difference between an audit and a decoration.
+
+#### The self-test catches the audit lying
+
+Each one was verified by breaking the product on purpose and re-running:
+
+| Injected defect | Result |
+|---|---|
+| removed the `<label for>` around the contact name | `frontend/contact [A1] <input#cafecore-contact-name> form control has no label…` |
+| set `--cp-color-primary` back to `#c97b4a` | `4 contrast finding(s): T3 ×3, T4 ×1` |
+| removed `role="dialog"` and the focus return from `menu.js` | `Behaviour result: 17 passed, 2 failed` |
+| disabled the cart throttle | `the flood is refused once the window is full — 'cafecore_error=' not found` |
+
+#### Still not executed (and why)
+
+| Item | Why |
+|---|---|
+| `dev/wordpress-smoke.sh` end to end | no network to wordpress.org, and no system PHP with `pdo_sqlite`; the preflight was exercised and it fails honestly |
+| `.github/workflows/qa.yml` | written this phase, has never run (see §4 CI note) |
+| Real browser / Playwright pass | the Playwright browser CDN is blocked in this sandbox (`SSL_ERROR_SYSCALL` to `cdn.playwright.dev`); jsdom covers logic, not paint |
+| RTL *visual* review | the RTL stylesheet and logical properties were audited statically (0 physical-direction declarations outside `rtl.css`), but no Persian page was rendered in a browser here |
+| WooCommerce / Elementor real plugins | not present in the sandbox |
+| Real SMTP / SMS / WhatsApp delivery | requires merchant credentials (unchanged from Phase 8) |
 
 ### 2026-12-05 — Phase 8 (Notifications)
 
@@ -493,38 +605,54 @@ untested claim (see §5 item 7).
 
 ## 5. Manual security test script (run before release)
 
-1. **CSRF** — take an admin form, remove the nonce, submit: must fail with
-   "link expired" and no data change.
-2. **Capability** — create a `subscriber`, log in, hit every admin screen URL and
+> Status per item after Phase 9: **[auto]** the unit suite already asserts it, so the
+> manual step is now a confirmation; **[manual]** it can only be checked against a
+> running site; **[n/a]** the surface does not exist. Nothing in this list was
+> executed here — the marks say what the suite covers, not what was clicked.
+
+1. **[auto]** **CSRF** — take an admin form, remove the nonce, submit: must fail with
+   "link expired" and no data change (`Endpoint: a missing nonce is a hard failure`).
+2. **[auto]** **Capability** — create a `subscriber`, log in, hit every admin screen URL and
    every AJAX action: must get 403/`wp_die`, never data.
-3. **IDOR** — request `/wp-json/cafe-core/v1/reservations/{id}` with another
-   user's id and without a valid token: 401/403.
-4. **Price tampering** — intercept "add to cart", set `price=0` / `option delta=-99`:
+3. **[n/a]** **IDOR** — there is no REST namespace to attack (see Phase 9 item 0).
+   The equivalent surface is the booking lookup token: a guess must not reveal
+   somebody else's reservation. That is covered by `ReservationsTest`.
+4. **[auto]** **Price tampering** — intercept "add to cart", set `price=0` / `option delta=-99`:
    cart total must stay server-calculated.
-5. **XSS** — save `<script>` in product name, category description, reservation
+5. **[auto]** **XSS** — save `<script>` in product name, category description, reservation
    note, contact message: must render escaped everywhere including the admin list
    tables and the invoice print view.
-6. **SQLi** — `?s=' OR 1=1-- ` in menu search and in every admin filter.
-7. **Race** — fire 10 concurrent reservation requests for one table/slot with
-   `xargs -P10 curl`: exactly one success, nine `SlotUnavailable`.
-8. **Rate limit** — 30 contact submissions/minute from one IP: blocked after N.
-9. **Secret exposure** — grep the whole codebase and `debug.log` for the SMS key:
+6. **[auto]** **SQLi** — `?s=' OR 1=1-- ` in menu search and in every admin filter.
+7. **[manual]** **Race** — fire 10 concurrent reservation requests for one table/slot
+   with `xargs -P10 curl`: exactly one success, nine `SlotUnavailable`. The
+   lock-and-back-out logic is unit-tested, but real concurrency needs a web server.
+8. **[auto]** **Rate limit** — the booking form (per phone), order placement and —
+   since Phase 9 — the public cart endpoint are all throttled and tested. The
+   contact form shares the notification path and needs the manual 30/minute check.
+9. **[auto]** **Secret exposure** — grep the whole codebase and `debug.log` for the SMS key:
    none, masked in UI.
-10. **Uninstall** — uninstall with the option off: all data intact; with the
+10. **[auto]** **Uninstall** — uninstall with the option off: all data intact; with the
     option on: all `cp_*` / `cafecore_*` removed and nothing else touched.
-11. **Upload** — try uploading a `.php` renamed to `.png` as category image: rejected.
-12. **REST auth** — call a mutating endpoint without `X-WP-Nonce`: 401.
+11. **[manual]** **Upload** — try uploading a `.php` renamed to `.png` as category image: rejected.
+12. **[n/a]** **REST auth** — no routes exist; the nonce checks on `admin-post.php` are the equivalent and are `[auto]` — call a mutating endpoint without `X-WP-Nonce`: 401.
 
 ---
 
 ## 6. Accessibility & RTL checklist (manual, per page)
 
-- One `<h1>`, no skipped heading levels.
-- All form fields have `<label>`; errors announced with `aria-describedby` and
-  `role="alert"`.
-- Focus visible (`:focus-visible`), tab order logical, skip-link present.
-- Contrast ≥ 4.5:1 body / 3:1 large text (token pairs pre-verified).
-- Keyboard-only: menu filter, product modal (focus trap + `Esc`), cart, reservation form.
-- `dir="rtl"` rendering: no horizontal scrollbar at 320 px, icons mirrored where
-  directional, digits localized on display only.
-- Images have `alt`; decorative images `alt=""` + `aria-hidden`.
+Phase 9 turned most of this list into executable checks. What is left needs eyes.
+
+| Check | Where it is now proven |
+|---|---|
+| One `<h1>`, no skipped levels | `tools/check-accessibility.php` rule A6, on 7 rendered screens |
+| Every field labelled; errors `role="alert"` | rules A1/A2, plus `reservations.js` submit test |
+| Focus visible, logical tab order, skip link | rule A7 (no positive tabindex) + the contrast gate on the focus ring; the **visual** result still needs a human |
+| Contrast ≥ 4.5:1 / 3:1 | `tools/check-contrast.php`, 30 pairs, computed |
+| Keyboard: filter, modal (focus return + `Esc`), reservation form | `tools/check-behaviour.js`, 19 assertions |
+| RTL: no sideways scroll at 320 px | `tools/check-responsive.php`; the **visual** RTL review is still manual |
+| Digits localised on display only | unit tests (`Numbers`, `Jalali`) |
+| Images have `alt`, decorative `alt=""` | rule A3 (an `<img>` without `alt` fails) |
+
+Still manual, and honestly not done here: a real browser at 320/768/1440 in both
+`dir` values, with a screen reader (NVDA + Firefox) on the booking form and the
+product dialog, on a device with a touch screen.

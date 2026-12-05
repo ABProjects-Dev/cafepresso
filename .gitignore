@@ -13,3 +13,4 @@ dev/.wp/
 dev/menu-preview/
 dev/checkout-preview/
 dev/reservations-preview/
+.smoke/

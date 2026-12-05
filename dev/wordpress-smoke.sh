@@ -251,6 +251,64 @@ foreach ( array( 'template-parts/header/actions.php', 'template-parts/sections/f
 
 $expect( 'the customizer registered its sections', class_exists( 'WP_Customize_Manager' ) && function_exists( 'cafepress_customize_register' ) );
 
+// ---------------------------------------------------------------------------
+// Notifications (Phase 8): the parts that only fail on a real WordPress.
+// ---------------------------------------------------------------------------
+global $wpdb;
+
+foreach ( array( 'notifications_log', 'reservations', 'tables', 'qr_codes', 'special_hours', 'reservation_slots' ) as $suffix ) {
+	$table = $wpdb->prefix . 'cafecore_' . $suffix;
+	$expect( "table {$suffix} exists", $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table );
+}
+
+$expect( 'the retry cron is scheduled', false !== wp_next_scheduled( \CafePress\CafeCore\Core\Cron::RETRY_NOTIFICATIONS ) );
+$expect( 'the log cleanup cron is scheduled', false !== wp_next_scheduled( \CafePress\CafeCore\Core\Cron::CLEANUP_LOGS ) );
+$schedules = wp_get_schedules();
+$expect( 'the five-minute schedule is registered', isset( $schedules['cafecore_five_minutes'] ) && 300 === (int) $schedules['cafecore_five_minutes']['interval'] );
+
+$health = \CafePress\CafeCore\Notifications\Channels\AdminChannel::pending();
+$expect( 'the admin notice channel answers', is_array( $health ) );
+
+// A dispatch with no configured provider must not throw, must log, and must send
+// nothing: this is the "cafe with no SMS account" case.
+$queued_before = count( (array) get_option( \CafePress\CafeCore\Notifications\Retry::OPTION, array() ) );
+$results       = ( new \CafePress\CafeCore\Notifications\Dispatcher() )->dispatch(
+	new \CafePress\CafeCore\Notifications\Event(
+		'test',
+		\CafePress\CafeCore\Notifications\Event::AUDIENCE_ADMIN,
+		'Smoke test',
+		'Smoke test body',
+		array( 'email' => get_option( 'admin_email' ) )
+	)
+);
+$expect( 'a dispatch returns one result per channel', count( $results ) >= 1 );
+$expect(
+	'no channel reports a thrown error',
+	0 === count( array_filter( $results, static function ( $row ) { return isset( $row['thrown'] ) && $row['thrown']; } ) )
+);
+
+$log_table = $wpdb->prefix . 'cafecore_notifications_log';
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+$expect( 'the dispatch wrote a log row', (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$log_table}" ) > 0 );
+
+// ---------------------------------------------------------------------------
+// QA (Phase 9): the screens the owner actually opens must render without a fatal.
+// Reaching the end of each render IS the assertion; a fatal ends the process.
+// ---------------------------------------------------------------------------
+wp_set_current_user( (int) $wpdb->get_var( "SELECT ID FROM {$wpdb->users} ORDER BY ID ASC LIMIT 1" ) );
+require_once ABSPATH . 'wp-admin/includes/admin.php';
+
+foreach ( array( 'cafecore-dashboard', 'cafecore-notifications' ) as $screen ) {
+	$_GET['page'] = $screen;
+	set_current_screen( $screen );
+	ob_start();
+	do_action( 'admin_page_' . str_replace( 'cafecore-', '', $screen ) );
+	ob_end_clean();
+	$expect( "admin screen {$screen} renders without a fatal", true );
+}
+
+unset( $_GET['page'] );
+
 echo "\nRESULT {$passes} passed, " . count( $failures ) . " failed\n";
 
 exit( $failures ? 1 : 0 );

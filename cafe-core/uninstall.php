@@ -24,12 +24,14 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
  * @return void
  */
 function cafecore_uninstall_cleanup_bookkeeping(): void {
-	foreach ( array( 'cafecore_activation_redirect', 'cafecore_flush_rewrite' ) as $option ) {
+	foreach ( array( 'cafecore_activation_redirect', 'cafecore_flush_rewrite', 'cafecore_notification_retry', 'cafecore_notification_test' ) as $option ) {
 		delete_option( $option );
 		delete_transient( $option );
 	}
 
-	foreach ( array( 'cafecore_cleanup_logs', 'cafecore_purge_slot_cache' ) as $hook ) {
+	// Every cron hook the plugin schedules. A hook left scheduled after uninstall
+	// is a fatal callback waiting for the next request.
+	foreach ( array( 'cafecore_cleanup_logs', 'cafecore_purge_slot_cache', 'cafecore_notification_retry' ) as $hook ) {
 		$timestamp = wp_next_scheduled( $hook );
 		while ( false !== $timestamp ) {
 			wp_unschedule_event( $timestamp, $hook );

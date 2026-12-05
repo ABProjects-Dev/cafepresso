@@ -204,7 +204,7 @@ block so no build step and no extra HTTP request is needed. `theme.json`
 consumes the same primitives for the block editor so front-end and editor match.
 
 Palette: warm, natural, minimal-modern — cream `#FBF8F3`, sand `#EFE7DA`,
-espresso `#2B211B`, mocha `#6F5647`, terracotta accent `#C97B4A`, sage
+espresso `#2B211B`, mocha `#6F5647`, terracotta accent `#A3592B` (darkened in Phase 9 to reach 5.2:1 with white text), sage
 `#7E8C6E`. All shipped pairs are WCAG AA verified (contrast table in
 `docs/user-guide.md`).
 
@@ -253,7 +253,7 @@ except remove transients and cron events. See `docs/database.md §7`.
 
 | Threat | Control |
 |---|---|
-| CSRF | `wp_nonce_field` / `check_admin_referer` on every admin form; `X-WP-Nonce` on REST; per-action nonce on AJAX, verified with `check_ajax_referer` |
+| CSRF | `wp_nonce_field` / `check_admin_referer` on every admin form and every public `admin-post.php` handler; per-action nonce on AJAX, verified with `check_ajax_referer`. **No REST namespace is registered** (Phase 9): every public write is a real form post, so there is no `X-WP-Nonce` surface and no fetch helper pretending there is one |
 | Privilege escalation | 6 granular caps (`cafecore_manage_settings`, `_manage_menu`, `_manage_orders`, `_manage_reservations`, `_manage_tables`, `_manage_reports`), granted to `administrator` + `shop_manager`. Never `manage_options` for module screens. |
 | IDOR | Reservation/order lookups always scoped by capability **and** ownership token; public status endpoint requires `order_key` (WooCommerce) or signed token (reservation) |
 | SQL injection | `$wpdb->prepare` for every variable; custom tables only touched through repository classes; no `query()` with concatenation |

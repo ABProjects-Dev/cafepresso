@@ -1,10 +1,13 @@
 /**
  * CafePress – public behaviour.
  *
- * Phase 1 ships the shared utilities only (config, fetch helper, formatting).
- * Menu, cart and reservation controllers register themselves on
- * window.cafecore.apps and are added in their own phases, so this file stays
- * small on every page.
+ * Shared utilities only: config, escaping and formatting. Menu, cart and
+ * reservation controllers register themselves on window.cafecore.apps and are
+ * loaded as separate deferred files, so every page does not carry every
+ * controller. There is no fetch helper here on purpose — nothing on the public
+ * site talks to a REST namespace that does not exist (Phase 9 removed the
+ * advertised-but-empty `cafecore.api`; all writes are real form posts to
+ * admin-post.php).
  */
 (function () {
 	'use strict';
@@ -13,40 +16,21 @@
 	var i18n = config.i18n || {};
 
 	/**
-	 * Thin wrapper around fetch with the REST nonce and JSON handling.
+	 * Escapes a value for safe interpolation into a selector.
 	 *
-	 * @param {string} path  Path relative to the REST namespace, e.g. 'menu'.
-	 * @param {Object} [options] fetch options; body objects are JSON encoded.
-	 * @return {Promise<*>}
+	 * `CSS.escape` where it exists, and a manual fallback where it does not, so a
+	 * "jump to element with this id" call can never be steered by a data attribute
+	 * that arrived from the page.
+	 *
+	 * @param {string} value Raw value.
+	 * @return {string}
 	 */
-	function api(path, options) {
-		var opts = options || {};
-		var headers = {
-			'Content-Type': 'application/json',
-			'X-WP-Nonce': config.nonce || ''
-		};
-
-		var body = opts.body;
-		if (body && typeof body === 'object') {
-			body = JSON.stringify(body);
+	function cssEscape(value) {
+		if (window.CSS && typeof window.CSS.escape === 'function') {
+			return window.CSS.escape(String(value));
 		}
 
-		return fetch((config.restUrl || '') + path.replace(/^\/+/, ''), {
-			method: opts.method || (body ? 'POST' : 'GET'),
-			credentials: 'same-origin',
-			headers: headers,
-			body: body
-		}).then(function (response) {
-			return response.json().catch(function () {
-				return {};
-			}).then(function (payload) {
-				if (!response.ok) {
-					var message = payload && payload.message ? payload.message : (i18n.error || 'Error');
-					throw new Error(message);
-				}
-				return payload;
-			});
-		});
+		return String(value).replace(/["\\\]\[#.:>+~*^$|=()\s]/g, '\\$&');
 	}
 
 	/**
@@ -106,11 +90,11 @@
 	}
 
 	window.cafecore = window.cafecore || {};
-	window.cafecore.api = api;
 	window.cafecore.utils = {
 		escapeHtml: escapeHtml,
 		formatMoney: formatMoney,
-		debounce: debounce
+		debounce: debounce,
+		cssEscape: cssEscape
 	};
 	window.cafecore.i18n = i18n;
 	window.cafecore.apps = window.cafecore.apps || {};

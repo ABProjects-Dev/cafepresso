@@ -6,6 +6,83 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — Phase 9: QA
+- **Four executable audits**, each with a `--self-test` that injects a known
+  violation and fails if the rule does not fire — a checker that has never failed
+  is decoration:
+  - `tools/check-accessibility.php` — renders seven real screens (dashboard,
+    booking form, contact, gallery, tracking, notifications, the public menu) and
+    inspects them: unlabelled or unassociated controls, images without `alt`,
+    duplicate ids, unnamed buttons and links, heading jumps, positive tabindex,
+    forms without a submit, unnamed dialogs, hard-coded RTL/LTR and `align=`.
+  - `tools/check-contrast.php` — resolves the design tokens through their `var()`
+    chain and computes WCAG 2.1 ratios for the 30 colour pairs the product
+    actually uses.
+  - `tools/check-responsive.php` — fixed widths, unbreakable `min-width`s,
+    non-shrinking grids and `nowrap` at the 320px floor, ignoring declarations
+    that only apply once the viewport is already wide.
+  - `tools/check-behaviour.js` — the real `menu.js` and `reservations.js` in a
+    jsdom DOM: search, sorting, pagination, dialog open/Escape/focus-return,
+    party-size slot filtering, and the message a no-slot submit gets.
+- `tools/qa.sh` — one command for lint, standards, the suite and all four audits,
+  stopping at the first failure and naming the gate in the log.
+- `.github/workflows/qa.yml` — a PHP 7.4/8.1/8.3/8.5 matrix, a jsdom job and the
+  WordPress smoke job. **Written, never executed in the sandbox** (no network).
+- `dev/wordpress-smoke.sh` now also asserts the custom tables exist, both cron
+  jobs are scheduled, the five-minute schedule is registered, a dispatch with no
+  provider configured neither throws nor sends, the dispatch writes a log row, and
+  the dashboard and notifications screens render without a fatal.
+- `Phase9Test` (11 tests) pins the contrast floor of every text token, the focus
+  rings, theme/plugin colour agreement, the uninstall cleanup and the cart
+  throttle, so none of this can silently regress.
+
+### Changed — Phase 9
+- `--cp-terracotta-500/600`, `--cp-sage-500/600` and `--cp-clay-400` are darker.
+  **This changes the look of every screen** — the accent is now `#A3592B` instead
+  of `#C97B4A`. It is the same hue family, chosen because the old value could not
+  carry white text; a site that overrode the accent in the Customizer is
+  unaffected.
+- `window.cafecore.api` and the `restUrl`/`nonce` values it used are gone. A child
+  theme or plugin that called them was calling routes that never existed.
+
+### Fixed — Phase 9
+- **Focus rings were removed from every text input** (`outline: none` with a faint
+  glow as the only replacement). A keyboard user could not see the field they were
+  tabbing into. Inputs now keep a real 2px `--cp-color-focus` ring on `:focus`, so
+  it does not depend on `:focus-visible` support.
+- **The palette failed WCAG AA.** White on `#c97b4a` was 3.27:1 and links on cream
+  4.03:1. Terracotta and sage were darkened (5.22:1 and 5.54:1 with white) across
+  `tokens.css`, `theme.json`, `inc/assets.php`, the editor CSS, the category-colour
+  default and the `frontend.css` fallbacks; a test now fails if the theme and the
+  plugin disagree.
+- **The active menu category was white text on an owner-chosen colour**, which no
+  contrast guarantee can cover. It is now ink text on a 16% tint of that colour
+  (`color-mix`), with the plain surface as the fallback.
+- **A form field's edge used the decorative border** (1.3:1) instead of the strong
+  one (3.5:1). Inputs in the theme and the plugin now use
+  `--cp-color-border-strong`.
+- **The product dialog was unnamed and dropped focus.** It had no `role`, no
+  `aria-modal`, no accessible name; Escape only worked through the native
+  `<dialog>`, and closing left focus on `<body>`. It is now a named modal,
+  Escape-aware on the dialog itself (so the fallback path closes too), and focus
+  returns to the trigger.
+- **The public cart endpoint had no throttle** while every other public writer did.
+  40 writes / 5 minutes per hashed address, checked before any cart work.
+- **The shared JS shipped an API to nowhere.** `window.cafecore.api` posted to
+  `cafe-core/v1/…`, a namespace the plugin never registers, and `Assets.php` even
+  handed it a `wp_rest` nonce. Nothing called it yet; it was removed, together with
+  the misleading `restUrl`/`nonce` localisation and the architecture doc's promise
+  of `X-WP-Nonce` on endpoints that do not exist.
+- **Two selector injections** made safe: the menu dialog id and the pagination
+  state are now escaped before becoming part of a selector (`CSS.escape` with a
+  fallback), so an odd data attribute cannot take a click handler down.
+- **The checkout form was unsubmittable without saying why.** With `PlaceOrder` not
+  ready, the template rendered six live inputs and no button. The fields are now
+  wrapped in a disabled `<fieldset>` with the status message that was already
+  there, and rule **A10** of the accessibility audit enforces that pattern.
+- `dev/render-*-preview.php` use `require_once`, so the accessibility audit can
+  render the menu, checkout and reservation previews in-process.
+
 ### Added — Phase 5: Reservations
 - **Tables** (`Reservations\TableRepository`, `Admin\TablesPage`,
   `templates/admin/tables.php`, `CafePress → Tables`): name, short code, seats

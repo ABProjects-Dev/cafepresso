@@ -11,7 +11,7 @@
  */
 
 .cafecore.cafecore-widget {
-	--cp-widget-accent: var(--cp-color-primary, #c97b4a);
+	--cp-widget-accent: var(--cp-color-primary, #a3592b);
 	--cp-widget-ink: var(--cp-color-ink, #2b211b);
 	--cp-widget-gap: var(--cp-space-4, 16px);
 	--cp-widget-radius: var(--cp-radius-md, 14px);

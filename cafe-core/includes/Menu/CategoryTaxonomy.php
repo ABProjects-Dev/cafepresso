@@ -257,7 +257,7 @@ final class CategoryTaxonomy {
 
 		<div class="form-field">
 			<label for="cp-color"><?php esc_html_e( 'Accent colour', 'cafe-core' ); ?></label>
-			<input type="color" name="cp_color" id="cp-color" value="#C97B4A" />
+			<input type="color" name="cp_color" id="cp-color" value="#A3592B" />
 		</div>
 
 		<div class="form-field">
@@ -283,7 +283,7 @@ final class CategoryTaxonomy {
 		$term_id = (int) $term->term_id;
 		$image   = (int) self::get( $term_id, self::META_IMAGE, 0 );
 		$icon    = (string) self::get( $term_id, self::META_ICON, '' );
-		$color   = (string) self::get( $term_id, self::META_COLOR, '#C97B4A' );
+		$color   = (string) self::get( $term_id, self::META_COLOR, '#A3592B' );
 		$sort    = (int) self::get( $term_id, self::META_SORT, 0 );
 		$active  = (bool) self::get( $term_id, self::META_ACTIVE, true );
 		$wc_id   = (int) self::get( $term_id, self::META_WC_CAT_ID, 0 );

@@ -161,7 +161,7 @@ function cafepress_inline_tokens(): string {
  */
 function cafepress_default_tokens(): array {
 	return array(
-		'primary'   => '#C97B4A',
+		'primary'   => '#A3592B',
 		'accent'    => '#7E8C6E',
 		'surface'   => '#FBF8F3',
 		'ink'       => '#2B211B',

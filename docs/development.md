@@ -24,6 +24,17 @@ $PHP tools/run-tests.php
 # static standards heuristics (escaping, nonce, prepare, i18n)
 $PHP tools/check-standards.php
 
+# QA audits (Phase 9): accessibility, contrast, responsive layout
+$PHP tools/check-accessibility.php --self-test
+$PHP tools/check-contrast.php
+$PHP tools/check-responsive.php --self-test
+
+# behaviour pass in a real DOM (needs `npm i jsdom`); renders the previews first
+node tools/check-behaviour.js
+
+# everything above, one command
+bash tools/qa.sh
+
 # preview the public menu as a static page (no WordPress needed)
 $PHP dev/render-menu-preview.php   # writes dev/menu-preview/index.html
 
@@ -391,8 +402,55 @@ Deliberately **not** done in this phase:
   covered by unit tests against a `wp_mail()`/`wp_remote_request()` stub, and the
   live provider handshake remains a Phase 9 checklist item.
 
-### Phase 9 — QA
-⬜ pending: full lint, unit tests, standards check, WP integration smoke, a11y/RTL audit.
+### Phase 9 — QA  ✅ done (with one honest gap)
+| Item | Status | Evidence |
+|---|---|---|
+| Full lint | ✅ | `OK: 244 files linted, 0 errors` |
+| Standards audit | ✅ | `OK: 208 files, 5 rule groups, 0 findings` |
+| Unit suite | ✅ | `410 passed, 0 failed, 2812 assertions` (24 files) |
+| Accessibility audit (new tool) | ✅ | `9 screens, 10 stylesheets, 0 findings` + `--self-test` fires 9 rules |
+| Contrast audit (new tool) | ✅ | `30 colour pairs meet WCAG 2.1 AA` |
+| Responsive audit (new tool) | ✅ | `3176 declarations, nothing forces a 320px viewport wider` + `--self-test` |
+| Behaviour pass (new, jsdom) | ✅ | `19 passed, 0 failed` on the real `menu.js` / `reservations.js` |
+| QA runner | ✅ | `tools/qa.sh` — all seven gates in order |
+| CI matrix | 🟡 written, **never executed** | `.github/workflows/qa.yml` (PHP 7.4/8.1/8.3/8.5 + jsdom + WP smoke) |
+| WordPress integration smoke | ⬜ **not run** | `dev/wordpress-smoke.sh` extended (tables, cron, a real dispatch, screen render) but blocked: no network, no `pdo_sqlite` |
+| RTL visual review | 🟡 static only | 0 physical-direction declarations outside `rtl.css`; no browser render |
+| Real browser / Playwright | ⬜ | Playwright CDN blocked in sandbox |
+| Real SMTP / SMS / WhatsApp | ⬜ | merchant credentials required |
+
+Shipped: four executable audits (`tools/check-accessibility.php`,
+`tools/check-contrast.php`, `tools/check-responsive.php`,
+`tools/check-behaviour.js`), a single runner (`tools/qa.sh`) that runs lint,
+standards, the suite and all four audits in one command, a CI workflow with a real
+PHP version matrix, and `Phase9Test` (11 tests) that keeps the colour tokens, the
+focus rings, the uninstall cleanup and the cart throttle from regressing.
+
+The QA pass found and fixed seven defects rather than decorating the build:
+
+1. **Focus rings were removed from every text input** (`outline: none` with no
+   replacement) — a keyboard user could not see the field they were on.
+2. **The palette failed WCAG AA**: white on the primary colour was 3.27:1 and links
+   on cream 4.03:1. Terracotta and sage were darkened across `tokens.css`,
+   `theme.json`, `inc/assets.php`, the editor CSS and the category-colour default;
+   `Phase9Test` asserts theme and plugin agree.
+3. **The active menu category used white text on an owner-chosen colour** — now ink
+   on a 16% tint of that colour.
+4. **The product dialog was unnamed, had no `role`, and dropped focus on close.**
+5. **The public cart endpoint had no throttle** while every other public writer did.
+6. **The checkout form was unsubmittable without saying why** — six live inputs and
+   no button when the order endpoint cannot accept the order. Now a disabled
+   fieldset plus the existing status message, and rule A10 enforces the pattern.
+7. **The shared JS advertised a REST API that does not exist** (`cafecore.api` +
+   a `wp_rest` nonce for a namespace the plugin never registers). Removed.
+
+Deliberately **not** claimed:
+- The CI workflow has never run. The first green check is the proof.
+- `dev/wordpress-smoke.sh` has never completed. It was extended, syntax-checked,
+  and its preflight exercised — which is where it stops in this sandbox.
+- No page was rendered in a real browser here. jsdom proves logic, not layout.
+- Contrast is asserted on the *token pairs the product uses*, not on colours a site
+  owner picks later.
 
 ### Phase 10 — Release
 ⬜ pending: .pot regeneration, ZIP build script, changelog, versioning, final docs.

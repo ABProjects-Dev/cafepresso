@@ -175,6 +175,7 @@
 			button.type = 'button';
 			button.className = 'cafecore-button cafecore-button--ghost cafecore-menu__page';
 			button.textContent = label;
+			button.setAttribute('data-page', String(target));
 			button.setAttribute('aria-label', opts.ariaLabel || label);
 
 			if (opts.current) {
@@ -291,8 +292,14 @@
 				return;
 			}
 
-			var id = trigger.getAttribute('data-menu-details');
-			var template = root.querySelector('[data-menu-template="' + id + '"]');
+			var id = trigger.getAttribute('data-menu-details') || '';
+			// The id comes from the page, so it is escaped before it becomes part
+			// of a selector: an id with a quote or a bracket would otherwise throw
+			// and take the whole click handler down with it.
+			var escape = (utils && typeof utils.cssEscape === 'function') ? utils.cssEscape : function (value) {
+				return String(value).replace(/["\\\]\[]/g, '\\$&');
+			};
+			var template = root.querySelector('[data-menu-template="' + escape(id) + '"]');
 
 			if (!template) {
 				return;
@@ -309,6 +316,42 @@
 	 * @param {HTMLElement}         trigger  The button that opened it.
 	 * @return {void}
 	 */
+	/**
+	 * Closes the product dialog and puts focus back where it came from.
+	 *
+	 * The native dialog closes itself on Escape, but the fallback path (an element
+	 * with the `open` attribute, used where `showModal` does not exist) does not,
+	 * so both paths go through here. Losing focus to `<body>` on close is the
+	 * classic way a modal makes a keyboard user start over from the top.
+	 *
+	 * @param {HTMLElement} dialog  The open dialog.
+	 * @param {HTMLElement} trigger The control that opened it.
+	 * @return {void}
+	 */
+	function closeDialog(dialog, trigger) {
+		if (!dialog) {
+			return;
+		}
+
+		if (typeof dialog.close === 'function' && dialog.hasAttribute('open')) {
+			dialog.close();
+		}
+
+		dialog.removeAttribute('open');
+		dialog.setAttribute('aria-hidden', 'true');
+
+		if (trigger && typeof trigger.focus === 'function') {
+			trigger.focus();
+		}
+	}
+
+	/**
+	 * Opens the modal with the content of the item template.
+	 *
+	 * @param {HTMLTemplateElement} template Item template.
+	 * @param {HTMLElement}         trigger  The button that opened it.
+	 * @return {void}
+	 */
 	Menu.prototype.openDialog = function (template, trigger) {
 		var dialog = this.root.querySelector('[data-menu-dialog]');
 
@@ -316,6 +359,11 @@
 			dialog = document.createElement('dialog');
 			dialog.className = 'cafecore-dialog cafecore-menu__dialog';
 			dialog.setAttribute('data-menu-dialog', '');
+			// A dialog is only a dialog to a screen reader when it says so, and it
+			// needs a name: the close button alone reads as "Close, dialog".
+			dialog.setAttribute('role', 'dialog');
+			dialog.setAttribute('aria-modal', 'true');
+			dialog.setAttribute('aria-label', i18n.details || 'Product details');
 
 			var close = document.createElement('button');
 			close.type = 'button';
@@ -330,17 +378,25 @@
 			dialog.appendChild(body);
 			this.root.appendChild(dialog);
 
+			dialog.addEventListener('keydown', function (event) {
+				if (event.key === 'Escape' || event.key === 'Esc') {
+					event.preventDefault();
+					closeDialog(dialog, dialog.cafecoreTrigger);
+				}
+			});
+
 			close.addEventListener('click', function () {
-				dialog.close();
-				trigger.focus();
+				closeDialog(dialog, dialog.cafecoreTrigger);
 			});
 
 			dialog.addEventListener('click', function (event) {
 				if (event.target === dialog) {
-					dialog.close();
+					closeDialog(dialog, dialog.cafecoreTrigger);
 				}
 			});
 		}
+
+		dialog.cafecoreTrigger = trigger;
 
 		var body = dialog.querySelector('.cafecore-dialog__body');
 		body.textContent = '';
@@ -349,10 +405,18 @@
 			body.appendChild(template.content.cloneNode(true));
 		}
 
+		dialog.removeAttribute('aria-hidden');
+
 		if (typeof dialog.showModal === 'function') {
 			dialog.showModal();
 		} else {
 			dialog.setAttribute('open', 'open');
+		}
+
+		var closeButton = dialog.querySelector('[data-menu-close]');
+
+		if (closeButton && typeof closeButton.focus === 'function') {
+			closeButton.focus();
 		}
 	};
 

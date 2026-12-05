@@ -45,7 +45,7 @@ $cafecore_messages = array(
 		<p class="cafecore-field">
 			<label for="cafecore-order"><?php esc_html_e( 'Order number', 'cafe-core' ); ?></label>
 			<input type="text" id="cafecore-order" name="<?php echo esc_attr( \CafePress\CafeCore\Frontend\Tracking::ARG_ORDER ); ?>"
-				inputmode="numeric" dir="ltr" autocomplete="off" value="<?php echo esc_attr( (string) $order ); ?>" />
+				inputmode="numeric" dir="ltr" class="dir-ltr" autocomplete="off" value="<?php echo esc_attr( (string) $order ); ?>" />
 		</p>
 
 		<p class="cafecore-field">

@@ -234,7 +234,7 @@ $cafecore_event_labels = array(
 					</td>
 					<td><?php echo esc_html( (string) ( $cafecore_event_labels[ $cafecore_row['event'] ] ?? $cafecore_row['event'] ) ); ?></td>
 					<td><?php echo esc_html( (string) ( $channels[ $cafecore_row['channel'] ]['label'] ?? $cafecore_row['channel'] ) ); ?></td>
-					<td dir="ltr"><?php echo esc_html( (string) $cafecore_row['recipient'] ); ?></td>
+					<td dir="ltr" class="dir-ltr"><?php echo esc_html( (string) $cafecore_row['recipient'] ); ?></td>
 					<td>
 						<span class="cafecore-pill cafecore-pill--<?php echo esc_attr( $cafecore_status_class[ $cafecore_row['status'] ] ?? 'muted' ); ?>">
 							<?php echo esc_html( (string) ( $cafecore_status_labels[ $cafecore_row['status'] ] ?? $cafecore_row['status'] ) ); ?>

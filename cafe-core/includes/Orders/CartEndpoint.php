@@ -30,6 +30,19 @@ final class CartEndpoint {
 	const NONCE = 'cafecore_place_order';
 
 	/**
+	 * Cart writes accepted from one client per window.
+	 *
+	 * The endpoint is public and writes to the session, so without this a bot on
+	 * a fast connection could fill a session with 50 lines in a second — and a
+	 * real guest would then be told their "order is full" before they added
+	 * anything. Cheap to check, and the check happens before any row is read.
+	 */
+	const THROTTLE_LIMIT = 40;
+
+	/** Window for THROTTLE_LIMIT, in seconds. */
+	const THROTTLE_WINDOW = 300;
+
+	/**
 	 * @return void
 	 */
 	public function register(): void {
@@ -50,6 +63,14 @@ final class CartEndpoint {
 
 		$back = wp_get_referer();
 		$back = is_string( $back ) && '' !== $back ? $back : home_url( '/' );
+
+		$throttle = $this->throttle();
+
+		if ( ! $throttle['ok'] ) {
+			$this->redirect( $back, array( 'cafecore_error' => urlencode( (string) $throttle['message'] ) ) );
+
+			return;
+		}
 
 		$result = Cart::add(
 			Input::post_int( 'cafecore_add_product', 0, PHP_INT_MAX, 0 ),
@@ -85,6 +106,42 @@ final class CartEndpoint {
 			$back,
 			! empty( $result['ok'] ) ? array( 'cafecore_saved' => '1' ) : array( 'cafecore_error' => urlencode( (string) $result['message'] ) )
 		);
+	}
+
+	/**
+	 * Counts this request against the client's window.
+	 *
+	 * @return array{ok:bool,message:string}
+	 */
+	private function throttle(): array {
+		$key   = $this->throttle_key();
+		$count = (int) get_transient( $key );
+
+		if ( $count >= self::THROTTLE_LIMIT ) {
+			return array(
+				'ok'      => false,
+				'message' => __( 'Too many changes at once. Please wait a moment and try again.', 'cafe-core' ),
+			);
+		}
+
+		set_transient( $key, $count + 1, self::THROTTLE_WINDOW );
+
+		return array(
+			'ok'      => true,
+			'message' => '',
+		);
+	}
+
+	/**
+	 * Throttle bucket: a hashed address, never the raw IP, so the transient table
+	 * carries no personal data.
+	 *
+	 * @return string
+	 */
+	private function throttle_key(): string {
+		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- hashed immediately below.
+
+		return 'cafecore_cart_' . substr( hash( 'sha256', $ip . wp_salt( 'nonce' ) ), 0, 24 );
 	}
 
 	/**
