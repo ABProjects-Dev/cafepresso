@@ -70,6 +70,109 @@
 	}
 
 	/**
+	 * Gallery fields: add several images, remove one, keep the hidden input as a
+	 * comma separated id list (the format ImageField::read_gallery() expects).
+	 */
+	function initGalleryFields() {
+		if (!window.wp || !window.wp.media) {
+			return;
+		}
+
+		document.querySelectorAll('.cafecore-gallery').forEach(function (wrap) {
+			var input = wrap.querySelector('input[type="hidden"]');
+			var list = wrap.querySelector('.cafecore-gallery__list');
+			var selectBtn = wrap.querySelector('.cafecore-gallery__select');
+
+			if (!input || !selectBtn || !list) {
+				return;
+			}
+
+			var ids = function () {
+				return (input.value || '')
+					.split(',')
+					.map(function (value) { return parseInt(value, 10); })
+					.filter(function (value) { return !!value; });
+			};
+
+			var sync = function (next) {
+				input.value = next.join(',');
+			};
+
+			var append = function (attachment) {
+				if (ids().indexOf(parseInt(attachment.id, 10)) !== -1) {
+					return;
+				}
+
+				var url = attachment.sizes && attachment.sizes.thumbnail
+					? attachment.sizes.thumbnail.url
+					: attachment.url;
+
+				var item = document.createElement('li');
+				item.setAttribute('data-id', String(attachment.id));
+
+				var img = document.createElement('img');
+				img.src = url;
+				img.alt = '';
+				item.appendChild(img);
+
+				var remove = document.createElement('button');
+				remove.type = 'button';
+				remove.className = 'cafecore-gallery__remove';
+				remove.setAttribute('aria-label', i18n.removeImage || 'Remove image');
+				remove.innerHTML = '&times;';
+				item.appendChild(remove);
+
+				list.appendChild(item);
+			};
+
+			selectBtn.addEventListener('click', function (event) {
+				event.preventDefault();
+
+				var frame = window.wp.media({
+					title: i18n.addImages || 'Add images',
+					button: { text: i18n.useImages || 'Add to gallery' },
+					multiple: 'add',
+					library: { type: 'image' }
+				});
+
+				frame.on('select', function () {
+					var selection = frame.state().get('selection');
+					var next = ids();
+
+					selection.each(function (model) {
+						var attachment = model.toJSON();
+						next.push(parseInt(attachment.id, 10));
+						append(attachment);
+					});
+
+					sync(next);
+				});
+
+				frame.open();
+			});
+
+			list.addEventListener('click', function (event) {
+				var button = event.target.closest('.cafecore-gallery__remove');
+				if (!button) {
+					return;
+				}
+
+				event.preventDefault();
+
+				var item = button.closest('li');
+				if (!item) {
+					return;
+				}
+
+				var id = parseInt(item.getAttribute('data-id'), 10);
+
+				sync(ids().filter(function (value) { return value !== id; }));
+				item.remove();
+			});
+		});
+	}
+
+	/**
 	 * "Reset to defaults" and any other destructive link asks once.
 	 */
 	function initConfirmations() {
@@ -138,6 +241,7 @@
 
 	document.addEventListener('DOMContentLoaded', function () {
 		initMediaFields();
+		initGalleryFields();
 		initConfirmations();
 		initWeekToggles();
 		initCopyButtons();

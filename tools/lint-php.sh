@@ -3,6 +3,10 @@
 # Usage: bash tools/lint-php.sh
 #   PHP_BIN=/path/to/php bash tools/lint-php.sh
 # Fallback in this sandbox: PHP_BIN=/tmp/phpwasm/node_modules/.bin/php-wasm-cli
+#
+# Exit codes are NOT trusted: the WASM PHP build returns 0 even for a parse error,
+# so the output is matched for "No syntax errors detected" instead. That mistake
+# once let a broken admin screen pass CI.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -13,15 +17,30 @@ if ! command -v "$PHP_BIN" >/dev/null 2>&1; then
     exit 127
 fi
 
-echo "PHP: $("$PHP_BIN" -r 'echo PHP_VERSION;' 2>/dev/null)"
+# The wasm CLI reads $PHP as a *version*, so it must not leak into the child env
+# as the binary path; real php binaries are unaffected.
+case "$(basename "$PHP_BIN")" in
+    php-wasm-cli) LINT_ENV=(env -u PHP) ;;
+    *)            LINT_ENV=(env) ;;
+esac
+
+echo "PHP: $("${LINT_ENV[@]}" "$PHP_BIN" -r 'echo PHP_VERSION;' 2>/dev/null)"
 echo "Scanning: $ROOT"
+
+# Fail loudly when the runtime cannot lint at all, rather than reporting success.
+probe="$("${LINT_ENV[@]}" "$PHP_BIN" -l "$ROOT/tools/lint-php.sh" 2>&1 | head -1)"
+if ! printf '%s' "$probe" | grep -q "No syntax errors detected"; then
+    echo "ERROR: this PHP binary does not implement -l correctly:"
+    echo "       $probe"
+    exit 2
+fi
 
 errors=0
 count=0
 while IFS= read -r -d '' file; do
     count=$((count + 1))
-    out="$("$PHP_BIN" -l "$file" 2>&1)"
-    if [ $? -ne 0 ]; then
+    out="$("${LINT_ENV[@]}" "$PHP_BIN" -l "$file" 2>&1)"
+    if ! printf '%s' "$out" | grep -q "No syntax errors detected"; then
         errors=$((errors + 1))
         echo "FAIL ${file#"$ROOT"/}"
         echo "$out" | sed 's/^/      /'

@@ -15,7 +15,14 @@
 
 declare(strict_types=1);
 
-define( 'ABSPATH', '/tmp/cafepress-fake-wp/' );
+if ( ! defined( 'ABSPATH' ) ) {
+	define( 'ABSPATH', '/tmp/cafepress-fake-wp/' );
+}
+
+// Handlers call Admin::finish(), which exits in production and throws here.
+if ( ! defined( 'CAFECORE_TESTS' ) ) {
+	define( 'CAFECORE_TESTS', true );
+}
 define( 'MINUTE_IN_SECONDS', 60 );
 define( 'HOUR_IN_SECONDS', 3600 );
 define( 'DAY_IN_SECONDS', 86400 );
@@ -26,7 +33,9 @@ define( 'CAFECORE_BASENAME', 'cafe-core/cafe-core.php' );
 define( 'CAFECORE_MIN_PHP', '7.4' );
 define( 'CAFECORE_MIN_WP', '6.0' );
 define( 'CAFECORE_OPTION', 'cafecore_settings' );
-define( 'PHP_FLOAT_MAX', 1.7976931348623157E+308 );
+if ( ! defined( 'PHP_FLOAT_MAX' ) ) {
+	define( 'PHP_FLOAT_MAX', 1.7976931348623157E+308 );
+}
 define( 'OBJECT', 'OBJECT' );
 
 if ( ! defined( 'JSON_UNESCAPED_UNICODE' ) ) {
@@ -100,6 +109,24 @@ function delete_option( $name ) {
  */
 function __( $text, $domain = 'default' ) {
 	return $text;
+}
+
+/**
+ * @param string $text Text.
+ * @param string $domain Domain.
+ * @return void
+ */
+function esc_html_e( $text, $domain = 'default' ) {
+	echo esc_html( (string) $text ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- test stub.
+}
+
+/**
+ * @param string $text Text.
+ * @param string $domain Domain.
+ * @return void
+ */
+function esc_attr_e( $text, $domain = 'default' ) {
+	echo esc_attr( (string) $text ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- test stub.
 }
 
 /**
@@ -184,6 +211,13 @@ function do_action( $hook, ...$args ) {
  * @return bool
  */
 function add_action( $hook, $callback, $priority = 10, $args = 1 ) {
+	global $cafecore_test_hooks;
+
+	$cafecore_test_hooks[ $hook ][] = array(
+		'callback' => $callback,
+		'priority' => (int) $priority,
+	);
+
 	return true;
 }
 
@@ -357,8 +391,12 @@ function wp_get_attachment_image_url( $attachment_id, $size = 'thumbnail' ) {
  * @param int $attachment_id Attachment.
  * @return string
  */
-function get_post_type( $attachment_id = 0 ) {
-	return 'attachment';
+function get_post_type( $post_id = 0 ) {
+	if ( isset( $GLOBALS['cafecore_test_posts'][ (int) $post_id ] ) ) {
+		return $GLOBALS['cafecore_test_posts'][ (int) $post_id ]->post_type;
+	}
+
+	return false;
 }
 
 /**
@@ -408,11 +446,1137 @@ function wp_json_encode( $data, $options = 0 ) {
 }
 
 /**
+ * Formats a timestamp in the site timezone.
+ *
+ * The site timezone in the harness is UTC so that tests can use UTC timestamps
+ * and assert readable strings.
+ *
+ * @param string   $format    Date format.
+ * @param int|null $timestamp Timestamp.
+ * @return string
+ */
+function wp_date( $format, $timestamp = null ) {
+	$timestamp = null === $timestamp ? time() : (int) $timestamp;
+
+	// Map the few PHP/WP format characters the plugin uses.
+	return gmdate( (string) $format, $timestamp );
+}
+
+/**
+ * @param string $format Format.
+ * @param int    $timestamp Timestamp.
+ * @return string
+ */
+function date_i18n( $format, $timestamp = null ) {
+	return wp_date( $format, $timestamp );
+}
+
+/**
+ * @return DateTimeZone Site timezone (UTC in the harness).
+ */
+function wp_timezone() {
+	return new DateTimeZone( 'UTC' );
+}
+
+/**
+ * @param string   $type   "mysql" or "timestamp".
+ * @param bool     $gmt    Whether to return GMT.
+ * @param int|null $timestamp Timestamp.
+ * @return string|int
+ */
+function current_time( $type = 'mysql', $gmt = false ) {
+	if ( 'timestamp' === $type ) {
+		return time();
+	}
+
+	$format = 'mysql' === $type ? 'Y-m-d H:i:s' : (string) $type;
+
+	return gmdate( $format, time() + ( $gmt ? 0 : (int) ( (float) get_option( 'gmt_offset', 0 ) * HOUR_IN_SECONDS ) ) );
+}
+
+/**
+ * Records a registration call and returns a mock object with a few fields.
+ *
+ * @param string              $post_type Post type.
+ * @param array<string,mixed> $args      Args.
+ * @return stdClass
+ */
+function register_post_type( $post_type, array $args = array() ) {
+	$GLOBALS['cafecore_test_registered']['post_types'][ $post_type ] = $args;
+
+	return (object) array_merge(
+		array( 'name' => $post_type, 'cap' => new stdClass() ),
+		$args
+	);
+}
+
+/**
+ * @param string              $taxonomy Taxonomy.
+ * @param string|string[]     $object_types Object types.
+ * @param array<string,mixed> $args Args.
+ * @return stdClass
+ */
+function register_taxonomy( $taxonomy, $object_types = array(), array $args = array() ) {
+	$GLOBALS['cafecore_test_registered']['taxonomies'][ $taxonomy ] = array(
+		'object_types' => (array) $object_types,
+		'args'         => $args,
+	);
+
+	return (object) $args;
+}
+
+/**
+ * @param string $taxonomy Taxonomy.
+ * @param string $meta_key Meta key.
+ * @param array  $args Args.
+ * @return bool
+ */
+function register_term_meta( $taxonomy, $meta_key, array $args = array() ) {
+	$GLOBALS['cafecore_test_registered']['term_meta'][ $taxonomy ][ $meta_key ] = $args;
+
+	return true;
+}
+
+/**
+ * @param string $taxonomy Taxonomy.
+ * @return stdClass
+ */
+function get_taxonomy( $taxonomy ) {
+	$registered = $GLOBALS['cafecore_test_registered']['taxonomies'][ $taxonomy ] ?? array();
+
+	return (object) array_merge( array( 'name' => $taxonomy, 'labels' => new stdClass() ), isset( $registered['args'] ) ? $registered['args'] : array() );
+}
+
+/**
+ * @param string $post_type Post type.
+ * @param string $meta_key Meta key.
+ * @param array  $args Args.
+ * @return bool
+ */
+function register_post_meta( $post_type, $meta_key, array $args = array() ) {
+	$GLOBALS['cafecore_test_registered']['post_meta'][ $post_type ][ $meta_key ] = $args;
+
+	return true;
+}
+
+/**
+ * @param string $post_type Post type.
+ * @return stdClass
+ */
+function get_post_type_object( $post_type ) {
+	$registered = $GLOBALS['cafecore_test_registered']['post_types'][ $post_type ] ?? array();
+
+	return (object) array_merge( array( 'name' => $post_type, 'cap' => new stdClass() ), $registered );
+}
+
+/**
+ * Returns the requested capability strings, as map_meta_cap() does.
+ *
+ * @param string $capability Capability.
+ * @param int    $user_id User id.
+ * @param mixed  ...$args Args.
+ * @return string[]
+ */
+function map_meta_cap( $capability, $user_id, ...$args ) {
+	$GLOBALS['cafecore_test_map_meta_cap'][] = array( $capability, $args );
+
+	return array( $capability );
+}
+
+/**
+ * @param string $page Page slug.
+ * @param string $action Action.
+ * @param bool   $display Whether to display.
+ * @return string
+ */
+function wp_nonce_field( $action = -1, $name = '_wpnonce', $referer = true, $display = true ) {
+	$field = '<input type="hidden" name="' . $name . '" value="test-nonce" />';
+
+	if ( $display ) {
+		echo $field; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- test stub.
+	}
+
+	return $field;
+}
+
+/**
+ * @param string $action Action.
+ * @return string
+ */
+function wp_nonce_url( $actionurl, $action = -1, $name = '_wpnonce' ) {
+	return $actionurl . ( false === strpos( (string) $actionurl, '?' ) ? '?' : '&' ) . $name . '=test-nonce';
+}
+
+/**
+ * @param string $action Action.
+ * @return string
+ */
+function wp_create_nonce( $action = -1 ) {
+	return 'test-nonce';
+}
+
+/**
+ * @param string $title Title.
+ * @param string $type Type.
+ * @return void
+ */
+function submit_button( $text = null, $type = 'primary', $name = 'submit', $wrap = true, $other_attributes = null ) {
+	echo '<button type="submit" class="button">' . esc_html( (string) $text ) . '</button>';
+}
+
+/**
+ * @param string $setting Setting.
+ * @return void
+ */
+function settings_fields( $group ) {
+	echo '<input type="hidden" name="option_page" value="' . esc_attr( (string) $group ) . '" />';
+}
+
+/**
+ * @param string $setting Setting.
+ * @return void
+ */
+function settings_errors( $setting = '' ) {
+}
+
+/**
+ * @param string $page Page.
+ * @return string
+ */
+function admin_url( $path = '', $scheme = 'admin' ) {
+	return 'https://example.test/wp-admin/' . ltrim( (string) $path, '/' );
+}
+
+/**
+ * @param string $page Page.
+ * @return string
+ */
+function home_url( $path = '' ) {
+	return 'https://example.test/' . ltrim( (string) $path, '/' );
+}
+
+/**
+ * @param mixed  $args Args.
+ * @param string $url  URL.
+ * @return string
+ */
+function add_query_arg( $args, $url = '' ) {
+	$query = http_build_query( is_array( $args ) ? $args : array() );
+
+	if ( '' === $url ) {
+		return '?' . $query;
+	}
+
+	return $url . ( false === strpos( (string) $url, '?' ) ? '?' : '&' ) . $query;
+}
+
+/**
+ * @param int|string $selected Selected.
+ * @param int|string $current  Current.
+ * @param bool       $display  Display.
+ * @return string
+ */
+function selected( $selected, $current = true, $display = true ) {
+	$result = (string) $selected === (string) $current ? " selected='selected'" : '';
+
+	if ( $display ) {
+		echo $result; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- test stub.
+	}
+
+	return $result;
+}
+
+/**
+ * @param int|string $checked Checked.
+ * @param int|string $current Current.
+ * @param bool       $display Display.
+ * @return string
+ */
+function checked( $checked, $current = true, $display = true ) {
+	$result = (string) $checked === (string) $current ? " checked='checked'" : '';
+
+	if ( $display ) {
+		echo $result; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- test stub.
+	}
+
+	return $result;
+}
+
+/**
+ * @param int|string $disabled Disabled.
+ * @param int|string $current  Current.
+ * @param bool       $display  Display.
+ * @return string
+ */
+function disabled( $disabled, $current = true, $display = true ) {
+	$result = (string) $disabled === (string) $current ? " disabled='disabled'" : '';
+
+	if ( $display ) {
+		echo $result; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- test stub.
+	}
+
+	return $result;
+}
+
+/**
+ * @return bool
+ */
+function is_admin() {
+	return true;
+}
+
+/**
+ * @return bool
+ */
+function is_rtl() {
+	return ! empty( $GLOBALS['cafecore_test_is_rtl'] );
+}
+
+/**
+ * @param string $message Message.
+ * @param string $title Title.
+ * @param array  $args Args.
+ * @return void
+ */
+function wp_die( $message = '', $title = '', $args = array() ) {
+	throw new RuntimeException( 'wp_die: ' . wp_strip_all_tags( (string) $message ) );
+}
+
+/**
+ * @param string $location Location.
+ * @param int    $status Status.
+ * @return void
+ */
+function wp_safe_redirect( $location, $status = 302 ) {
+	$GLOBALS['cafecore_test_redirect'] = (string) $location;
+}
+
+/**
+ * @param string $location Location.
+ * @param int    $status Status.
+ * @return void
+ */
+function wp_redirect( $location, $status = 302 ) {
+	$GLOBALS['cafecore_test_redirect'] = (string) $location;
+}
+
+/**
+ * @param mixed $value Value.
+ * @return mixed
+ */
+function wp_unslash( $value ) {
+	return is_string( $value ) ? stripslashes( $value ) : $value;
+}
+
+/**
+ * @param string $key Key.
+ * @return string
+ */
+function sanitize_key( $key ) {
+	return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $key ) );
+}
+
+/**
+ * @param string $nonce Nonce.
+ * @param string $action Action.
+ * @return int|false
+ */
+function wp_verify_nonce( $nonce, $action = -1 ) {
+	return 'test-nonce' === $nonce ? 1 : false;
+}
+
+/**
+ * @param string $action Action.
+ * @return void
+ */
+function check_admin_referer( $action = -1, $query_arg = '_wpnonce' ) {
+	$value = isset( $_REQUEST[ $query_arg ] ) ? (string) $_REQUEST[ $query_arg ] : '';
+
+	if ( 'test-nonce' !== $value ) {
+		throw new RuntimeException( 'check_admin_referer failed for ' . (string) $action );
+	}
+}
+
+/**
+ * @param string $action Action.
+ * @param string $query_arg Query arg.
+ * @return void
+ */
+function check_ajax_referer( $action = -1, $query_arg = false, $die = true ) {
+	$arg   = false === $query_arg ? 'nonce' : $query_arg;
+	$value = isset( $_REQUEST[ $arg ] ) ? (string) $_REQUEST[ $arg ] : '';
+
+	if ( 'test-nonce' !== $value && $die ) {
+		throw new RuntimeException( 'check_ajax_referer failed for ' . (string) $action );
+	}
+}
+
+/**
+ * @param int $post_id Post id.
+ * @return bool
+ */
+function wp_is_post_revision( $post_id ) {
+	return false;
+}
+
+/**
+ * @param int $post_id Post id.
+ * @return bool
+ */
+function wp_is_post_autosave( $post_id ) {
+	return false;
+}
+
+/**
+ * @param string $menu_slug Slug.
+ * @return void
+ */
+function add_menu_page( $page_title, $menu_title, $capability, $menu_slug, $callback = '', $icon_url = '', $position = null ) {
+	$GLOBALS['cafecore_test_menu'][] = (string) $menu_slug;
+}
+
+/**
+ * @return void
+ */
+function add_submenu_page( $parent_slug, $page_title, $menu_title, $capability, $menu_slug, $callback = '', $position = null ) {
+	$GLOBALS['cafecore_test_menu'][] = (string) $menu_slug;
+}
+
+/**
+ * @param string $handle Handle.
+ * @param string $src Source.
+ * @param array  $deps Deps.
+ * @param string $version Version.
+ * @param bool   $in_footer Footer.
+ * @return void
+ */
+function wp_enqueue_script( $handle, $src = '', $deps = array(), $version = false, $in_footer = false ) {
+	$GLOBALS['cafecore_test_scripts'][] = (string) $handle;
+}
+
+/**
+ * @return void
+ */
+function wp_enqueue_style( $handle, $src = '', $deps = array(), $version = false, $media = 'all' ) {
+	$GLOBALS['cafecore_test_styles'][] = (string) $handle;
+}
+
+/**
+ * @return void
+ */
+function wp_enqueue_media( $args = array() ) {
+}
+
+/**
+ * @return void
+ */
+function wp_localize_script( $handle, $object_name, $l10n ) {
+	$GLOBALS['cafecore_test_localized'][ $object_name ] = $l10n;
+}
+
+/**
+ * @return stdClass|null
+ */
+function get_current_screen() {
+	return isset( $GLOBALS['cafecore_test_screen'] ) ? (object) $GLOBALS['cafecore_test_screen'] : null;
+}
+
+/**
+ * @param mixed $response Response.
+ * @param int   $status Status.
+ * @return void
+ */
+function wp_send_json_success( $response = null, $status = 200 ) {
+	$GLOBALS['cafecore_test_json'] = array( 'success' => true, 'data' => $response );
+
+	// WordPress ends the request here (wp_die); returning would let the handler
+	// continue and overwrite the recorded response.
+	throw new Cafecore_Test_Json_Signal();
+}
+
+/**
+ * @param mixed $response Response.
+ * @param int   $status Status.
+ * @return void
+ */
+function wp_send_json_error( $response = null, $status = 200 ) {
+	$GLOBALS['cafecore_test_json'] = array( 'success' => false, 'data' => $response, 'status' => (int) $status );
+
+	throw new Cafecore_Test_Json_Signal();
+}
+
+/**
+ * @param string $message Message.
+ * @param string $code Code.
+ * @param string $type Type.
+ * @return void
+ */
+function add_settings_error( $setting, $code, $message, $type = 'error' ) {
+	$GLOBALS['cafecore_test_errors'][] = array( $setting, $code, $message, $type );
+}
+
+/**
+ * @return bool
+ */
+function current_user_can( $capability, ...$args ) {
+	return ! empty( $GLOBALS['cafecore_test_caps'][ $capability ] );
+}
+
+/**
  * @param string $context Context.
  * @return string
  */
 function wp_timezone_string() {
 	return 'Asia/Tehran';
+}
+
+/*
+ * Fake $wpdb: in-memory tables with just enough of the API for repositories.
+ */
+if ( ! class_exists( 'Cafecore_Test_Wpdb' ) ) {
+	/**
+	 * Records rows and answers the handful of queries the plugin issues.
+	 *
+	 * Supported shapes (enough for repositories, not a SQL engine):
+	 *   SELECT ... FROM t WHERE date = %s [LIMIT 1]
+	 *   SELECT ... FROM t WHERE date >= %s|BETWEEN %s AND %s ORDER BY ... [LIMIT %d]
+	 *   SELECT ... FROM t WHERE <col> = %s [ORDER BY ...]
+	 *   INSERT / UPDATE / DELETE via the helper methods
+	 */
+	class Cafecore_Test_Wpdb {
+
+		/** @var string */
+		public $prefix = 'wp_';
+
+		/** @var int */
+		public $insert_id = 0;
+
+		/** @var array<string,array<int,array<string,mixed>>> */
+		public $tables = array();
+
+		/** @var array<int,string> */
+		public $queries = array();
+
+		/**
+		 * @param string $query Query.
+		 * @param mixed  ...$args Args.
+		 * @return string
+		 */
+		public function prepare( $query, ...$args ) {
+			if ( $args && is_array( $args[0] ) && 1 === count( $args ) ) {
+				$args = $args[0];
+			}
+
+			$query = (string) $query;
+
+			foreach ( $args as $arg ) {
+				$replacement = is_int( $arg ) ? (string) $arg : "'" . addslashes( (string) $arg ) . "'";
+				$query       = preg_replace( '/%[dsf]/', $replacement, $query, 1 );
+			}
+
+			return $query;
+		}
+
+		/**
+		 * @param string $table Table.
+		 * @return array<int,array<string,mixed>>
+		 */
+		private function rows( string $table ): array {
+			return isset( $this->tables[ $table ] ) ? $this->tables[ $table ] : array();
+		}
+
+		/**
+		 * Extremely small WHERE matcher: equality, >=, <= and BETWEEN on one column.
+		 *
+		 * @param array  $rows  Rows.
+		 * @param string $query Prepared query.
+		 * @return array<int,array<string,mixed>>
+		 */
+		private function filter( array $rows, string $query ): array {
+			if ( preg_match( "/BETWEEN '([^']*)' AND '([^']*)'/", $query, $m ) ) {
+				$from = $m[1];
+				$to   = $m[2];
+				$col  = preg_match( '/WHERE (\w+) BETWEEN/', $query, $c ) ? $c[1] : 'date';
+
+				return array_values(
+					array_filter(
+						$rows,
+						static function ( $row ) use ( $col, $from, $to ) {
+							return isset( $row[ $col ] ) && $row[ $col ] >= $from && $row[ $col ] <= $to;
+						}
+					)
+				);
+			}
+
+			if ( preg_match( "/WHERE (\w+) >= '([^']*)'/", $query, $m ) ) {
+				$col = $m[1];
+				$val = $m[2];
+
+				return array_values(
+					array_filter(
+						$rows,
+						static function ( $row ) use ( $col, $val ) {
+							return isset( $row[ $col ] ) && $row[ $col ] >= $val;
+						}
+					)
+				);
+			}
+
+			if ( preg_match( "/WHERE (\w+) = '((?:[^'\\\\]|\\\\.)*)'/", $query, $m ) ) {
+				$col = $m[1];
+				$val = stripslashes( $m[2] );
+
+				return array_values(
+					array_filter(
+						$rows,
+						static function ( $row ) use ( $col, $val ) {
+							return isset( $row[ $col ] ) && (string) $row[ $col ] === $val;
+						}
+					)
+				);
+			}
+
+			if ( preg_match( '/WHERE (\w+) = (\d+)/', $query, $m ) ) {
+				$col = $m[1];
+				$val = (int) $m[2];
+
+				return array_values(
+					array_filter(
+						$rows,
+						static function ( $row ) use ( $col, $val ) {
+							return isset( $row[ $col ] ) && (int) $row[ $col ] === $val;
+						}
+					)
+				);
+			}
+
+			return $rows;
+		}
+
+		/**
+		 * @param string $query Query.
+		 * @param string $output Output format.
+		 * @return array<int,array<string,mixed>>
+		 */
+		public function get_results( $query, $output = OBJECT ) {
+			$this->queries[] = (string) $query;
+
+			if ( ! preg_match( '/FROM (\w+)/', (string) $query, $m ) ) {
+				return array();
+			}
+
+			$rows = $this->filter( $this->rows( $m[1] ), (string) $query );
+
+			if ( preg_match( '/ORDER BY (\w+) (ASC|DESC)/i', (string) $query, $order ) ) {
+				$col  = $order[1];
+				$desc = 'DESC' === strtoupper( $order[2] );
+
+				usort(
+					$rows,
+					static function ( $a, $b ) use ( $col, $desc ) {
+						$left  = isset( $a[ $col ] ) ? $a[ $col ] : '';
+						$right = isset( $b[ $col ] ) ? $b[ $col ] : '';
+						$cmp   = $left <=> $right;
+
+						return $desc ? -$cmp : $cmp;
+					}
+				);
+			}
+
+			if ( preg_match( '/LIMIT (\d+)/', (string) $query, $limit ) ) {
+				$rows = array_slice( $rows, 0, (int) $limit[1] );
+			}
+
+			return $rows;
+		}
+
+		/**
+		 * @param string $query Query.
+		 * @param string $output Output.
+		 * @param int    $y Row index.
+		 * @return array<string,mixed>|null
+		 */
+		public function get_row( $query, $output = OBJECT, $y = 0 ) {
+			$rows = $this->get_results( $query, $output );
+
+			return isset( $rows[0] ) ? $rows[0] : null;
+		}
+
+		/**
+		 * @param string $query Query.
+		 * @param int    $x Column index.
+		 * @param int    $y Row index.
+		 * @return string|null
+		 */
+		public function get_var( $query, $x = 0, $y = 0 ) {
+			$this->queries[] = (string) $query;
+
+			if ( ! preg_match( '/FROM (\w+)/', (string) $query, $m ) ) {
+				return null;
+			}
+
+			$rows = $this->filter( $this->rows( $m[1] ), (string) $query );
+
+			if ( ! isset( $rows[0] ) ) {
+				return null;
+			}
+
+			if ( preg_match( '/SELECT (\w+)/', (string) $query, $col ) ) {
+				return isset( $rows[0][ $col[1] ] ) ? (string) $rows[0][ $col[1] ] : null;
+			}
+
+			return null;
+		}
+
+		/**
+		 * @param string              $table Table.
+		 * @param array<string,mixed> $data  Row.
+		 * @param array|null          $format Formats.
+		 * @return int|false
+		 */
+		public function insert( $table, $data, $format = null ) {
+			$this->queries[] = 'INSERT ' . $table;
+
+			$this->insert_id                          = count( $this->rows( $table ) ) + 1;
+			$data['id']                               = $this->insert_id;
+			$this->tables[ $table ][]                 = $data;
+
+			return 1;
+		}
+
+		/**
+		 * @param string              $table  Table.
+		 * @param array<string,mixed> $data   Row.
+		 * @param array<string,mixed> $where  Where.
+		 * @param array|null          $format Formats.
+		 * @param array|null          $whereFormat Where formats.
+		 * @return int|false
+		 */
+		public function update( $table, $data, $where, $format = null, $whereFormat = null ) {
+			$this->queries[] = 'UPDATE ' . $table;
+
+			$updated = 0;
+
+			foreach ( $this->tables[ $table ] ?? array() as $index => $row ) {
+				$match = true;
+
+				foreach ( $where as $key => $value ) {
+					if ( ! isset( $row[ $key ] ) || (string) $row[ $key ] !== (string) $value ) {
+						$match = false;
+						break;
+					}
+				}
+
+				if ( $match ) {
+					$this->tables[ $table ][ $index ] = array_merge( $row, $data );
+					++$updated;
+				}
+			}
+
+			return $updated;
+		}
+
+		/**
+		 * @param string              $table Table.
+		 * @param array<string,mixed> $where Where.
+		 * @param array|null          $format Formats.
+		 * @return int|false
+		 */
+		public function delete( $table, $where, $format = null ) {
+			$this->queries[] = 'DELETE ' . $table;
+
+			$kept    = array();
+			$deleted = 0;
+
+			foreach ( $this->tables[ $table ] ?? array() as $row ) {
+				$match = true;
+
+				foreach ( $where as $key => $value ) {
+					if ( ! isset( $row[ $key ] ) || (string) $row[ $key ] !== (string) $value ) {
+						$match = false;
+						break;
+					}
+				}
+
+				if ( $match ) {
+					++$deleted;
+				} else {
+					$kept[] = $row;
+				}
+			}
+
+			$this->tables[ $table ] = $kept;
+
+			return $deleted;
+		}
+
+		/**
+		 * @param string $table Table.
+		 * @return string
+		 */
+		public function get_charset_collate() {
+			return '';
+		}
+	}
+
+	$GLOBALS['wpdb'] = new Cafecore_Test_Wpdb();
+}
+
+/**
+ * Ends a fake JSON request, mirroring wp_die() inside wp_send_json_*().
+ */
+class Cafecore_Test_Json_Signal extends \Exception {
+}
+
+/**
+ * Resets every fake store between tests, so order never matters.
+ *
+ * @return void
+ */
+function cafecore_test_reset(): void {
+	$GLOBALS['cafecore_test_posts']    = array();
+	$GLOBALS['cafecore_test_meta']     = array();
+	$GLOBALS['cafecore_test_options']  = array();
+	$GLOBALS['cafecore_test_json']     = null;
+	$GLOBALS['cafecore_test_redirect'] = null;
+	$GLOBALS['cafecore_test_localized'] = array();
+	$GLOBALS['cafecore_test_scripts']  = array();
+	$GLOBALS['cafecore_test_styles']   = array();
+	$GLOBALS['cafecore_test_menu']     = array();
+	$GLOBALS['cafecore_test_hooks']    = array();
+	$GLOBALS['cafecore_test_caps']     = array();
+	$GLOBALS['cafecore_test_is_rtl']   = false;
+	$_POST                             = array();
+	$_GET                              = array();
+	$_REQUEST                          = array();
+
+	if ( isset( $GLOBALS['wpdb'] ) && $GLOBALS['wpdb'] instanceof Cafecore_Test_Wpdb ) {
+		$GLOBALS['wpdb']->tables  = array();
+		$GLOBALS['wpdb']->queries = array();
+	}
+
+	\CafePress\CafeCore\Core\Settings::flush_cache();
+	\CafePress\CafeCore\Options\SpecialHours::flush_cache();
+}
+
+/**
+ * Minimal WP_Error so error paths can be tested.
+ */
+if ( ! class_exists( 'WP_Error' ) ) {
+	/**
+	 * Mirrors the parts of WP_Error the plugin uses.
+	 */
+	class WP_Error {
+
+		/** @var string */
+		private $code;
+
+		/** @var string */
+		private $message;
+
+		/** @var array */
+		private $data;
+
+		/**
+		 * @param string $code Code.
+		 * @param string $message Message.
+		 * @param array  $data Data.
+		 */
+		public function __construct( $code = '', $message = '', $data = array() ) {
+			$this->code    = (string) $code;
+			$this->message = (string) $message;
+			$this->data    = (array) $data;
+		}
+
+		/**
+		 * @return string
+		 */
+		public function get_error_code() {
+			return $this->code;
+		}
+
+		/**
+		 * @return string
+		 */
+		public function get_error_message() {
+			return $this->message;
+		}
+
+		/**
+		 * @return array
+		 */
+		public function get_error_data() {
+			return $this->data;
+		}
+	}
+}
+
+/**
+ * @param mixed $thing Thing.
+ * @return bool
+ */
+function is_wp_error( $thing ) {
+	return $thing instanceof WP_Error;
+}
+
+/**
+ * Creates or updates a post in the fake store.
+ *
+ * @param array $args Post args.
+ * @param bool  $wp_error Whether to return a WP_Error.
+ * @return int|WP_Error
+ */
+function wp_insert_post( array $args = array(), $wp_error = false ) {
+	static $next = 5000;
+
+	// WordPress treats ID 0 as "create a new post", which is exactly what the
+	// plugin relies on when a preset is saved for the first time.
+	$requested = isset( $args['ID'] ) ? (int) $args['ID'] : 0;
+	$id        = $requested > 0 ? $requested : ++$next;
+
+	if ( ! isset( $GLOBALS['cafecore_test_posts'][ $id ] ) ) {
+		$GLOBALS['cafecore_test_posts'][ $id ] = new WP_Post( array( 'ID' => $id ) );
+	}
+
+	$post = $GLOBALS['cafecore_test_posts'][ $id ];
+
+	foreach ( array( 'post_type', 'post_status', 'post_title', 'post_content', 'post_excerpt', 'menu_order' ) as $field ) {
+		if ( isset( $args[ $field ] ) ) {
+			$post->{$field} = $args[ $field ];
+		}
+	}
+
+	return $id;
+}
+
+/**
+ * @param int  $post_id Post id.
+ * @param bool $force_delete Force.
+ * @return bool
+ */
+function wp_delete_post( $post_id, $force_delete = false ) {
+	unset( $GLOBALS['cafecore_test_posts'][ (int) $post_id ], $GLOBALS['cafecore_test_meta'][ (int) $post_id ] );
+
+	return true;
+}
+
+/**
+ * @param array $args Query args.
+ * @return WP_Post[]
+ */
+function get_posts( array $args = array() ) {
+	$post_type = isset( $args['post_type'] ) ? (string) $args['post_type'] : 'post';
+	$statuses  = isset( $args['post_status'] ) ? (array) $args['post_status'] : array( 'publish' );
+	$out       = array();
+
+	foreach ( $GLOBALS['cafecore_test_posts'] as $post ) {
+		if ( $post->post_type !== $post_type ) {
+			continue;
+		}
+
+		if ( ! in_array( $post->post_status, $statuses, true ) ) {
+			continue;
+		}
+
+		$out[] = $post;
+	}
+
+	usort(
+		$out,
+		static function ( $a, $b ) {
+			return strcmp( (string) $a->post_title, (string) $b->post_title );
+		}
+	);
+
+	return $out;
+}
+
+if ( ! defined( 'OBJECT' ) ) {
+	define( 'OBJECT', 'OBJECT' );
+}
+
+if ( ! defined( 'ARRAY_A' ) ) {
+	define( 'ARRAY_A', 'ARRAY_A' );
+}
+
+if ( ! defined( 'ARRAY_N' ) ) {
+	define( 'ARRAY_N', 'ARRAY_N' );
+}
+
+if ( ! defined( 'HOUR_IN_SECONDS' ) ) {
+	define( 'HOUR_IN_SECONDS', 3600 );
+}
+
+if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
+	define( 'MINUTE_IN_SECONDS', 60 );
+}
+
+if ( ! defined( 'DAY_IN_SECONDS' ) ) {
+	define( 'DAY_IN_SECONDS', 86400 );
+}
+
+/*
+ * Minimal value objects that production code type-hints against.
+ */
+if ( ! class_exists( 'WP_Post' ) ) {
+	/**
+	 * Mirrors the properties of the real WP_Post that the plugin reads.
+	 */
+	class WP_Post {
+
+		/** @var int */
+		public $ID = 0;
+
+		/** @var string */
+		public $post_type = 'post';
+
+		/** @var string */
+		public $post_status = 'publish';
+
+		/** @var string */
+		public $post_title = '';
+
+		/** @var string */
+		public $post_content = '';
+
+		/** @var string */
+		public $post_excerpt = '';
+
+		/** @var int */
+		public $menu_order = 0;
+
+		/** @var int */
+		public $post_author = 0;
+
+		/**
+		 * @param array $data Property map.
+		 */
+		public function __construct( array $data = array() ) {
+			foreach ( $data as $key => $value ) {
+				$this->{$key} = $value;
+			}
+		}
+	}
+}
+
+if ( ! class_exists( 'WP_Term' ) ) {
+	/**
+	 * Mirrors the term properties the plugin reads.
+	 */
+	class WP_Term {
+
+		/** @var int */
+		public $term_id = 0;
+
+		/** @var string */
+		public $taxonomy = '';
+
+		/** @var string */
+		public $name = '';
+
+		/** @var string */
+		public $slug = '';
+
+		/** @var int */
+		public $parent = 0;
+
+		/** @var int */
+		public $count = 0;
+
+		/**
+		 * @param array $data Property map.
+		 */
+		public function __construct( array $data = array() ) {
+			foreach ( $data as $key => $value ) {
+				$this->{$key} = $value;
+			}
+		}
+	}
+}
+
+/*
+ * In-memory post store, so product/pricing logic can be tested without a database.
+ */
+$GLOBALS['cafecore_test_posts'] = array();
+$GLOBALS['cafecore_test_meta']  = array();
+
+/**
+ * Creates a published (or given status) menu product.
+ *
+ * @param array  $meta    Meta key => value.
+ * @param string $status  Post status.
+ * @param string $title   Post title.
+ * @return int Post id.
+ */
+function cafecore_test_product( array $meta = array(), string $status = 'publish', string $title = 'Test product' ): int {
+	static $next = 1000;
+
+	$id = ++$next;
+
+	$GLOBALS['cafecore_test_posts'][ $id ] = new WP_Post(
+		array(
+			'ID'          => $id,
+			'post_type'   => 'cp_menu_item',
+			'post_status' => $status,
+			'post_title'  => $title,
+		)
+	);
+
+	foreach ( $meta as $key => $value ) {
+		$GLOBALS['cafecore_test_meta'][ $id ][ $key ] = $value;
+	}
+
+	return $id;
+}
+
+/**
+ * @param int $post_id Post id.
+ * @return object|null
+ */
+function get_post( $post_id = 0 ) {
+	$post_id = (int) $post_id;
+
+	if ( ! isset( $GLOBALS['cafecore_test_posts'][ $post_id ] ) ) {
+		return null;
+	}
+
+	return $GLOBALS['cafecore_test_posts'][ $post_id ];
+}
+
+/**
+ * @param int    $post_id Post id.
+ * @param string $key     Meta key.
+ * @param bool   $single  Single.
+ * @return mixed
+ */
+function get_post_meta( $post_id, $key = '', $single = false ) {
+	$post_id = (int) $post_id;
+
+	if ( ! isset( $GLOBALS['cafecore_test_meta'][ $post_id ][ $key ] ) ) {
+		return $single ? '' : array();
+	}
+
+	return $GLOBALS['cafecore_test_meta'][ $post_id ][ $key ];
+}
+
+/**
+ * @param int    $post_id Post id.
+ * @param string $key     Meta key.
+ * @param mixed  $value   Value.
+ * @return bool
+ */
+function update_post_meta( $post_id, $key, $value ) {
+	$GLOBALS['cafecore_test_meta'][ (int) $post_id ][ $key ] = $value;
+	return true;
+}
+
+/**
+ * @param int $post_id Post id.
+ * @return string
+ */
+function get_post_status( $post_id ) {
+	$post = get_post( $post_id );
+	return $post ? $post->post_status : false;
 }
 
 /*

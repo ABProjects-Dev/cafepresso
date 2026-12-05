@@ -6,6 +6,53 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — Phase 2: Cafe management
+- **Menu products** (`cp_menu_item`): own post type with REST base `menu-items`,
+  `menu-item` rewrite (filterable), featured image + gallery, 17 typed meta keys
+  (price, timed sale price/window, stock status, prep time, badge, popular/featured,
+  allergens, ingredients, nutrition, option groups, WooCommerce product link, sort
+  order, customizability), all sanitized server-side with hard bounds.
+- **Price authority** (`PriceResolver`): one class computes every price — regular
+  vs. active sale window, option deltas, quantity clamping (1–99), itemised
+  selections and 4-decimal rounding. It rejects unknown/inactive options, drafts,
+  out-of-stock items and unsatisfiable selections, and fires
+  `cafecore/pricing/resolved` as the last hook before an order line.
+- **Option groups**: two-layer model (reusable preset post + per-product snapshot).
+  Sanitizer enforces ≤12 groups × ≤30 options, unique ids, bounded deltas,
+  satisfiable min/max, exactly one default and drops groups with no active option.
+  Preset CRUD screen plus an AJAX endpoint the product editor uses to copy a preset.
+- **Product editor**: 6 meta boxes (pricing & sale window, stock & prep, media &
+  gallery, option groups with JS row cloning + preset picker, details, allergens &
+  nutrition), list-table columns, category/stock filters, sortable price, and a
+  duplicate action with its own nonce.
+- **Business hours**: weekly schedule screen, slot resolution and last-reservation
+  buffer, plus dated exceptions (holidays, late openings) with validation that a
+  closing time is after its opening time; `OpeningHours` answers open/closed,
+  windows and bookable slots in the site timezone.
+- **Business info screen**: General + Contact merged on one tab-less page.
+- **Taxonomies**: `cp_menu_category` and `cp_menu_tag` with image, icon, colour,
+  sort and WooCommerce-category mapping, all behind `cafecore_manage_menu`.
+- **Capability bridge**: `map_meta_cap` translates every `cp_*` post-type
+  capability into the plugin's own capabilities, so a menu manager needs exactly
+  one capability and read access is never widened.
+- **Tooling fixes**: the linter no longer trusts `php -l`'s exit code (the WASM
+  build returns 0 on parse errors), probes the runtime first, and the standards
+  audit now honours `phpcs:ignore` for the "unchecked insert" rule and skips test
+  files for the superglobal rule.
+
+### Verified (Phase 2)
+- `bash tools/lint-php.sh` → `OK: 90 files linted, 0 errors` (plus a negative test
+  proving a broken file fails)
+- `php tools/run-tests.php` → `Result: 129 passed, 0 failed, 1125 assertions`
+- `php tools/check-standards.php` → `OK: 74 files, 5 rule groups, 0 findings`
+
+### Fixed (Phase 2 audit of Phase 1 code)
+- `Admin/Wizard.php` had a real syntax error that the old linter could not see.
+- Forced RTL ignored the `general.admin_rtl` setting.
+- `to_minutes('24:00')` / `from_minutes()` produced invalid or wrapped times.
+- Product booleans were stored as `false`, which reads back as truthy `"0"`.
+- Placeholder admin screens demanded settings access from reservations/table staff.
+
 ### Added — Phase 1: Core foundation
 - **Plugin architecture**: PSR-4 autoloader (no Composer at runtime), kernel with
   a tiny service container, requirement guard (PHP 7.4 / WP 6.0 / mbstring) that

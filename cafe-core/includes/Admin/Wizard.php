@@ -97,8 +97,8 @@ final class Wizard {
 			case 1:
 				return array(
 					'general' => array(
-						'business_name'  => Input::post_string( 'business_name' ) ),
-						'tagline'        => Input::post_string( 'tagline' ) ),
+						'business_name'  => Input::post_string( 'business_name' ),
+						'tagline'        => Input::post_string( 'tagline' ),
 						'numeral_system' => Sanitizer::choice( Input::post_string( 'numeral_system' ), Schema::NUMERAL_SYSTEMS, 'latin' ),
 						'date_format'    => Sanitizer::choice( Input::post_string( 'date_format' ), Schema::DATE_FORMATS, 'jalali' ),
 					),
@@ -106,7 +106,7 @@ final class Wizard {
 						'phone'    => Sanitizer::phone( Input::post_string( 'phone' ) ),
 						'whatsapp' => Sanitizer::whatsapp( Input::post_string( 'whatsapp' ) ),
 						'email'    => Sanitizer::email( Input::post_string( 'email' ) ),
-						'address'  => Input::post_string( 'address' ) ),
+						'address'  => Input::post_string( 'address' ),
 					),
 				);
 

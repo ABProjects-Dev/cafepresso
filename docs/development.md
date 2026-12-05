@@ -117,9 +117,33 @@ Legend: ✅ done & verified · 🟡 in progress · ⬜ not started
 | Screenshot 1200×900 | ✅ | `cafepress/screenshot.png` |
 | Unit tests for Phase 1 logic | ✅ | `cafe-core/tests/unit/*.php` (47 tests) |
 
-### Phase 2 — Cafe management
-⬜ pending: business info screen, opening hours (+special hours), menu category
-taxonomy UI, product meta boxes, option-group presets, bulk actions, menu admin screen.
+### Phase 2 — Cafe management — ✅ done
+| Item | Status | Files |
+|---|---|---|
+| Product post type `cp_menu_item` (REST `menu-items`, rewrite `menu-item`, own caps) | ✅ | `Products/ProductPostType.php` |
+| 17 product meta keys with typed sanitizers + availability | ✅ | `Products/ProductMeta.php` |
+| Option-group model: preset + snapshot, clamps, dedup, single default | ✅ | `Products/OptionGroup.php` |
+| Price authority: sale windows, option deltas, quantity, itemised result | ✅ | `Products/PriceResolver.php` |
+| Product editor: 6 meta boxes, group editor (JS clone/preset), gallery, list columns/filters/duplicate | ✅ | `Products/ProductMetaBoxes.php`, `Products/ProductDuplicator.php`, `templates/admin/*`, `assets/js/product-editor.js` |
+| Option-group preset CRUD + AJAX endpoint | ✅ | `Admin/OptionGroupsPage.php`, `templates/admin/option-groups.php` |
+| Weekly hours screen + exceptions CRUD | ✅ | `Admin/HoursPage.php`, `templates/admin/hours.php` |
+| Business info screen (general + contact on one page, no tabs) | ✅ | `Admin/SettingsPage.php`, `templates/admin/settings-page.php` |
+| Hours engine (open/closed, windows, slots, buffers) | ✅ | `Options/OpeningHours.php` |
+| Special-hours table CRUD with request cache | ✅ | `Options/SpecialHours.php` |
+| Categories + tags taxonomies (image, icon, colour, sort meta) | ✅ | `Menu/CategoryTaxonomy.php`, `Menu/MenuTagTaxonomy.php` |
+| Capability bridge (`map_meta_cap`) so one capability governs products | ✅ | `Core/PostTypeCaps.php` |
+| Reusable media + gallery field | ✅ | `Admin/Fields/ImageField.php` |
+| Tests: pricing, option sanitizer, meta, hours, wiring, handlers, templates | ✅ | `cafe-core/tests/unit/*.php` (82 new tests) |
+
+**Notes / deliberate limits**
+
+- Product images use the featured image plus a gallery meta field; WordPress media
+  modal is reused instead of a bespoke uploader.
+- `ProductMeta::is_available()` is the single "can I sell this" predicate; it returns
+  `false` for anything that is not a `cp_menu_item`.
+- Form handlers end with `Admin::finish()`. In production it redirects and exits; in
+  the test suite it throws `Core\RedirectSignal`, which is the only way to test a
+  handler without killing the runner.
 
 ### Phase 3 — Digital menu
 ⬜ pending: public menu app (server-rendered + progressive JS), category filter,

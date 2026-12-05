@@ -27,7 +27,17 @@ final class Assets {
 	 * @return void
 	 */
 	public function enqueue( string $hook ): void {
-		if ( false === strpos( $hook, 'cafecore' ) ) {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		$is_cafecore_page = false !== strpos( $hook, 'cafecore' );
+		$is_product_screen = $screen && in_array(
+			$screen->id,
+			array( 'cp_menu_item', 'edit-cp_menu_item', 'cp_menu_category', 'edit-cp_menu_category' ),
+			true
+		);
+
+		// Product/taxonomy screens are native WordPress pages, so the hook check
+		// has to look at the screen id as well.
+		if ( ! $is_cafecore_page && ! $is_product_screen ) {
 			return;
 		}
 
@@ -48,6 +58,16 @@ final class Assets {
 			true
 		);
 
+		if ( $is_product_screen ) {
+			wp_enqueue_script(
+				'cafecore-product-editor',
+				CAFECORE_URL . 'assets/js/product-editor.js',
+				array( self::HANDLE ),
+				CAFECORE_VERSION,
+				true
+			);
+		}
+
 		wp_localize_script(
 			self::HANDLE,
 			'cafecoreAdmin',
@@ -62,6 +82,11 @@ final class Assets {
 					'saving'      => __( 'Saving…', 'cafe-core' ),
 					'saved'       => __( 'Saved', 'cafe-core' ),
 					'error'       => __( 'Something went wrong. Please try again.', 'cafe-core' ),
+					'remove'      => __( 'Remove', 'cafe-core' ),
+					'tooManyGroups' => __( 'A product can have at most 12 option groups.', 'cafe-core' ),
+					'addImages'   => __( 'Add images', 'cafe-core' ),
+					'useImages'   => __( 'Add to gallery', 'cafe-core' ),
+					'removeImage' => __( 'Remove image', 'cafe-core' ),
 				),
 			)
 		);

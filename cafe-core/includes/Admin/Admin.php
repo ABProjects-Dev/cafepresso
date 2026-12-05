@@ -11,6 +11,7 @@ namespace CafePress\CafeCore\Admin;
 
 use CafePress\CafeCore\Core\Capabilities;
 use CafePress\CafeCore\Core\Plugin;
+use CafePress\CafeCore\Core\Settings;
 use CafePress\CafeCore\Helpers\Input;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -32,6 +33,7 @@ final class Admin {
 		add_action( 'admin_enqueue_scripts', array( new Assets(), 'enqueue' ) );
 		add_action( 'admin_notices', array( Plugin::class, 'render_db_error_notice' ) );
 		add_action( 'admin_head', array( $this, 'print_rtl_styles' ) );
+		add_action( 'admin_footer', array( $this, 'print_copy_helper' ) );
 		add_filter( 'plugin_action_links_' . CAFECORE_BASENAME, array( $this, 'action_links' ) );
 		add_filter( 'admin_body_class', array( $this, 'body_class' ) );
 
@@ -43,6 +45,31 @@ final class Admin {
 
 		$wizard = new Wizard();
 		$wizard->register();
+
+		$hours = new HoursPage();
+		$hours->register();
+
+		$option_groups = new OptionGroupsPage();
+		$option_groups->register();
+	}
+
+	/**
+	 * Ends an admin request after sending the browser somewhere.
+	 *
+	 * Production: redirect then exit. Tests: a RedirectSignal, because exit()
+	 * would kill the whole test run (see Core\RedirectSignal).
+	 *
+	 * @param string $url Target URL.
+	 * @return void
+	 */
+	public static function finish( string $url ): void {
+		wp_safe_redirect( $url );
+
+		if ( defined( 'CAFECORE_TESTS' ) && CAFECORE_TESTS ) {
+			throw new \CafePress\CafeCore\Core\RedirectSignal( $url );
+		}
+
+		exit;
 	}
 
 	/**
@@ -65,6 +92,32 @@ final class Admin {
 	}
 
 	/**
+	 * Adds a "copy" link next to fields flagged with data-cafecore-copyable.
+	 *
+	 * Implemented as an admin_footer script printed once, so it works on every
+	 * screen (settings, hours, option groups) without duplicating markup.
+	 *
+	 * @return void
+	 */
+	public function print_copy_helper(): void {
+		if ( ! self::is_cafecore_screen() ) {
+			return;
+		}
+		?>
+		<script>
+		document.addEventListener('DOMContentLoaded', function () {
+			document.querySelectorAll('.cafecore-admin input[readonly], .cafecore-admin code').forEach(function (node) {
+				node.addEventListener('dblclick', function () {
+					if (!navigator.clipboard) { return; }
+					navigator.clipboard.writeText(node.value || node.textContent || '');
+				});
+			});
+		});
+		</script>
+		<?php
+	}
+
+	/**
 	 * Forces RTL on CafePress screens when the setting says so, even if the site
 	 * language is English (a very common setup for Iranian shops).
 	 *
@@ -75,7 +128,9 @@ final class Admin {
 			return;
 		}
 
-		if ( ! is_rtl() ) {
+		// The setting defaults to true (Iranian shops are the main audience) but
+		// must actually be honoured, otherwise an English site can never opt out.
+		if ( (bool) Settings::get( 'general.admin_rtl', true ) && ! is_rtl() ) {
 			echo '<style id="cafecore-force-rtl">#wpcontent,#wpbody,#wpbody-content,.cafecore-admin{direction:rtl;text-align:right}.cafecore-admin .form-table th{text-align:right}</style>';
 		}
 	}

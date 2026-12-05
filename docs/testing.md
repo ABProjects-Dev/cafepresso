@@ -105,6 +105,55 @@ A GitHub Actions matrix (`php: [7.4, 8.1, 8.3]` × `wp: [6.4, latest]`) running 
 same `tools/run-tests.php` plus `php -l` would close the L0/L1/L6 gap. It is
 documented as a deliverable of Phase 9. No workflow file is claimed to exist.
 
+
+### 2026-12-05 — Phase 2 (cafe management)
+
+All commands run from the repository root with
+`PHP=/tmp/phpwasm/node_modules/.bin/php-wasm-cli`.
+
+| Command | Result |
+|---|---|
+| `PHP_BIN=$PHP bash tools/lint-php.sh` | `OK: 90 files linted, 0 errors` |
+| `$PHP tools/run-tests.php` | `Result: 129 passed, 0 failed, 1125 assertions` |
+| `$PHP tools/check-standards.php` | `OK: 74 files, 5 rule groups, 0 findings` |
+| Linter self-test (temporary broken file) | `FAILED: 91 files linted, 1 errors` — the linter really fails |
+
+**Bugs this phase found in previously "verified" code**
+
+1. `tools/lint-php.sh` trusted `php -l`'s **exit code**. The WASM PHP build exits 0
+   even on a parse error, so 86 "clean" files included a fatally broken
+   `Admin/Wizard.php`. The linter now matches the tool's *output* and also probes
+   the runtime before scanning; a regression test below keeps it honest.
+2. `Admin/Wizard.php` really was broken (unbalanced `)` from an earlier automated
+   patch). Fixed, and the new linter proves it.
+3. `Admin::print_rtl_styles()` ignored the `general.admin_rtl` setting, so forced
+   RTL could never be turned off. Now honoured.
+4. `OpeningHours::to_minutes('24:00')` returned `1440` (a valid-looking time that
+   would create an 01:00 slot) and `from_minutes()` wrapped instead of clamping.
+   Both fixed and covered by tests.
+5. `ProductMeta` stored booleans as PHP `false`, which `get_post_meta()` returns as
+   the string `"0"` — truthy for `(bool)`. Now stored as `1`/`0`.
+6. `Admin\Menu::render_planned()` required `MANAGE_SETTINGS` for every placeholder
+   screen, so a reservations/table manager (who legitimately lacks settings access)
+   got 403 on their own menu entry. It now uses the capability of the item.
+
+**Test suite composition (129 tests)**
+
+| File | Covers |
+|---|---|
+| `JalaliTest`, `SanitizerTest`, `NumbersTest`, `SchemaTest`, `ArrTest`, `StrTest` | Phase 1 helpers & settings schema |
+| `OptionGroupTest` (13) | group clamps, dedup, single default, delta bounds, junk input |
+| `PriceResolverTest` (17) | sale windows, deltas, quantity clamp, min/max, inactive options, drafts, out-of-stock, rounding |
+| `ProductMetaTest` (11) | money/stock/boolean/datetime/nutrition/allergen/gallery sanitizers, availability |
+| `OpeningHoursTest` (15) | week normalisation, minutes round-trip, open/closed states, buffers, slots, special dates, malformed dates |
+| `WiringTest` (9) | modules really register CPT, taxonomies, meta and the capability bridge |
+| `AdminControllerTest` (14) | hours save/exception/delete, preset create/refuse/delete, AJAX preset endpoint, nonce + capability denial, menu capabilities |
+| `TemplateTest` (4) | admin templates render (settings with/without tabs, hours, option groups) |
+
+Test isolation: `tools/run-tests.php` calls `cafecore_test_reset()` before every
+test, so a shared fake `$wpdb`/option store can no longer make the result depend on
+declaration order.
+
 ---
 
 ## 5. Manual security test script (run before release)

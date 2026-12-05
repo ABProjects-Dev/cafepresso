@@ -234,3 +234,198 @@
 		padding-inline: 14px;
 	}
 }
+
+/* ==== Phase 2: product & option editors =============================== */
+.cafecore-admin .cafecore-grid-2,
+.cafecore-admin .cafecore-grid-4 {
+	display: grid;
+	gap: 12px 20px;
+}
+
+.cafecore-admin .cafecore-grid-2 {
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	align-items: start;
+}
+
+.cafecore-admin .cafecore-grid-4 {
+	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.cafecore-admin .cafecore-grid-2__full {
+	grid-column: 1 / -1;
+}
+
+.cafecore-admin .cafecore-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 18px;
+	align-items: flex-end;
+}
+
+.cafecore-admin .cafecore-inline {
+	display: inline;
+	margin: 0;
+}
+
+.cafecore-admin .cafecore-hint {
+	padding: 8px 12px;
+	border-radius: 8px;
+	background: #f6f7f7;
+	border-inline-start: 3px solid var(--cp-admin-ok);
+	font-size: 13px;
+}
+
+.cafecore-admin .cafecore-pill {
+	display: inline-block;
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: #f0f0f1;
+	color: #50575e;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.8;
+}
+
+.cafecore-admin .cafecore-pill--ok {
+	background: #e6f6e9;
+	color: var(--cp-admin-ok);
+}
+
+.cafecore-admin .cafecore-pill--warn {
+	background: #fdf2e3;
+	color: var(--cp-admin-warn);
+}
+
+.cafecore-admin .cafecore-pill--bad {
+	background: #fdeaea;
+	color: #a00;
+}
+
+.cafecore-admin .cafecore-field__label {
+	display: block;
+	font-weight: 600;
+	margin-block-end: 4px;
+}
+
+.cafecore-admin .cafecore-field__help {
+	margin: 4px 0 0;
+	color: var(--cp-admin-muted);
+	font-size: 12px;
+}
+
+.cafecore-admin .cafecore-center {
+	text-align: center;
+}
+
+.cafecore-admin .cafecore-section-title {
+	margin-block: 28px 8px;
+	padding-block-start: 12px;
+	border-block-start: 1px solid #f0f0f1;
+	font-size: 16px;
+}
+
+.cafecore-admin .cafecore-status-line {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+}
+
+/* Option group editor */
+.cafecore-admin .cafecore-preset-picker {
+	padding: 12px 16px;
+	margin-block-end: 18px;
+	border: 1px dashed var(--cp-admin-border);
+	border-radius: var(--cp-admin-radius);
+	background: #fafafa;
+}
+
+.cafecore-admin .cafecore-group {
+	margin-block-end: 18px;
+	padding: 12px 16px 16px;
+	border: 1px solid var(--cp-admin-border);
+	border-radius: var(--cp-admin-radius);
+	background: #fff;
+}
+
+.cafecore-admin .cafecore-group legend {
+	display: flex;
+	width: 100%;
+	gap: 12px;
+	align-items: center;
+	padding-inline: 4px;
+}
+
+.cafecore-admin .cafecore-group__title {
+	font-weight: 600;
+}
+
+.cafecore-admin .cafecore-group__remove {
+	margin-inline-start: auto;
+	color: #b32d2e;
+}
+
+.cafecore-admin .cafecore-options-table {
+	margin-block: 8px;
+}
+
+.cafecore-admin .cafecore-options-table th,
+.cafecore-admin .cafecore-options-table td {
+	padding: 6px 8px;
+	vertical-align: middle;
+}
+
+.cafecore-admin .cafecore-options-table input[type="text"] {
+	width: 100%;
+}
+
+.cafecore-admin .cafecore-gallery__list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 8px 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cafecore-admin .cafecore-gallery__list li {
+	position: relative;
+	width: 72px;
+	height: 72px;
+	border-radius: 8px;
+	overflow: hidden;
+	border: 1px solid var(--cp-admin-border);
+}
+
+.cafecore-admin .cafecore-gallery__list img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.cafecore-admin .cafecore-gallery__remove {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-end: 0;
+	width: 22px;
+	height: 22px;
+	border: 0;
+	border-radius: 0 0 0 6px;
+	background: rgba(0, 0, 0, 0.6);
+	color: #fff;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.cafecore-admin .cafecore-groups-layout {
+	align-items: start;
+}
+
+.cafecore-admin .cafecore-checklist legend {
+	font-weight: 600;
+	margin-block-end: 6px;
+}
+
+.cafecore-admin .cafecore-exceptions td,
+.cafecore-admin .cafecore-exceptions th {
+	vertical-align: middle;
+}

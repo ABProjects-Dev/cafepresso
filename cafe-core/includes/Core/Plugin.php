@@ -108,6 +108,9 @@ final class Plugin {
 
 		$this->register_services();
 
+		// Custom post-type capabilities are translated into our own capabilities.
+		\CafePress\CafeCore\Core\PostTypeCaps::register();
+
 		Cron::register_hooks();
 		add_action( 'init', array( Cron::class, 'schedule' ), 20 );
 
@@ -135,6 +138,8 @@ final class Plugin {
 	 */
 	private function boot_modules(): void {
 		$modules = array(
+			\CafePress\CafeCore\Menu\MenuModule::class,
+			\CafePress\CafeCore\Products\ProductsModule::class,
 			Admin\Admin::class,
 			Frontend\Frontend::class,
 		);

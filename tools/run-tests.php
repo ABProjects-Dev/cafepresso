@@ -94,6 +94,30 @@ final class Assert {
 	}
 
 	/**
+	 * @param mixed  $actual
+	 * @param string $message
+	 * @return void
+	 */
+	public static function null( $actual, string $message = '' ): void {
+		++self::$assertions;
+		if ( null !== $actual ) {
+			throw new RuntimeException( $message ?: 'Expected null, got ' . self::export( $actual ) );
+		}
+	}
+
+	/**
+	 * @param mixed  $actual
+	 * @param string $message
+	 * @return void
+	 */
+	public static function notNull( $actual, string $message = '' ): void {
+		++self::$assertions;
+		if ( null === $actual ) {
+			throw new RuntimeException( $message ?: 'Expected a value, got null' );
+		}
+	}
+
+	/**
 	 * @param string $needle
 	 * @param string $haystack
 	 * @param string $message
@@ -205,6 +229,12 @@ $failures = array();
 
 foreach ( $tests as $name => $fn ) {
 	try {
+		// Isolate tests: a shared fake WordPress store otherwise makes the result
+		// depend on declaration order.
+		if ( function_exists( 'cafecore_test_reset' ) ) {
+			cafecore_test_reset();
+		}
+
 		$fn();
 		++$passed;
 		echo "  ok   {$name}\n";

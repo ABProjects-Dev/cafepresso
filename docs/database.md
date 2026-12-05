@@ -38,7 +38,7 @@ Character set: `utf8mb4`, collation `utf8mb4_unicode_ci` (from `$wpdb->get_chars
 | `has_archive` | `false` (the menu page is a WooCommerce-free template page) |
 | `menu_icon` | `dashicons-coffee` |
 | `supports` | `title`, `editor`, `excerpt`, `thumbnail`, `page-attributes`, `custom-fields`, `revisions`, `author` |
-| `rewrite` | `menu-item` slug (filterable via `cafecore/settings`) |
+| `rewrite` | `menu-item` slug, filterable via `cafecore/menu/item_slug` |
 | `capability_type` | `cp_menu_item` → maps to `cafecore_manage_menu` for editing |
 | Status proxy | `post_status` `publish` / `draft` / `private` for publish state; `_cp_stock_status` meta for availability |
 
@@ -50,18 +50,37 @@ Character set: `utf8mb4`, collation `utf8mb4_unicode_ci` (from `$wpdb->get_chars
 | `_cp_sale_price` | number | empty = no sale |
 | `_cp_sale_starts_at` / `_cp_sale_ends_at` | string (datetime) | timed offers; validated server-side |
 | `_cp_stock_status` | string | `instock` \| `outofstock` \| `onbackorder` |
-| `_cp_prep_time` | integer | minutes |
-| `_cp_is_popular` | bool | |
-| `_cp_is_featured` | bool | special offers flag |
+| `_cp_prep_time` | integer | minutes, 0–600 (out of range falls back to 0) |
+| `_cp_is_popular` | int (0/1) | stored as 0/1, never PHP `false` (see `docs/testing.md` §4) |
+| `_cp_is_featured` | int (0/1) | special offers flag |
 | `_cp_badge` | string | e.g. "New" (free text, escaped on output) |
 | `_cp_gallery` | array<int> | attachment ids |
 | `_cp_allergens` | array<string> | controlled vocabulary |
 | `_cp_ingredients` | string | long text |
-| `_cp_nutrition` | array | kcal / caffeine etc. |
+| `_cp_nutrition` | array | `calories`, `caffeine`, `sugar`, `fat` (integers) + `notes` |
 | `_cp_option_groups` | array | **snapshot** of selected option groups with prices (see §2.3) |
 | `_cp_wc_product_id` | integer | bridge to WooCommerce product |
 | `_cp_sort_order` | integer | menu ordering within category |
-| `_cp_customizable` | bool | allow notes / options |
+| `_cp_customizable` | int (0/1) | allow notes / options |
+
+Hard bounds enforced by `ProductMeta::sanitize()`: money is clamped to
+`0 … 1e9` and rounded to 4 decimals, datetimes are stored as UTC
+`Y-m-d H:i:s` and a non-existent date (e.g. `2026-02-30`) is rejected instead of
+being rolled over. `_cp_stock_status` only accepts the three known values.
+
+**Option-group snapshot shape** (`_cp_option_groups`, also the shape returned by
+the preset REST endpoint):
+
+```
+{ id, preset_id?, title, description, selection: single|multiple,
+  required, min_selected, max_selected,
+  options: [ { id, label, price_delta, is_default, is_active, sku_suffix } ] }
+```
+
+Invariants guaranteed by `OptionGroup::sanitize_groups()` and re-checked by
+`PriceResolver`: ≤12 groups, ≤30 options per group, unique ids, one default for a
+required single group, `min`/`max` always satisfiable, inactive options invisible
+to pricing.
 
 ### 2.2 `cp_menu_category` (taxonomy, hierarchical)
 
@@ -75,12 +94,14 @@ Attached to `cp_menu_item`. Public, REST, `rewrite => ['slug' => 'menu-category'
 
 Two layers:
 
-* **Preset**: CPT `cp_option_group` (private, `public => false`, `show_ui => true`),
+* **Preset**: CPT `cp_option_group` (private, `public => false`, `show_ui => false`
+  — it has no screen of its own, it is edited through *CafePress → Add-ons &
+  options*, `supports => title` only),
   meta `_cp_options` = ordered array of
   `{ id, label, price_delta, is_default, is_active, sku_suffix }`,
   meta `_cp_selection_type` = `single` \| `multiple`,
-  meta `_cp_min_selected` / `_cp_max_selected`,
-  meta `_cp_required` (bool),
+  meta `_cp_min_selected` / `_cp_max_selected` (clamped to a satisfiable range),
+  meta `_cp_required` (stored 0/1),
   meta `_cp_applies_to` (array of taxonomy term ids, for suggestions only — a
   preset is *copied* into a product when assigned).
 * **Product snapshot**: `_cp_option_groups` post meta on the product holds a
@@ -107,7 +128,28 @@ Contact form inbox. `public => false`, `show_ui => true`, caps
 
 ## 3. Custom tables
 
-### 3.1 `{prefix}cafecore_tables`
+### 3.1 `{prefix}cafecore_special_hours`
+
+Dated opening-hours exceptions (holidays, late openings, private events). One row
+per date; `UNIQUE(date)`.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `id` | BIGINT UNSIGNED | no | AI | PK |
+| `date` | DATE | no | | site timezone, **UNIQUE** |
+| `is_closed` | TINYINT(1) | no | 0 | 1 = closed all day |
+| `open_time` / `close_time` | TIME | yes | NULL | NULL when closed; `close > open` validated in PHP |
+| `note` | VARCHAR(190) | yes | '' | shown to staff only |
+| `created_at` / `updated_at` | DATETIME | no | | UTC |
+
+`Options\SpecialHours` caches lookups per request and exposes
+`save()` / `delete()` / `for_date()` / `range()` / `upcoming()` / `flush_cache()`.
+`Options\OpeningHours` consults it *before* the weekly schedule, so an exception
+always wins. Weekly hours themselves live in the `cafecore_settings` option
+(`hours.weekly`), not in a table, so a theme switch or plugin reinstall cannot
+lose them.
+
+### 3.2 `{prefix}cafecore_tables`
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
@@ -122,7 +164,7 @@ Contact form inbox. `public => false`, `show_ui => true`, caps
 
 Indexes: `PRIMARY(id)`, `UNIQUE(code)`, `KEY(is_active, sort_order)`.
 
-### 3.2 `{prefix}cafecore_reservations`
+### 3.3 `{prefix}cafecore_reservations`
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
@@ -154,7 +196,7 @@ Indexes:
 > `RELEASE_LOCK`. This is race-safe on both InnoDB and MyISAM and needs no
 > `start_transaction()` (which shared hosts often disable).
 
-### 3.3 `{prefix}cafecore_qr_codes`
+### 3.4 `{prefix}cafecore_qr_codes`
 
 | Column | Type | Notes |
 |---|---|---|
@@ -171,17 +213,12 @@ Indexes: `PRIMARY(id)`, `UNIQUE(token)`, `KEY(target_type)`.
 The printed QR encodes `https://site/?cafecore_qr={token}`. Changing the menu
 page slug only requires updating `target_ref`, never reprinting.
 
-### 3.4 `{prefix}cafecore_notifications_log`
+### 3.5 `{prefix}cafecore_notifications_log`
 
 `id`, `event VARCHAR(40)`, `channel VARCHAR(20)`, `recipient VARCHAR(190)`,
 `status VARCHAR(12)` (`queued|sent|failed`), `attempts TINYINT`, `last_error TEXT`,
 `payload_hash CHAR(40)`, `created_at`, `updated_at`.
 Index: `KEY(event, created_at)`, `KEY(status)`.
-
-### 3.5 `{prefix}cafecore_special_hours`
-
-`id`, `date DATE` **UNIQUE**, `is_closed TINYINT(1)`, `open_time TIME NULL`,
-`close_time TIME NULL`, `note VARCHAR(190)`, timestamps.
 
 ### 3.6 `{prefix}cafecore_reservation_slots` (derived cache, optional)
 

@@ -37,10 +37,29 @@ final class SettingsPage {
 	private $section;
 
 	/**
-	 * @param string $section Section key from Schema::tree().
+	 * Extra sections rendered on the same screen (used by the business screen,
+	 * which groups "general" and "contact" together).
+	 *
+	 * @var string[]
 	 */
-	public function __construct( string $section = 'general' ) {
-		$this->section = $section;
+	private $extra_sections;
+
+	/**
+	 * Whether the tab bar is rendered.
+	 *
+	 * @var bool
+	 */
+	private $show_tabs;
+
+	/**
+	 * @param string   $section        Section key from Schema::tree().
+	 * @param string[] $extra_sections Additional sections rendered below it.
+	 * @param bool     $show_tabs      Render the tab bar.
+	 */
+	public function __construct( string $section = 'general', array $extra_sections = array(), bool $show_tabs = true ) {
+		$this->section        = $section;
+		$this->extra_sections = $extra_sections;
+		$this->show_tabs      = $show_tabs;
 	}
 
 	/**
@@ -126,11 +145,28 @@ final class SettingsPage {
 		$current  = $this->current_section();
 		$sections = Schema::sections();
 
+		$keys = array_merge( array( $current ), $this->extra_sections );
+		$groups = array();
+
+		foreach ( $keys as $key ) {
+			if ( ! isset( $sections[ $key ] ) ) {
+				continue;
+			}
+
+			$groups[] = array(
+				'key'    => $key,
+				'label'  => (string) $sections[ $key ]['label'],
+				'fields' => $sections[ $key ]['fields'],
+			);
+		}
+
 		View::output(
 			'admin/settings-page.php',
 			array(
 				'section'      => $current,
 				'sections'     => $sections,
+				'groups'       => $groups,
+				'show_tabs'    => $this->show_tabs,
 				'fields'       => isset( $sections[ $current ]['fields'] ) ? $sections[ $current ]['fields'] : array(),
 				'values'       => Settings::all(),
 				'group'        => self::GROUP,

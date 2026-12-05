@@ -34,9 +34,17 @@ function cp_collect_php( string $root ): array {
 		}
 		$it = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $base, FilesystemIterator::SKIP_DOTS ) );
 		foreach ( $it as $file ) {
-			if ( $file->isFile() && 'php' === $file->getExtension() ) {
-				$files[] = $file->getPathname();
+			if ( ! $file->isFile() || 'php' !== $file->getExtension() ) {
+				continue;
 			}
+
+			// Test code legitimately manipulates $_POST to drive a handler, and the
+			// fake WordPress bootstrap has no Input helper to route through.
+			if ( false !== strpos( $file->getPathname(), '/tests/' ) ) {
+				continue;
+			}
+
+			$files[] = $file->getPathname();
 		}
 	}
 	sort( $files );
@@ -152,8 +160,10 @@ foreach ( $files as $file ) {
 			}
 		}
 
-		// 7) Silently ignoring a failed write.
-		if ( ! $isComment && preg_match( '/\$wpdb->insert\(\s*[^)]*\)\s*;/', $line ) ) {
+		// 7) Silently ignoring a failed write. This is the one rule that previously
+		// ignored phpcs:ignore, which made a reviewed `return 1 === $wpdb->insert()`
+		// impossible to express.
+		if ( ! $isComment && ! $audited && preg_match( '/\$wpdb->insert\(\s*[^)]*\)\s*;/', $line ) ) {
 			cp_report( $findings, $rel, $n, 'db', 'unchecked $wpdb->insert result' );
 		}
 	}

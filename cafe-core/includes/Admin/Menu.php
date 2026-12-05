@@ -43,7 +43,7 @@ final class Menu {
 			array(
 				'slug'       => 'business',
 				'title'      => __( 'Business info', 'cafe-core' ),
-				'callback'   => array( new SettingsPage( 'general' ), 'render' ),
+				'callback'   => array( new SettingsPage( 'general', array( 'contact' ), false ), 'render' ),
 				'capability' => Capabilities::MANAGE_SETTINGS,
 			),
 			array(
@@ -67,7 +67,7 @@ final class Menu {
 			array(
 				'slug'       => 'options',
 				'title'      => __( 'Add-ons & options', 'cafe-core' ),
-				'callback'   => array( $this, 'render_planned' ),
+				'callback'   => array( new OptionGroupsPage(), 'render' ),
 				'capability' => Capabilities::MANAGE_MENU,
 			),
 			array(
@@ -97,7 +97,7 @@ final class Menu {
 			array(
 				'slug'       => 'hours',
 				'title'      => __( 'Opening hours', 'cafe-core' ),
-				'callback'   => array( new SettingsPage( 'hours' ), 'render' ),
+				'callback'   => array( new HoursPage(), 'render' ),
 				'capability' => Capabilities::MANAGE_SETTINGS,
 			),
 			array(
@@ -155,13 +155,24 @@ final class Menu {
 				continue;
 			}
 
+			$callback = $item['callback'];
+
+			// Planned screens are rendered by one method that must not escalate the
+			// capability of the item it stands in for (a reservations manager must
+			// not be denied because the placeholder asked for settings access).
+			if ( is_array( $callback ) && isset( $callback[0], $callback[1] ) && $this === $callback[0] && 'render_planned' === $callback[1] ) {
+				$callback = function () use ( $item ): void {
+					$this->render_planned( $item['capability'] );
+				};
+			}
+
 			add_submenu_page(
 				self::SLUG_PREFIX . 'dashboard',
 				$item['title'],
 				$item['title'],
 				$item['capability'],
 				self::SLUG_PREFIX . $item['slug'],
-				$item['callback']
+				$callback
 			);
 		}
 
@@ -214,13 +225,12 @@ final class Menu {
 	 *
 	 * @return void
 	 */
-	public function render_planned(): void {
-		Admin::guard( Capabilities::MANAGE_SETTINGS );
+	public function render_planned( string $capability = Capabilities::MANAGE_SETTINGS ): void {
+		Admin::guard( $capability );
 
 		$slug = str_replace( self::SLUG_PREFIX, '', Input::get_key( 'page' ) );
 
 		$labels = array(
-			'options'      => array( __( 'Add-ons & options', 'cafe-core' ), 'phase-2' ),
 			'qr'           => array( __( 'QR codes', 'cafe-core' ), 'phase-3' ),
 			'orders'       => array( __( 'Orders', 'cafe-core' ), 'phase-4' ),
 			'reservations' => array( __( 'Reservations', 'cafe-core' ), 'phase-5' ),
