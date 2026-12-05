@@ -4,6 +4,37 @@ All notable changes to this project are documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Persian (`fa_IR`) translation, complete:** 1156 strings in `cafe-core` and
+  93 in the theme — 1249 in total, including all 13 plural entries and the 11
+  contextual ones. Persian declares `nplurals=1`; the Jalali calendar,
+  Toman/Rial and café-facing wording are used throughout.
+- `tools/make-pot.php`, `tools/build-fa.php`, `tools/po2mo.php` — a POT
+  extractor, a PO generator that follows the template order, and a MO compiler.
+  `msgfmt`/`xgettext` are not available on the build box, so these replace them.
+- `tools/check-i18n.php` — compares each translation's format specifiers,
+  positional style, newlines and literal `%` against its source. Wired into
+  `tools/qa.sh` and CI, alongside a staleness check on the committed `.po`.
+- `docs/translation.md` — coverage, the file-naming rule, and the known gaps.
+- `cafe-core/tests/unit/I18nTest.php` — 10 tests pinning the catalogue, the
+  plugin/theme file naming, the MO header offsets and the checker's rules.
+
+### Fixed
+- **The plugin's translation never loaded.** `load_plugin_textdomain()` ran on
+  `init`, but `has_ready_pages()` translates page titles during boot; WordPress
+  6.7 caches "this domain has no translation" on first use, so the cache was
+  poisoned before the catalogue was registered. The domain is now registered and
+  loaded during boot, before the first `__()` call.
+- **The plugin catalogue was named like a theme's.** WordPress looks for
+  `cafe-core-{locale}.mo` in a plugin and `{locale}.mo` in a theme; the wrong
+  name fails silently and leaves the site English.
+- **The MO writer produced files WordPress rejected.** A hash address of `0`
+  made WordPress compute a negative directory length, refuse the file and fall
+  back to English with no warning. The header is now consistent, and the parser
+  keeps `msgctxt` entries and the header instead of dropping them.
+
 ## [1.0.0] — 2026-12-05
 
 First public release. Two installable archives, built from the tagged commit:
@@ -33,7 +64,8 @@ First public release. Two installable archives, built from the tagged commit:
 
 ### Known gaps at 1.0.0
 - No translation files: strings are translatable, but no `.pot`/`.po` exists and
-  no Persian translation is shipped. The interface is English.
+  no Persian translation is shipped. The interface is English. *(Closed in
+  Unreleased: both packages now ship a complete `fa_IR` catalogue.)*
 - No bundled payment gateway; online payment is only possible through WooCommerce.
 - Real SMTP/SMS/WhatsApp delivery is untested (needs merchant credentials).
 - No real-browser pass: rendering, layout and RTL were reviewed statically and in

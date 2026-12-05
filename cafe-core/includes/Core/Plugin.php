@@ -99,7 +99,13 @@ final class Plugin {
 
 		$this->booted = true;
 
-		add_action( 'init', array( $this, 'load_textdomain' ), 1 );
+		// Translations have to be registered before the first __() call, because
+		// WordPress 6.7+ resolves a text domain on first use and caches the
+		// answer for the request. has_ready_pages() below translates page titles
+		// while the plugin file is still loading, and that "not loaded" answer
+		// used to stick: the site would stay English even with a valid
+		// cafe-core-fa_IR.mo sitting in /languages.
+		$this->load_textdomain();
 
 		if ( ! Requirements::is_satisfied() ) {
 			add_action( 'admin_notices', array( $this, 'render_requirement_notice' ) );
@@ -182,13 +188,26 @@ final class Plugin {
 	}
 
 	/**
-	 * Loads translations. Called on init priority 1 because WordPress 6.7 warns
-	 * when translations load earlier than init.
+	 * Registers the plugin's language directory and loads the catalogue.
+	 *
+	 * Called during boot, not on init: load_plugin_textdomain() only records a
+	 * path, and WordPress loads the file itself on the first translation of the
+	 * domain. Registering during boot means that first lookup finds the file
+	 * instead of caching an empty result. The domain must be named
+	 * "cafe-core-{locale}.mo" — a theme-style "{locale}.mo" is ignored in
+	 * silence.
 	 *
 	 * @return void
 	 */
 	public function load_textdomain(): void {
 		load_plugin_textdomain( 'cafe-core', false, dirname( CAFECORE_BASENAME ) . '/languages' );
+
+		$locale = determine_locale();
+		$file   = CAFECORE_DIR . 'languages/cafe-core-' . $locale . '.mo';
+
+		if ( 'en_US' !== $locale && is_readable( $file ) ) {
+			load_textdomain( 'cafe-core', $file, $locale );
+		}
 	}
 
 	/**

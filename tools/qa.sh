@@ -5,11 +5,12 @@
 # Runs, in order, and stops at the first hard failure:
 #   1. PHP lint ............ every product file parses (PHP_BIN aware)
 #   2. Standards .......... escaping, nonce, SQL, i18n, PHP 7.4 constructs
-#   3. Unit suite ......... tools/run-tests.php
-#   4. Accessibility ...... labels, alt text, heading order, roles, tabindex
-#   5. Contrast ........... WCAG 2.1 AA on the design tokens (measured)
-#   6. Responsive ......... nothing forces a horizontal scrollbar at 320px
-#   7. Behaviour .......... the menu/booking scripts in a real DOM (jsdom, if installed)
+#   3. Translations ....... catalogues current, placeholders intact, MOs load
+#   4. Unit suite ......... tools/run-tests.php
+#   5. Accessibility ...... labels, alt text, heading order, roles, tabindex
+#   6. Contrast ........... WCAG 2.1 AA on the design tokens (measured)
+#   7. Responsive ......... nothing forces a horizontal scrollbar at 320px
+#   8. Behaviour .......... the menu/booking scripts in a real DOM (jsdom, if installed)
 #
 # Every step prints its own summary line, so a CI log names the failing gate.
 #
@@ -49,29 +50,37 @@ esac
 step() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 fail() { STATUS=1; printf '\033[31m%s\033[0m\n' "$*"; }
 
-step "1/7 Lint"
+step "1/8 Lint"
 if PHP_BIN="$PHP_BIN" bash "$ROOT/tools/lint-php.sh"; then
 	:
 else
 	fail "lint failed"
 fi
 
-step "2/7 Standards"
+step "2/8 Standards"
 if "${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/tools/check-standards.php"; then :; else fail "standards failed"; fi
 
-step "3/7 Unit suite"
+step "3/8 Translations"
+# A dropped %s or a renamed catalogue turns a page into English or a price into
+# "Array" and no lint catches it, so both halves are checked here: the committed
+# .po must match the source strings (tools/build-fa.php --check), and every
+# translation must carry the same format specifiers as its original.
+if "${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/tools/build-fa.php" --check; then :; else fail "translation catalogues are stale"; fi
+if "${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/tools/check-i18n.php"; then :; else fail "translations failed"; fi
+
+step "4/8 Unit suite"
 if "${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/tools/run-tests.php"; then :; else fail "tests failed"; fi
 
-step "4/7 Accessibility"
+step "5/8 Accessibility"
 if "${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/tools/check-accessibility.php" --self-test; then :; else fail "accessibility failed"; fi
 
-step "5/7 Contrast"
+step "6/8 Contrast"
 if "${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/tools/check-contrast.php"; then :; else fail "contrast failed"; fi
 
-step "6/7 Responsive"
+step "7/8 Responsive"
 if "${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/tools/check-responsive.php" --self-test; then :; else fail "responsive failed"; fi
 
-step "7/7 Behaviour (jsdom)"
+step "8/8 Behaviour (jsdom)"
 if [ "$RUN_JS" -eq 0 ]; then
 	echo "skipped (--no-js)"
 elif ! command -v node >/dev/null 2>&1; then

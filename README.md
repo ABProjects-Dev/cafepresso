@@ -8,21 +8,23 @@
 reservations, cafe ordering, notifications and a mobile-first RTL theme. Install
 from `cafe-core-1.0.0.zip` then `cafepress-1.0.0.zip` — see
 [`docs/release-1.0.0.md`](docs/release-1.0.0.md) for what is in the release and,
-in the same place, what is not (no translation files yet, no bundled payment
-gateway, no real-browser pass). Later phases are tracked honestly in
+in the same place, what is not (no bundled payment gateway, no real-browser
+pass). Both packages ship a complete Persian translation — 1249 strings, see
+[`docs/translation.md`](docs/translation.md) for the numbers and the known gaps.
+Later phases are tracked honestly in
 [`docs/development.md`](docs/development.md).
 
 ## Quick start
 
 ```bash
-tools/build-release.sh          # builds build/*.zip and prints the checksums
+tools/build-release.sh          # builds release/*.zip and prints the checksums
 tools/build-release.sh --check  # confirms an existing build is complete
-bash tools/qa.sh                # lint, standards, 415 tests, four audits
+bash tools/qa.sh                # lint, standards, translations, 425 tests, four audits
 PHP_BIN=… bash dev/wordpress-smoke.sh   # boots a real WordPress and asserts 17 checks
 ```
 
-To install: upload `build/cafe-core-1.0.0.zip` under *Plugins → Add New*, activate,
-then upload `build/cafepress-1.0.0.zip` under *Appearance → Themes*.
+To install: upload `release/cafe-core-1.0.0.zip` under *Plugins → Add New*,
+activate, then upload `release/cafepress-1.0.0.zip` under *Appearance → Themes*.
 
 | | |
 |---|---|
