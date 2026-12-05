@@ -242,6 +242,7 @@ ok "SHA256SUMS.txt written"
 {
 	echo "CafePress release $VERSION"
 	echo "Commit:   $(cd "$ROOT" && git rev-parse --short HEAD)"
+	echo "Tag:      $(cd "$ROOT" && git describe --tags --exact-match 2>/dev/null || echo '(not on a tag)')"
 	echo "Built:    $(date -u '+%Y-%m-%d %H:%M UTC')"
 	echo "PHP:      >= 7.4"
 	echo "WordPress: >= 6.0"
