@@ -32,6 +32,7 @@ final class Admin {
 		add_action( 'admin_menu', array( new Menu(), 'register' ) );
 		add_action( 'admin_enqueue_scripts', array( new Assets(), 'enqueue' ) );
 		add_action( 'admin_notices', array( Plugin::class, 'render_db_error_notice' ) );
+		add_action( 'admin_notices', array( Plugin::class, 'render_boot_problem_notice' ) );
 		add_action( 'admin_head', array( $this, 'print_rtl_styles' ) );
 		add_action( 'admin_footer', array( $this, 'print_copy_helper' ) );
 		add_filter( 'plugin_action_links_' . CAFECORE_BASENAME, array( $this, 'action_links' ) );

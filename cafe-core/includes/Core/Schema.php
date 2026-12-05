@@ -485,7 +485,7 @@ final class Schema {
 					),
 					'events'            => array(
 						'type'    => 'multi',
-						'default' => array( 'order_new', 'reservation_new', 'reservation_confirmed', 'reservation_cancelled' ),
+						'default' => array( 'order_new', 'reservation_new', 'reservation_confirmed', 'reservation_cancelled', 'contact_message' ),
 						'label'   => __( 'Events', 'cafe-core' ),
 						'choices' => array(
 							'order_new'             => __( 'New order', 'cafe-core' ),

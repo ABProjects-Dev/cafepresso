@@ -6,6 +6,50 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed — Phase 9 follow-up: three defects only a real WordPress could show
+- **`Admin` and `Frontend` were never loaded, so every front-end shortcode was
+  dead.** `Plugin::boot_modules()` wrote its first six entries as fully qualified
+  class names and its last two as `Admin\Admin::class` / `Frontend\Frontend::class`.
+  The file lives in `namespace CafePress\CafeCore\Core`, so those two resolve to
+  `…\Core\Admin\Admin` and `…\Core\Frontend\Frontend` — classes that do not
+  exist. `class_exists()` said no and boot skipped them without a word: **no admin
+  screens, and a visitor to the contact page saw the literal text
+  `[cafecore_contact_form]`** instead of a form. Menu, gallery, tracking and
+  checkout were equally dead; the reservation form survived only because
+  `ReservationsModule` registers it separately. Fixed with absolute class names.
+- **A guest's contact message reached nobody.** `contact_message` was not among the
+  default enabled events, so the dispatcher refused it, and a refused *event* is
+  deliberately not logged; at the same time `Notifier::contact_handled()` returned
+  `true` unconditionally, which suppressed the form's own `wp_mail()` fallback.
+  With the shipped defaults that meant no email, no log row and no trace. The event
+  is now enabled by default, and `contact_handled()` checks the setting first: when
+  an owner deliberately turns it off it writes one `skipped` row explaining why and
+  returns `false` so the plain mail fallback sends.
+- **Clearing the contact address silenced the form.** A saved-but-empty
+  `contact.email` made `Settings::get()` return `''` (a default only covers a
+  missing key), so `wp_mail('')` was called and failed quietly. It now falls back to
+  the site admin address.
+
+### Added — Phase 9 follow-up
+- `cafe-core/includes/Core/Diagnostics.php` — records every module that could not be
+  loaded: a `WP_DEBUG` log line, an admin notice naming the missing classes, an
+  option for support, and `problems()` for tests and the smoke harness. A skipped
+  module used to be completely silent, which is how the bug above survived six
+  phases of green tests.
+- `Core\Plugin::render_boot_problem_notice()` — the owner-facing notice.
+- Three regression tests in `WiringTest` (one of them source-level, because
+  `class_exists()` on a misspelt name is quiet) and two in `NotificationsTest` that
+  assert the behaviour **at the shipped defaults** rather than at a hand-written
+  event list — the existing test set every event explicitly, which is exactly why it
+  never saw the bug.
+- `dev/wordpress-smoke.sh` now runs. It downloads WordPress 6.7 and the SQLite
+  drop-in from `codeload.github.com` (wordpress.org is filtered here), unpacks with
+  PHP when `unzip` is missing, and installs through `wp_install()` rather than
+  wp-cli. Two harness bugs that made it lie were fixed: a download guard that
+  accepted a half-downloaded tree, and HTTP checks against pretty URLs that the
+  built-in server answered with the front page (so they could not fail). It now
+  asserts the rendered *content* of every provisioned page.
+
 ### Added — Phase 9: QA
 - **Four executable audits**, each with a `--self-test` that injects a known
   violation and fails if the rule does not fire — a checker that has never failed
@@ -27,7 +71,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - `tools/qa.sh` — one command for lint, standards, the suite and all four audits,
   stopping at the first failure and naming the gate in the log.
 - `.github/workflows/qa.yml` — a PHP 7.4/8.1/8.3/8.5 matrix, a jsdom job and the
-  WordPress smoke job. **Written, never executed in the sandbox** (no network).
+  WordPress smoke job. **The workflow itself has still never run**; the smoke test
+  it wraps has now been executed by hand against a real WP 6.7 (`17 passed, 0 failed`).
 - `dev/wordpress-smoke.sh` now also asserts the custom tables exist, both cron
   jobs are scheduled, the five-minute schedule is registered, a dispatch with no
   provider configured neither throws nor sends, the dispatch writes a log row, and

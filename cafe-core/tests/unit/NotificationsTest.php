@@ -857,3 +857,41 @@ test( 'Notifications: a user who cannot act is not shown the notices', function 
 
 	Assert::same( '', $html );
 } );
+
+/*
+ * Phase 9 regression: a real WordPress 6.7 install showed that with the shipped
+ * defaults a guest's contact message reached nobody — `contact_message` was not
+ * in the default event list, so the dispatcher refused it and logged nothing,
+ * while `contact_handled()` claimed the message and suppressed `wp_mail()`.
+ * Both halves are pinned here, at the defaults, not at a hand-written list.
+ */
+test( 'Phase 9: the default settings deliver a contact message', function () {
+	cafecore_test_reset();
+
+	// No notifications settings are written at all: this is the fresh-install state.
+	$GLOBALS['cafecore_test_options']['admin_email'] = 'admin@example.test';
+
+	Assert::true(
+		in_array( 'contact_message', (array) \CafePress\CafeCore\Core\Schema::tree()['notifications']['fields']['events']['default'], true ),
+		'contact_message is an enabled event out of the box'
+	);
+
+	$handled = ( new Notifier() )->contact_handled( false, 'Ali', 'ali@example.test', 'Do you have decaf?' );
+
+	Assert::true( $handled, 'the notifier claims the message' );
+	Assert::true( count( $GLOBALS['cafecore_test_mail'] ) > 0, 'the message is actually sent to the site admin' );
+} );
+
+test( 'Phase 9: a disabled contact event falls back to wp_mail and says so in the log', function () {
+	cafecore_phase8_site( array( 'events' => array( 'order_new' ) ) );
+
+	$handled = ( new Notifier() )->contact_handled( false, 'Ali', 'ali@example.test', 'Do you have decaf?' );
+
+	Assert::false( $handled, 'a turned-off event hands the message back to the form wp_mail() fallback' );
+
+	$log = \CafePress\CafeCore\Notifications\Log::recent( 5 );
+
+	Assert::same( 1, count( $log ), 'the silence is explained by exactly one log row' );
+	Assert::same( 'contact_message', $log[0]['event'] ?? $log[0]->event );
+	Assert::same( 'skipped', $log[0]['status'] ?? $log[0]->status );
+} );
