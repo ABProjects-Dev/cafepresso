@@ -25,12 +25,6 @@ test( 'Sanitizer: absurd phone input is rejected instead of stored', function ()
 	Assert::same( '', Sanitizer::phone( '1234567890123456789' ) );
 } );
 
-test( 'Sanitizer: WhatsApp numbers become international digits', function () {
-	Assert::same( '989121234567', Sanitizer::whatsapp( '09121234567' ) );
-	Assert::same( '989121234567', Sanitizer::whatsapp( '+989121234567' ) );
-	Assert::same( '', Sanitizer::whatsapp( 'abc' ) );
-} );
-
 test( 'Sanitizer: colours are validated', function () {
 	Assert::same( '#c97b4a', Sanitizer::color( '#C97B4A' ) );
 	Assert::same( '#fff', Sanitizer::color( 'fff' ) );

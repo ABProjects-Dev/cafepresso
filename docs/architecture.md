@@ -6,16 +6,16 @@ CafePresso is one WordPress plugin. There is no CafePresso theme. Theme selectio
 
 The plugin owns all café data and behavior: business settings, menu CPT/taxonomies, option groups, QR records, reservations, order workflow, notifications, shortcodes, plugin page templates, assets, and Elementor widgets. WordPress themes own site-wide presentation: global layout, header/footer, typography, colors, navigation, and normal post/shop templates.
 
-WooCommerce is a required integration. CafePresso can selectively link a menu entry to one published simple WooCommerce product. It does not import all products automatically. Variable products are not supported in 2.0.0.
+WooCommerce is a required integration. CafePresso can selectively link a menu entry to one published simple WooCommerce product. It does not import all products automatically. Variable products are not supported in the 2.0 series.
 
 ## Theme-independent rendering
 
-- Menu, contact, gallery, and tracking use plugin-owned shortcodes.
+- Menu, reservation form, checkout, contact form and order tracking use plugin-owned shortcodes.
 - CafePresso provisions menu, reservation, and order pages. `template_include` selects plugin-owned full-page wrappers for the menu, reservation, and checkout pages while calling the active theme's `get_header()` / `get_footer()` where available.
 - Shortcode/Elementor CSS and JavaScript are shipped and enqueued by the plugin only when needed.
 - The plugin supplies isolated `--cp-*` design tokens as component defaults. These do not set the site's global typography or page colors; Elementor/theme controls remain authoritative for the overall design.
 - `Helpers\View` resolves plugin templates with child-theme and parent-theme overrides first, then the bundled plugin template.
-- Elementor support is optional and guarded. The 18 widgets and dynamic tags are registered by the plugin, not the former theme.
+- Elementor support is optional and guarded. The 17 widgets and 10 dynamic tags are registered by the plugin, not the former theme.
 
 ## Data compatibility
 
@@ -32,11 +32,13 @@ The plugin folder and entry file are now `cafepresso/cafepresso.php`; the text d
 | QR | stable tokens, PNG/SVG encoding and redirect |
 | Orders | server-priced cart, service types, checkout integration, statuses and invoices |
 | Reservations | schedule rules, capacity, table allocation, booking lifecycle |
-| Notifications | event dispatch, admin/email/SMS/WhatsApp adapters |
+| Notifications | event dispatch, admin/email/SMS adapters, send log and retry queue |
 | Frontend | theme-independent templates, shortcodes and conditional assets |
-| Elementor | 18 widgets, category and dynamic tags when Elementor is active |
-| Admin | dashboard, setup wizard, menu, hours, orders, reservations and settings screens |
+| Elementor | 17 widgets, one panel category and 10 dynamic tags when Elementor is active |
+| Admin | dashboard, business info, menu, hours, orders, reservations, tables and settings screens |
 
 ## Security and compatibility
 
-The product retains the previous guarantees: server-side price/availability validation, capabilities and nonces on write paths, escaping on output, prepared database queries, PHP 7.4 syntax, and data-preserving deactivation. See `docs/database.md` for schema details and `docs/testing.md` for current verification and open compatibility gaps.
+The product retains the previous guarantees: server-side price/availability validation, capabilities and nonces on write paths, escaping on output, prepared database queries, PHP 7.4 syntax, and data-preserving deactivation.
+
+Failures that are contained on purpose — a notification channel that throws, an order a gateway breaks — are invisible to the guest by design. They are written to the PHP error log when **General → Debug mode** is on (or `WP_DEBUG` is), with anything that looks like a credential redacted first. See `docs/database.md` for schema details and `docs/testing.md` for current verification and open compatibility gaps.

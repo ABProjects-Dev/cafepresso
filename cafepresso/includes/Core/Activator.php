@@ -47,9 +47,5 @@ final class Activator {
 		 * @param string $version Plugin version.
 		 */
 		do_action( 'cafecore/activated', CAFECORE_VERSION );
-
-		if ( ! get_option( 'cafecore_wizard_completed' ) ) {
-			set_transient( 'cafecore_activation_redirect', 1, 60 );
-		}
 	}
 }

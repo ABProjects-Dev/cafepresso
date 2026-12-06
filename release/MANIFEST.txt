@@ -1,9 +1,9 @@
-CafePresso plugin 2.0.0
-Commit:   134c5f0
+CafePresso plugin 2.0.1
+Commit:   b68f55d
 Tag:      (not on a tag)
-Built:    2026-12-06 12:00 UTC
+Built:    2026-12-06 14:36 UTC
 PHP:      >= 7.4
 WordPress: >= 6.0
 WooCommerce: >= 7.0 (required)
 
-cd71c72dc9aec831d806e2b4034cacff5670a08b59afe03cd289dce6140a4ab9  cafepresso-2.0.0.zip
+94469344efdf0cdca40befa6fbbfb3bc061e2aee544b06cb56545e65a45ac380  cafepresso-2.0.1.zip

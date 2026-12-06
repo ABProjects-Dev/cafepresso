@@ -39,6 +39,35 @@ test( 'Str: random_token is URL safe and unique enough', function () {
 	Assert::true( Str::random_token( 16 ) !== Str::random_token( 16 ) );
 } );
 
+test( 'Str: search_key folds the two spellings of a Persian word into one', function () {
+	// The menu writes the Persian letters; the guest's keyboard may produce the
+	// Arabic ones. After folding, both are the same key.
+	$persian = Str::search_key( 'کاپوچینو' );
+	$arabic  = Str::search_key( 'كاپوچينو' );
+
+	Assert::same( $persian, $arabic );
+	Assert::same( 'کاپوچینو', $persian );
+
+	// Alef with or without a hamza or madda, heh with or without the dots.
+	Assert::same( Str::search_key( 'اب' ), Str::search_key( 'آب' ) );
+	Assert::same( Str::search_key( 'اب' ), Str::search_key( 'أب' ) );
+	Assert::same( Str::search_key( 'خانه' ), Str::search_key( 'خانة' ) );
+
+	// A zero-width non-joiner and a space are the same separator.
+	Assert::same( Str::search_key( 'آب پرتقال' ), Str::search_key( 'آب‌پرتقال' ) );
+
+	// Digits in either script are the Latin ones.
+	Assert::same( '2 3', Str::search_key( '۲ ٣' ) );
+
+	// Vowel marks and tatweel are not letters.
+	Assert::same( 'علی', Str::search_key( 'عَلِی' ) );
+	Assert::same( 'کتاب', Str::search_key( 'کـتـاب' ) );
+
+	// Latin text is only lower-cased and tidied.
+	Assert::same( 'iced tea', Str::search_key( "  Iced   Tea " ) );
+	Assert::same( '', Str::search_key( '   ' ) );
+} );
+
 test( 'Str: squish collapses whitespace', function () {
 	Assert::same( 'a b c', Str::squish( "  a\n\t b   c  " ) );
 } );

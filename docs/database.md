@@ -113,16 +113,10 @@ Two layers:
 
 Free tagging: `vegan`, `sugar-free`, `spicy`, `seasonal`…
 
-### 2.5 `cp_gallery_item` (CPT) + `cp_gallery_cat` (taxonomy)
-
-`public => true`, supports `title`, `thumbnail`, `page-attributes`.
-Meta: `_cp_gallery_image_ids` (array), `_cp_caption`, `_cp_sort_order`.
-
-### 2.6 `cp_message` (CPT, private)
-
-Contact form inbox. `public => false`, `show_ui => true`, caps
-`cafecore_manage_settings`. Meta: `_cp_name`, `_cp_phone`, `_cp_email`,
-`_cp_subject`, `_cp_ip_hash`, `_cp_handled`, `_cp_source`.
+There is no gallery post type and no message post type. A product's
+`_cp_gallery` meta is a list of attachment ids for its additional images; a
+contact message is delivered as a notification (admin notice and/or email) and
+is not stored as a post.
 
 ---
 
@@ -192,6 +186,13 @@ Indexes:
 > same table and instant cannot both succeed, and the repository turns the failed
 > insert into the "that table was just taken" answer.
 >
+> The key cannot see a status, so a booking that no longer holds a table must
+> not keep one: cancelling a booking sets `table_id = NULL`. Without that, the
+> calendar showed the table free while the database refused the next guest who
+> picked it. A **no-show keeps its table**, because that guest may still walk in
+> and be seated. Migration `1.1.1` released the tables of rows cancelled before
+> 2.0.1.
+>
 > Around it, `Reservations\Bookings` runs: re-read the day → take a slot lock →
 > validate → insert → re-read and back out if a racing row won. The lock is an
 > atomic `add_option()` keyed on `sha1(date|time|party)` with a 10-second expiry,
@@ -216,7 +217,8 @@ Indexes:
 | `token` | CHAR(16) | **UNIQUE**, URL-safe, used in the stable redirect |
 | `target_type` | VARCHAR(16) | `menu` \| `table` \| `custom` |
 | `target_ref` | VARCHAR(190) | `''` for `menu`, the table `code` for `table`, an absolute URL on this site for `custom` |
-| `downloads` | INT UNSIGNED | counter |
+| `downloads` | INT UNSIGNED | counter, owner fetching a PNG/SVG (since 1.0.0) |
+| `scans` | INT UNSIGNED | counter, a guest scanning the printed code (since 1.1.0) |
 | `created_at` / `updated_at` | DATETIME | |
 
 Indexes: `PRIMARY(id)`, `UNIQUE(token)`, `KEY(target_type)`.
@@ -239,13 +241,15 @@ As implemented in Phase 3 (`QR\QrCode`):
   `home_url()`, otherwise the save is refused with the `url` error code. An open
   redirect through a printed QR is a phishing vector.
 * `downloads` — incremented by `QrCode::count_download()` on every PNG/SVG render.
+* `scans` — incremented by `QrCode::count_scan()` when a token that resolves to a
+  row is redirected. A token that does not resolve 404s and counts nothing.
 * Deleting a row makes its token 404. `QR\Redirect` deliberately does **not**
   fall back to the home page (404 is the honest answer for a retired sticker).
 
 ### 3.5 `{prefix}cafecore_notifications_log`
 
 `id`, `event VARCHAR(40)`, `channel VARCHAR(20)`, `recipient VARCHAR(190)`,
-`status VARCHAR(12)` (`queued|sent|failed`), `attempts TINYINT`, `last_error TEXT`,
+`status VARCHAR(12)` (`queued|sent|failed|skipped`), `attempts TINYINT`, `last_error TEXT`,
 `payload_hash CHAR(40)`, `created_at`, `updated_at`.
 Index: `KEY(event, created_at)`, `KEY(status)`.
 
@@ -265,35 +269,50 @@ nothing today.
 | Option | Autoload | Shape |
 |---|---|---|
 | `cafecore_settings` | yes | nested array, validated against the settings schema |
-| `cafecore_db_version` | yes | string `1.0.0` |
-| `cafecore_imported_demos` | no | `{ demo_id: { map: { 'menu_item:3': 41 }, imported_at } }` |
-| `cafecore_wizard_completed` | no | `0/1` timestamp |
+| `cafecore_db_version` | yes | string, currently `1.1.1` |
+| `cafecore_db_error` | no | last `$wpdb` error during a migration, or absent |
 | `cafecore_flush_rewrite` | no | transient-ish flag |
-| `cafecore_page_menu` / `cafecore_page_checkout` / `cafecore_page_reservations` | no | provisioned page ids |
+| `cafecore_page_menu` / `cafecore_page_reservations` / `cafecore_page_checkout` / `cafecore_page_contact` / `cafecore_page_tracking` | no | provisioned page ids |
 | `cafecore_rlock_{hash}` | no | short-lived reservation slot lock (option, 10 s expiry) |
+| `cafecore_notification_retry` | no | `{ log_id: { log_id, channel, event, added_at } }`, 15-minute TTL, at most 25 entries |
+| `cafecore_notification_retry_lock` | no | write lock around the queue (option, 10 s expiry) |
+| `cafecore_notification_retry_result` | no | summary of the last retry pass |
+| `cafecore_notification_test` | no | queued test message from the Notifications screen |
+| `cafecore_admin_notices` | no | pending admin notices, 24-hour TTL |
+| `cafecore_boot_problems` | no | `{ module_name: first_seen_utc }` for modules that failed to resolve |
+
+Rate-limit buckets are transients (`get_transient` / `set_transient`), keyed by a
+salted hash of the client, so they expire on their own and never store an IP
+address in plain text.
 
 ### `cafecore_settings` schema (abridged)
 
 ```
-general:      business_name, tagline, logo_id, favicon_id, currency_display(toman|rial),
-              numeral_system(latin|persian), date_format(gregorian|jalali), timezone_note,
+general:      business_name, tagline, logo_id, numeral_system(latin|persian),
+              date_format(jalali|gregorian), admin_rtl(bool),
               delete_data_on_uninstall(bool), debug_mode(bool)
-contact:      phone, whatsapp, email, address, map_lat, map_lng, map_url, social{instagram,telegram,x,youtube,tiktok,tripadvisor}
-hours:        weekly{ mon..sun: { closed, open[2 slots], close } }, special_hours_last_sync
-menu:         page_id, per_page, layout(grid|list), show_out_of_stock, show_search,
-              show_categories_bar, default_sort, enable_ordering(bool), enable_whatsapp(bool)
-qr:           logo_in_qr(bool), ecc(level), fg_color, bg_color, caption_template
+contact:      phone, email, address, map_lat, map_lng, map_url,
+              social{instagram, telegram, x, youtube, tiktok, tripadvisor}
+hours:        weekly{ monday..sunday: { closed, open, close } }, slot_resolution,
+              last_reservation
+menu:         page_id, per_page, layout(grid|list), default_sort, show_out_of_stock,
+              show_search, show_category_bar, enable_ordering(bool)
+qr:           fg_color, bg_color, error_level(L|M|Q|H)
 reservations: enabled, max_party_size, min_notice_minutes, max_days_ahead,
               require_approval, allow_table_choice, daily_capacity (guests per slot,
               0 = no cap), turn_minutes, closed_weekdays[], form_rate_limit (per phone,
               per hour)
 orders:       enabled, service_dine_in, service_pickup, service_delivery, delivery_fee,
-              min_order, prep_buffer, thank_you_note, invoice_footer
-notifications:channels{admin,email,sms,whatsapp}, events{...}, sms{provider,api_key,line},
-              email{from_name, from_email, admin_recipients[]}, whatsapp{number, business_api{token,phone_id}}
-appearance:   no active CafePresso settings section; legacy appearance was controlled by the removed theme
-advanced:     rate_limits, cache_bust, keep_settings_on_uninstall
+              min_order, invoice_footer, thank_you_note
+notifications:channels[admin,email,sms], events[], admin_recipients, from_name,
+              from_email, sms_provider, sms_api_key, sms_sender
+advanced:     contact_rate_limit (per visitor, per hour)
 ```
+
+`general.date_format` chooses the calendar guests read: `jalali` (the default)
+prints reservation and notification dates in the Persian calendar, `gregorian`
+leaves them as WordPress formats them. `general.debug_mode` writes the
+integration errors that are caught on purpose to the PHP error log.
 
 Every key has an entry in `Options\Schema` with `type`, `default`,
 `sanitize_callback`, `validate_callback` and `capability`. Unknown keys are
@@ -315,7 +334,6 @@ WC_Product ── cart line ⇄ order item meta (options snapshot)
 
 cafecore_tables 1 ──── n cafecore_reservations (nullable table_id)
 cafecore_qr_codes ──(by token)──► menu page | table | custom URL
-cp_message (independent inbox)
 ```
 
 ---
@@ -324,7 +342,7 @@ cp_message (independent inbox)
 
 ```php
 final class Migrator {
-    const VERSION = '1.0.0';
+    const VERSION = '1.1.1';
     public function migrate(): void {
         $installed = (string) get_option('cafecore_db_version', '0');
         foreach ($this->steps() as $version => $callback) {   // ordered
@@ -336,6 +354,12 @@ final class Migrator {
     }
 }
 ```
+
+| Step | What it does |
+|---|---|
+| `1.0.0` | Creates the six tables |
+| `1.1.0` | Adds `cafecore_qr_codes.scans` |
+| `1.1.1` | Sets `table_id = NULL` on reservations that are already `cancelled`, so the unique key stops holding their table |
 
 * Steps are append-only. A released step is never edited; corrections go in a
   new step. This keeps already-sold sites upgradable.
@@ -366,5 +390,6 @@ final class Migrator {
 ## 8. Backup & restore notes
 
 Users are advised (docs/user-guide.md) to take a DB backup before enabling
-"delete data on uninstall". A JSON export of menu + settings is available from
-the Tools screen (Phase 2) so data can be re-imported even after a wipe.
+"delete data on uninstall". There is no export/import tool: a restore is a
+database restore of the `cafecore_*` tables and options plus the `cp_*` posts
+and terms.

@@ -183,6 +183,53 @@ test( 'OpeningHours: a malformed date is treated as closed, never as open', func
 	Assert::null( OpeningHours::date_to_timestamp( '2026-02-30' ) );
 } );
 
+test( 'OpeningHours: the weekday key is the schedule key on a translated site', function () {
+	cafecore_set_week( array( 'friday' => array( 'closed' => true, 'open' => '', 'close' => '' ) ) );
+
+	// WordPress's wp_date() answers `l` and `D` in the site's language. Keying
+	// the schedule off those made every day "closed" on any non-English site:
+	// no opening hours shown, and no table to book.
+	$GLOBALS['cafecore_test_date_names'] = array(
+		'Monday'    => 'Montag',
+		'Tuesday'   => 'Dienstag',
+		'Wednesday' => 'Mittwoch',
+		'Thursday'  => 'Donnerstag',
+		'Friday'    => 'Freitag',
+		'Saturday'  => 'Samstag',
+		'Sunday'    => 'Sonntag',
+		'Mon'       => 'Mo',
+		'Tue'       => 'Di',
+		'Wed'       => 'Mi',
+		'Thu'       => 'Do',
+		'Fri'       => 'Fr',
+		'Sat'       => 'Sa',
+		'Sun'       => 'So',
+	);
+
+	$monday = OpeningHours::date_to_timestamp( '2026-12-07' );
+	$friday = OpeningHours::date_to_timestamp( '2026-12-11' );
+
+	Assert::same( 'monday', OpeningHours::weekday_key( $monday ) );
+	Assert::same( 'friday', OpeningHours::weekday_key( $friday ) );
+
+	Assert::true( OpeningHours::is_open_on( '2026-12-07' ), 'Monday is open' );
+	Assert::false( OpeningHours::is_open_on( '2026-12-11' ), 'Friday is closed' );
+	Assert::true( OpeningHours::status( $monday + ( 10 * HOUR_IN_SECONDS ) )['open'] );
+	Assert::false( OpeningHours::status( $friday + ( 10 * HOUR_IN_SECONDS ) )['open'] );
+	Assert::notNull( OpeningHours::window_for( '2026-12-07' ) );
+	Assert::null( OpeningHours::window_for( '2026-12-11' ) );
+
+	// The short name is the one the site language uses, not three letters of it.
+	$summary = OpeningHours::summary();
+
+	Assert::same( 'Monday', $summary[1]['label'] );
+	Assert::same( 'Mo', $summary[1]['short'] );
+
+	unset( $GLOBALS['cafecore_test_date_names'] );
+
+	Assert::same( 'Mon', OpeningHours::summary()[1]['short'], 'an English site is unchanged' );
+} );
+
 test( 'OpeningHours: summary lists all seven days for the menu footer', function () {
 	cafecore_set_week( array( 'friday' => array( 'closed' => true, 'open' => '', 'close' => '' ) ) );
 

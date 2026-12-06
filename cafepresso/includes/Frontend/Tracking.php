@@ -10,7 +10,6 @@ declare(strict_types=1);
 namespace CafePresso\CafeCore\Frontend;
 
 use CafePresso\CafeCore\Core\Requirements;
-use CafePresso\CafeCore\Core\Settings;
 use CafePresso\CafeCore\Helpers\Input;
 use CafePresso\CafeCore\Helpers\Numbers;
 use CafePresso\CafeCore\Helpers\Sanitizer;

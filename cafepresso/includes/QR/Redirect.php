@@ -49,13 +49,20 @@ final class Redirect {
 			return;
 		}
 
-		$target = QrCode::resolve( $token );
+		$resolved = QrCode::resolve_row( $token );
 
-		if ( '' === $target ) {
+		if ( null === $resolved ) {
 			$this->not_found();
 
 			return;
 		}
+
+		$target = $resolved['url'];
+
+		// A code that resolves is a scan, whatever it points at. This is the
+		// number the QR screen shows the owner; the download counter beside it
+		// only says how often they fetched the image.
+		QrCode::count_scan( (int) $resolved['row']['id'] );
 
 		/**
 		 * Fires before the browser is sent to the scanned target.

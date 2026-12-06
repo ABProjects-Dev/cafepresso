@@ -7,7 +7,6 @@
  * @var array $stats        Dashboard counters.
  * @var array $report       Environment report rows.
  * @var array $completeness Setup completeness.
- * @var array $settings     Feature flags.
  * @var array $urls         Pre-built admin URLs.
  */
 
@@ -19,18 +18,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 ?>
 <div class="wrap cafecore-admin cafecore-dashboard">
 	<h1><?php echo esc_html__( 'CafePresso dashboard', 'cafepresso' ); ?></h1>
-
-	<?php if ( empty( $settings['wizard'] ) ) : ?>
-		<div class="notice notice-warning">
-			<p>
-				<strong><?php esc_html_e( 'Setup is not finished.', 'cafepresso' ); ?></strong>
-				<?php esc_html_e( 'The wizard takes about two minutes and fills in the business details, colours and opening hours.', 'cafepresso' ); ?>
-				<a href="<?php echo esc_url( (string) $urls['wizard'] ); ?>" class="button button-primary" style="margin-inline-start:8px">
-					<?php esc_html_e( 'Run the setup wizard', 'cafepresso' ); ?>
-				</a>
-			</p>
-		</div>
-	<?php endif; ?>
 
 	<div class="cafecore-grid">
 		<div class="cafecore-card">
@@ -53,7 +40,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<div class="cafecore-card">
 			<h2><?php esc_html_e( 'Reservations', 'cafepresso' ); ?></h2>
 			<?php if ( ! $stats['reservations_available'] ) : ?>
-				<p class="description"><?php esc_html_e( 'Reservation storage is not installed yet. Run the setup wizard or deactivate and reactivate the plugin.', 'cafepresso' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Reservation storage is not installed yet. Deactivate and reactivate the plugin to install it.', 'cafepresso' ); ?></p>
 			<?php else : ?>
 				<p class="cafecore-stat"><?php echo esc_html( (string) $stats['reservations_today'] ); ?></p>
 				<p class="cafecore-stat__label"><?php esc_html_e( 'today', 'cafepresso' ); ?></p>

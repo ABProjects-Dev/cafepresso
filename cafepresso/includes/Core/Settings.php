@@ -301,7 +301,6 @@ final class Settings {
 			'name'     => (string) ( isset( $general['business_name'] ) ? $general['business_name'] : '' ),
 			'tagline'  => (string) ( isset( $general['tagline'] ) ? $general['tagline'] : '' ),
 			'phone'    => (string) ( isset( $contact['phone'] ) ? $contact['phone'] : '' ),
-			'whatsapp' => (string) ( isset( $contact['whatsapp'] ) ? $contact['whatsapp'] : '' ),
 			'email'    => (string) ( isset( $contact['email'] ) ? $contact['email'] : '' ),
 			'address'  => (string) ( isset( $contact['address'] ) ? $contact['address'] : '' ),
 		);

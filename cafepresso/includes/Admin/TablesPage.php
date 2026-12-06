@@ -3,8 +3,9 @@
  * Tables screen.
  *
  * A cafe has a handful of tables, so this is a single page: the list, an inline
- * edit form per row, and one "add a table" form. Nothing is paginated and nothing
- * is behind a wizard — the owner sets this up in the ten minutes before opening.
+ * edit form per row, and one "add a table" form. Nothing is paginated and there
+ * is no separate setup step — the owner sets this up in the ten minutes before
+ * opening.
  *
  * @package CafePresso\CafeCore
  */

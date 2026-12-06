@@ -157,13 +157,16 @@ final class Jalali {
 	/**
 	 * Formats a timestamp as a Jalali date string.
 	 *
-	 * @param int    $timestamp Unix timestamp (UTC).
-	 * @param string $format    Tokens: Y y m n d j N l F t.
+	 * @param int    $timestamp Unix timestamp.
+	 * @param string $format    Date tokens: Y y m n d j N l D F M t, and the time
+	 *                          tokens H G i g s a A.
 	 * @return string
 	 */
 	public static function format( int $timestamp, string $format = 'Y/m/d' ): string {
-		$local = getdate( $timestamp + (int) ( (float) get_option( 'gmt_offset' ) * HOUR_IN_SECONDS ) );
-		$jal   = self::from_gregorian( (int) $local['year'], (int) $local['mon'], (int) $local['mday'] );
+		$local = self::local( $timestamp );
+		$jal   = self::from_gregorian( (int) $local->format( 'Y' ), (int) $local->format( 'n' ), (int) $local->format( 'j' ) );
+		$wday  = (int) $local->format( 'w' );
+		$hour  = (int) $local->format( 'G' );
 
 		$replacements = array(
 			'Y' => sprintf( '%04d', $jal['jy'] ),
@@ -172,10 +175,22 @@ final class Jalali {
 			'n' => (string) $jal['jm'],
 			'd' => sprintf( '%02d', $jal['jd'] ),
 			'j' => (string) $jal['jd'],
-			'N' => (string) $jal['jd'],
-			'l' => self::weekday_names()[ (int) $local['wday'] ],
+			// ISO weekday, 1 (Monday) to 7 (Sunday). The weekday is the same day
+			// in both calendars; it used to answer with the day of the month.
+			'N' => (string) ( 0 === $wday ? 7 : $wday ),
+			'l' => self::weekday_names()[ $wday ],
+			// Persian has no short forms, so D and M are the full names.
+			'D' => self::weekday_names()[ $wday ],
 			'F' => self::month_names()[ $jal['jm'] - 1 ],
+			'M' => self::month_names()[ $jal['jm'] - 1 ],
 			't' => (string) self::month_length( $jal['jy'], $jal['jm'] ),
+			'H' => sprintf( '%02d', $hour ),
+			'G' => (string) $hour,
+			'i' => $local->format( 'i' ),
+			's' => $local->format( 's' ),
+			'g' => (string) ( 0 === $hour % 12 ? 12 : $hour % 12 ),
+			'a' => $hour < 12 ? 'am' : 'pm',
+			'A' => $hour < 12 ? 'AM' : 'PM',
 		);
 
 		$output = '';
@@ -186,6 +201,56 @@ final class Jalali {
 		}
 
 		return $output;
+	}
+
+	/**
+	 * Whether people should read dates in the Jalali calendar.
+	 *
+	 * @return bool
+	 */
+	public static function is_enabled(): bool {
+		return 'jalali' === (string) \CafePresso\CafeCore\Core\Settings::get( 'general.date_format', 'jalali' );
+	}
+
+	/**
+	 * A date for people, in the calendar and numerals the site chose.
+	 *
+	 * @param int    $timestamp Unix timestamp.
+	 * @param string $format    Date tokens, as wp_date() and {@see format()} read them.
+	 * @return string
+	 */
+	public static function display( int $timestamp, string $format ): string {
+		if ( ! self::is_enabled() ) {
+			return function_exists( 'wp_date' ) ? (string) wp_date( $format, $timestamp ) : gmdate( $format, $timestamp );
+		}
+
+		$system = (string) \CafePresso\CafeCore\Core\Settings::get( 'general.numeral_system', Numbers::LATIN );
+
+		return Numbers::localize( self::format( $timestamp, $format ), $system );
+	}
+
+	/**
+	 * The timestamp as a wall clock in the site's timezone.
+	 *
+	 * @param int $timestamp Unix timestamp.
+	 * @return \DateTimeImmutable
+	 */
+	private static function local( int $timestamp ): \DateTimeImmutable {
+		$utc = new \DateTimeImmutable( '@' . $timestamp );
+
+		if ( function_exists( 'wp_timezone' ) ) {
+			$zone = wp_timezone();
+
+			if ( $zone instanceof \DateTimeZone ) {
+				return $utc->setTimezone( $zone );
+			}
+		}
+
+		// Last resort: the offset WordPress stores. It knows nothing of
+		// daylight-saving rules, but it beats UTC.
+		$offset = (int) round( (float) get_option( 'gmt_offset' ) * HOUR_IN_SECONDS );
+
+		return $utc->modify( ( $offset < 0 ? '-' : '+' ) . abs( $offset ) . ' seconds' );
 	}
 
 	/*

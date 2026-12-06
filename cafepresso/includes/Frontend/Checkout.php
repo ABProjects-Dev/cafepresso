@@ -7,8 +7,8 @@
  * is required, because every extra field is a guest who gives up.
  *
  * The screen degrades honestly: without WooCommerce the form explains that
- * ordering is not available and offers the WhatsApp link instead, so the page is
- * never a dead end.
+ * ordering is not available and points back at the menu, so the page is never a
+ * dead end.
  *
  * @package CafePresso\CafeCore
  */
@@ -19,6 +19,7 @@ namespace CafePresso\CafeCore\Frontend;
 
 use CafePresso\CafeCore\Core\Requirements;
 use CafePresso\CafeCore\Core\Settings;
+use CafePresso\CafeCore\Helpers\Input;
 use CafePresso\CafeCore\Helpers\Sanitizer;
 use CafePresso\CafeCore\Helpers\View;
 use CafePresso\CafeCore\Orders\Cart;
@@ -120,12 +121,31 @@ final class Checkout {
 	}
 
 	/**
+	 * The table field's starting value: the code of the table the guest scanned,
+	 * when the code fits the field.
+	 *
+	 * @return string
+	 */
+	private function scanned_table(): string {
+		$code = ScannedTable::code();
+
+		// The field is 20 characters and the order stores exactly what the field
+		// would hold; a longer code is left for the guest to type rather than
+		// shown in full and stored cut off.
+		return strlen( $code ) <= 20 ? $code : '';
+	}
+
+	/**
 	 * Data for templates/checkout.php. Public so the page template can render the
 	 * checkout without going through the shortcode.
 	 *
 	 * @return array<string,mixed>
 	 */
 	public function template_data(): array {
+		// The controller for this markup; the page template renders it through
+		// here as well as the shortcode.
+		Assets::controller( Assets::ORDER_HANDLE );
+
 		$checkout = Cart::checkout();
 		$totals   = (array) $checkout['totals'];
 		$lines    = (array) $checkout['lines'];
@@ -147,10 +167,10 @@ final class Checkout {
 			'order_action'  => admin_url( 'admin-post.php' ),
 			'payment_url'   => $this->payment_url(),
 			'menu_url'      => $this->menu_url(),
-			'whatsapp'      => $this->whatsapp_url( $lines, $totals ),
 			'nonce_action'  => \CafePresso\CafeCore\Orders\PlaceOrder::NONCE,
 			'thank_you'     => (string) Settings::get( 'orders.thank_you_note', '' ),
-			'error'         => Sanitizer::text( isset( $_GET['cafecore_error'] ) ? wp_unslash( (string) $_GET['cafecore_error'] ) : '' ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display of a redirect flag.
+			'error'         => Sanitizer::text( Input::get_string( 'cafecore_error' ) ),
+			'table'         => $this->scanned_table(),
 		);
 
 		/**
@@ -187,46 +207,5 @@ final class Checkout {
 		}
 
 		return function_exists( 'home_url' ) ? home_url( '/' ) : '';
-	}
-
-	/**
-	 * Pre-filled WhatsApp order, for a cafe that takes orders by chat.
-	 *
-	 * @param array<int,array<string,mixed>> $lines  Priced lines.
-	 * @param array<string,mixed>            $totals Totals.
-	 * @return string
-	 */
-	private function whatsapp_url( array $lines, array $totals ): string {
-		if ( ! $lines ) {
-			return '';
-		}
-
-		$number = (string) Settings::get( 'contact.whatsapp', '' );
-
-		if ( '' === $number ) {
-			return '';
-		}
-
-		$order = array(
-			'reference'   => '',
-			'created'     => '',
-			'service'     => (string) $totals['service'],
-			'destination' => '',
-			'customer'    => '',
-			'phone'       => '',
-			'note'        => '',
-			'rows'        => OrderSummary::rows( $lines ),
-			'totals'      => array_map(
-				static function ( array $row ): array {
-					return array(
-						'label' => (string) $row['label'],
-						'value' => (string) $row['value'],
-					);
-				},
-				OrderSummary::totals_rows( $totals )
-			),
-		);
-
-		return OrderSummary::whatsapp_link( $order, $number );
 	}
 }

@@ -301,6 +301,7 @@ final class QrPage {
 			'target_type' => isset( $row['target_type'] ) ? (string) $row['target_type'] : '',
 			'target_ref'  => isset( $row['target_ref'] ) ? (string) $row['target_ref'] : '',
 			'downloads'   => isset( $row['downloads'] ) ? (int) $row['downloads'] : 0,
+			'scans'       => isset( $row['scans'] ) ? (int) $row['scans'] : 0,
 			'public_url'  => QrCode::public_url( $token ),
 			'target_url'  => QrCode::target_url( $row ),
 			'preview'     => $preview,

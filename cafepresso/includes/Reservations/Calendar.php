@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace CafePresso\CafeCore\Reservations;
 
+use CafePresso\CafeCore\Helpers\Jalali;
 use CafePresso\CafeCore\Options\OpeningHours;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -158,23 +159,24 @@ final class Calendar {
 	 * @return array<int,array{date:string,label:string,weekday:string,today:bool,current:bool}>
 	 */
 	public static function strip( string $date, int $span = 3 ): array {
-		$base = OpeningHours::date_to_timestamp( $date );
-
-		if ( null === $base ) {
-			return array();
-		}
-
 		$today = (string) wp_date( 'Y-m-d' );
 		$out   = array();
 
 		for ( $offset = -$span; $offset <= $span; $offset++ ) {
-			$stamp = $base + ( $offset * DAY_IN_SECONDS );
-			$key   = (string) wp_date( 'Y-m-d', $stamp );
+			// Whole days in the site's timezone, so the strip never repeats or
+			// skips a date across a daylight-saving change.
+			$stamp = OpeningHours::shift_date( $date, $offset );
+
+			if ( null === $stamp ) {
+				return array();
+			}
+
+			$key = (string) wp_date( 'Y-m-d', $stamp );
 
 			$out[] = array(
 				'date'    => $key,
-				'label'   => (string) wp_date( 'j M', $stamp ),
-				'weekday' => (string) wp_date( 'D', $stamp ),
+				'label'   => Jalali::display( $stamp, 'j M' ),
+				'weekday' => Jalali::display( $stamp, 'D' ),
 				'today'   => $key === $today,
 				'current' => $key === $date,
 			);

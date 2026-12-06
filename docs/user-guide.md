@@ -7,44 +7,52 @@
 
 ## 1. First steps after install
 
-1. Activate **CafePresso**. Choose Hello Elementor or another theme; CafePresso is a plugin, not a theme.
-2. Run the setup wizard: enter café details, contact information and opening hours. Set site-wide colors and layout in Hello Elementor/Elementor; demo content is optional.
-3. The **menu page** is created for you on activation. Open it and check it looks
-   right (`CafePresso → Settings → Digital menu` controls layout, page size and
-   search/category bar).
-4. Open `CafePresso → QR codes`, create a code named "Menu", download the PNG and
-   print it.
+1. Activate **CafePresso** (WooCommerce must be active first). Choose Hello
+   Elementor or another theme; CafePresso is a plugin, not a theme. There is no
+   setup wizard and no demo content: the plugin starts with your data only.
+2. The **menu**, **table reservation**, **order**, **contact** and **order
+   tracking** pages are created for you on activation. Open them and check they
+   look right.
+3. Fill in `CafePresso → Business info` (name, logo, phone, address, social
+   links) and `CafePresso → Opening hours`.
+4. Add categories and products under `CafePresso → Categories` and
+   `CafePresso → Menu products`.
+5. Open `CafePresso → QR codes`, create a code named "Menu", download the PNG
+   and print it.
+
+Site-wide colours, fonts and layout are set in the active theme or Elementor,
+not in CafePresso.
 
 ---
 
 ## 2. The admin menu
 
-`CafePresso` in the sidebar contains 14 screens:
+`CafePresso` in the sidebar contains 13 screens:
 
 | Screen | What you do there |
 |---|---|
 | Dashboard | today's orders, new reservations, quick stats, system status |
-| Business Info | name, logo, phone, WhatsApp, email, address, map, social links |
-| Digital Menu | assign the menu page, layout, items per page, search on/off |
+| Business Info | name, logo, phone, email, address, map, social links |
+| Digital Menu | assign the menu page, layout, items per page, search/category bar |
 | Categories | create/edit menu categories (image, icon, order, active) |
 | Menu Products | add products, prices, sale prices, photos, allergens, options |
 | Add-ons & Options | reusable option presets (size, milk, syrup, extras) |
-| QR codes | create/name/edit QR codes for the menu and each table, preview, download PNG/SVG, see download counts |
+| QR codes | create/name/edit QR codes for the menu and each table, preview, download PNG/SVG, see scan and download counts |
 | Orders | open orders for the kitchen: items, options, where it goes, status buttons, invoice print |
-| Reservations | list + calendar, approve, reject, cancel, seat |
+| Reservations | list + calendar, approve, reject, cancel, seat, move |
 | Tables | table name, code (for QR), capacity, zone, active |
 | Opening Hours | weekly hours + closed days + special dates |
-| Gallery | photos grouped by category, drag order |
-| Notifications | email/SMS/WhatsApp channels and which events trigger them |
-| Settings | orders, reservations, appearance, advanced (incl. data deletion) |
+| Notifications | email/SMS channels, which events trigger them, the send log and the retry queue |
+| Settings | nine tabs: General, Contact details, Opening hours, Digital menu, QR codes, Reservations, Orders, Notifications, Advanced |
 
 ---
 
 ## 3. Adding a product
 
 1. `CafePresso → Menu Products → Add New`.
-2. Title, short description, full description, main image, gallery.
-3. Pick a **Category** (required) and tags (optional).
+2. Title, short description, full description, main image, additional images.
+3. Pick a **Category** and, if you like, tags. An item without a category is
+   still listed, but only under *Everything*.
 4. **Pricing**: base price; optionally a sale price with a start/end date. The
    sale price is only applied inside that window — the server enforces it.
 5. **Availability**: in stock / out of stock / pre-order, plus preparation time.
@@ -60,19 +68,21 @@ deltas. Quantity and options are always re-checked on the server.
 
 ## 4. The public menu
 
-1. `CafePresso → Settings → Digital menu`: choose the layout (grid or list), how
-   many items per page (4–96), the default sort, and whether the search box and
-   the category bar are shown.
+1. `CafePresso → Digital Menu`: choose the layout (grid or list), how many items
+   per page, the default sort, and whether the search box and the category bar
+   are shown.
 2. Open the menu page (created for you, or any page with `[cafecore_menu]`).
 3. Guests can switch category, search, sort and page through the menu. Every one
    of those works **without JavaScript** too — the page is complete HTML first
    and the script only makes it faster.
-4. Each item's "Details" block lists its ingredients, allergens and add-on
+4. Search understands Persian and Arabic spelling: «کاپوچینو» and «كاپوچينو»
+   find the same item, Arabic and Persian digits are the same, and half-spaces
+   are ignored.
+5. Each item's "Details" block lists its ingredients, allergens and add-on
    options with their prices. Out-of-stock items can be hidden with one setting.
-5. The "Ask about this" button opens WhatsApp with the item name pre-filled (only
-   when a WhatsApp number is set in Business info).
+6. With ordering enabled, each item gets **Add to order** (see §5).
 
-## 4.1 QR codes
+### 4.1 QR codes
 
 * **Menu QR** — `CafePresso → QR codes → New code`, name it ("Menu – entrance"),
   leave the target on *Digital menu*, save, then download **PNG** (social, quick
@@ -83,7 +93,8 @@ deltas. Quantity and options are always re-checked on the server.
   the menu page, move it, change its permalink — the printed code keeps working.
   You never reprint a sticker because of a rename.
 * Editing a code changes its name and target but **not its link**.
-* Download counts are shown per code, and the PNG/SVG use the colours and error
+* Scan counts (guests scanning the printed code) and download counts (you
+  fetching the image) are shown per code. The PNG/SVG use the colours and error
   level from `CafePresso → Settings → QR codes`.
 * An unknown or deleted token shows a 404 rather than silently opening the home
   page, so a misprinted sheet is noticed instead of hidden.
@@ -92,8 +103,9 @@ deltas. Quantity and options are always re-checked on the server.
 
 ## 5. Online ordering (needs WooCommerce)
 
-1. Install/activate WooCommerce and enable ordering in
-   `CafePresso → Settings → Orders`.
+1. Install/activate WooCommerce and turn on `CafePresso → Settings → Orders →
+   Enable ordering`. The buttons on the menu page have their own switch,
+   `Settings → Digital menu → Allow online ordering`.
 2. Choose allowed service types: dine-in, pickup, delivery (with fee and
    minimum order). The minimum order applies to pickup and delivery only — a
    guest sitting at a table can always order a single espresso.
@@ -108,18 +120,17 @@ deltas. Quantity and options are always re-checked on the server.
    an amount, so a stale page or a tampered form cannot change what is charged.
 5. The order page (`/order`) shows the lines, the chosen service and one form: a
    name and a phone number. Delivery needs an address; nothing else is required.
+   A table scanned from a table QR is filled in for the guest.
 6. Orders appear in **WooCommerce → Orders** *and* in `CafePresso → Orders` with
    café statuses: *received → preparing → ready → completed / cancelled*. The
    Orders screen shows only open work by default, with one button per next step,
    and each row prints an invoice (browser print / save as PDF) that contains the
-   exact plain text a receipt printer or WhatsApp message would use.
+   exact plain text a receipt printer would use.
 7. **Pay at counter** is available out of the box. Online payments need a
    WooCommerce payment gateway plugin (Iranian or international) — CafePresso does
    not store card data and ships no keys.
-8. **WhatsApp ordering** sends a prefilled message with the order summary. It is
-   a *message*, not a system order: nothing is saved until the shop confirms. It
-   stays available when WooCommerce is not installed, so the menu is never a dead
-   end.
+8. Guests follow their order on the tracking page with the order number from
+   their receipt and the phone number they used; both have to match.
 
 ---
 
@@ -127,10 +138,11 @@ deltas. Quantity and options are always re-checked on the server.
 
 1. `CafePresso → Tables`: add tables with capacity (optional — you can run
    reservations without table selection).
-2. `CafePresso → Settings → Reservations`: slot length, max party size, how far
-   ahead guests may book, minimum notice, auto-confirm or manual approval, daily
-   capacity, closed weekdays.
-3. `CafePresso → Opening Hours`: guests can only book inside open hours.
+2. `CafePresso → Settings → Reservations`: max party size, how far ahead guests
+   may book, minimum notice, auto-confirm or manual approval, guests per slot
+   (capacity), table turn time, closed weekdays. Slot length and the cut-off
+   before closing are on `CafePresso → Opening hours`.
+3. `CafePresso → Opening hours`: guests can only book inside open hours.
 4. Guests submit name, phone, date, time, party size (and table if enabled).
 5. `CafePresso → Reservations` is a day sheet: one row per time, one column per
    table. A booking sits in the column of the table it holds and stays there for
@@ -142,18 +154,21 @@ deltas. Quantity and options are always re-checked on the server.
    immediately. The buttons offered are only the legal next steps — you cannot
    seat somebody who was never confirmed, and a cancelled booking is final; a
    guest marked **No show** can still be seated if they turn up.
-7. To move a booking (a guest calls to come later), use **Move** on its row: type
-   the new time and save. The same table is kept when it is still free, and the
-   request is refused if it is not.
+7. To move a booking (a guest calls to come later), use **Move** on its row:
+   pick the new date and time, and a table if you want a different one, then
+   save. The same table is kept when it is still free, and the request is refused
+   if it is not.
 8. To take a booking on the phone, use **Add a booking** at the bottom of the
    screen: it is always confirmed, skips the minimum-notice rule (you are the one
    answering the phone) and is not rate limited.
 9. Guests get a link with a code they can use to see and cancel their own
    booking. Nothing else about them is exposed by that link.
 10. When the *Reservations* feature is switched off, the booking page explains
-    that online booking is closed and shows your phone/WhatsApp instead of a form.
+    that online booking is closed and shows your phone number instead of a form.
 11. The system refuses double bookings for the same table and time, and also
-    enforces the seats-per-slot cap — even under simultaneous requests.
+    enforces the seats-per-slot cap — even under simultaneous requests. A
+    cancelled booking gives its table back immediately, so the next guest can
+    book it.
 
 **Running without tables.** You may leave `CafePresso → Tables` empty. Reservations
 then work in *capacity-only* mode: the seats-per-slot cap is the only limit and
@@ -162,11 +177,18 @@ door. Add tables whenever you are ready; nothing is lost.
 
 ---
 
-## 7. Gallery & contact messages
+## 7. Contact messages
 
-* Gallery items are grouped by category and can be reordered.
-* Contact form submissions are stored in `CafePresso → Messages` and emailed to
-  the addresses in *Settings → Notifications*. Each message can be marked handled.
+The contact form (`/contact`, or `[cafecore_contact_form]`) sends each message as
+a notification: an admin notice at the top of your WordPress screens and an email
+to the addresses in `CafePresso → Settings → Notifications`, when the *Contact
+message* event is on. Pending notices are listed on `CafePresso → Notifications`,
+where they can be dismissed. Messages are not stored as posts.
+
+To cut down on spam, the form has a honeypot field, and
+`Settings → Advanced → Contact form messages per hour per visitor` limits how
+often one visitor can send (20 per hour by default). Messages beyond the limit
+are dropped silently.
 
 ---
 
@@ -175,40 +197,45 @@ door. Add tables whenever you are ready; nothing is lost.
 CafePresso does not add a theme Customizer panel. Set the site-wide logo, fonts,
 colors, header/footer and container width in the active theme or Elementor. The
 plugin's own menu and forms have accessible component styles that work with
-Hello Elementor and other themes. Demo presets populate CafePresso business/menu
-data; they do not install a theme or create a full theme homepage.
+Hello Elementor and other themes, and they do not overwrite the theme's own
+design.
 
 **If you choose custom colors, check contrast before going live.** Text should
 reach at least 4.5:1 against its background; focus indicators should remain
 visible. Text on a photo needs a dark overlay behind it.
----
-
-## 9. Demos
-
-`CafePresso → Dashboard → Demos`: *Minimal Cafe*, *Dark Coffee*, *Modern Cafe*.
-Import is step-by-step, resumable, and **idempotent** — importing twice updates
-the previously imported items instead of duplicating them. Nothing that already
-exists on your site is replaced silently; you are shown what will be created.
 
 ---
 
-## 10. Data safety
+## 9. Data safety
 
 * Switching theme does **not** delete your menu, orders or reservations.
 * Deactivating the plugin does not delete data.
 * Uninstalling the plugin keeps data by default. Only if you tick
-  *Settings → Advanced → Delete all data on uninstall* (with the warning shown)
+  *Settings → General → Delete all data on uninstall* (with the warning shown)
   will uninstall remove it. Take a backup first.
 
 ---
 
-## 11. FAQ
+## 10. FAQ
 
 **Do I need WooCommerce?** Yes. Install and activate WooCommerce before activating CafePresso. Menu items can link to published simple WooCommerce products; CafePresso-specific categories and options stay on the menu entry.
 **Do I need Elementor?** No — templates and shortcodes work; Elementor is only
-for drag-and-drop page building with the 18 CafePresso widgets.
-**Why do my prices show without decimals?** Currency formatting follows your active WooCommerce currency and the CafePresso display settings.
-**Persian digits everywhere?** `Settings → General → Numeral system`. Inputs stay
-in Latin digits on purpose so numbers remain valid.
-**Reservations in the wrong time?** Set the site timezone in
-*Settings → General → Timezone*.
+for drag-and-drop page building with the 17 CafePresso widgets.
+**Why do my prices show without decimals, and where is the currency symbol?**
+CafePresso prints whole amounts with the code of your active WooCommerce
+currency next to them (change it in *WooCommerce → Settings → General*). It adds
+no symbol and no decimals of its own.
+**Persian digits everywhere?** `Settings → General → Numerals` switches the
+numbers CafePresso prints to Persian digits. What guests type is accepted in
+either system: Persian and Arabic digits in a price, phone number, search box or
+order number are read correctly.
+**Persian (Jalali) dates?** `Settings → General → Date format`. Jalali is the
+default: the dates guests read on the reservation form, in booking
+confirmations and in notifications are printed in the Persian calendar.
+Choose Gregorian to keep WordPress's own date formatting.
+**Reservations in the wrong time?** The plugin uses the site timezone from
+*WordPress → Settings → General → Timezone*.
+**Something stopped working and nobody was told?** Turn on
+`Settings → General → Debug mode`: the errors CafePresso contains on purpose
+(a notification channel that fails, an order a gateway breaks) are then written
+to the PHP error log, with anything that looks like a password or key removed.

@@ -345,17 +345,23 @@ $expect( 'option group post type is registered', post_type_exists( 'cp_option_gr
 $expect( 'every module in the boot list loaded', array() === \CafePresso\CafeCore\Core\Diagnostics::problems() );
 
 global $shortcode_tags;
-$expect( 'the front-end shortcodes are registered', isset( $shortcode_tags['cafecore_menu'], $shortcode_tags['cafecore_contact_form'], $shortcode_tags['cafecore_gallery'], $shortcode_tags['cafecore_order_tracking'] ) );
+$expect( 'the front-end shortcodes are registered', isset( $shortcode_tags['cafecore_menu'], $shortcode_tags['cafecore_contact_form'], $shortcode_tags['cafecore_order_tracking'] ) );
 $expect( 'the admin screens are registered', function_exists( 'cafecore_admin_menu' ) || has_action( 'admin_menu' ) );
 
-// The installer is the whole phase 7 story: run it against a real database.
-$report = \CafePresso\CafeCore\Demo\Installer::install( 'coffee-shop' );
-$expect( 'the coffee-shop preset installs', is_array( $report ) );
-$expect( 'the preset created products', is_array( $report ) && $report['products']['created'] > 0 );
-$expect( 'the preset created tables', is_array( $report ) && $report['tables']['created'] > 0 );
+// A menu item and a table are created by hand, the way an owner does it: the
+// plugin no longer ships a demo installer, so this is the only way to prove the
+// storage works against a real database.
+$seed_item = wp_insert_post(
+	array(
+		'post_type'   => \CafePresso\CafeCore\Products\ProductPostType::POST_TYPE,
+		'post_status' => 'publish',
+		'post_title'  => 'Smoke Espresso',
+	)
+);
+$expect( 'a menu item can be created', $seed_item > 0 );
 
-$second = \CafePresso\CafeCore\Demo\Installer::install( 'coffee-shop' );
-$expect( 'installing twice creates no second menu', is_array( $second ) && 0 === $second['products']['created'] );
+$seed_table = \CafePresso\CafeCore\Reservations\TableRepository::save( array( 'name' => 'Table 1', 'capacity' => 4 ) );
+$expect( 'a table can be created', is_int( $seed_table ) && $seed_table > 0 );
 
 $linked_menu_id = wp_insert_post(
 	array(
@@ -521,7 +527,7 @@ flush_rewrite_rules( false );
 // server has no rewrite rules, so a pretty URL like /menu/ is answered with the
 // front page and a "200" there would prove nothing. `?page_id=` is what WordPress
 // itself links to on a fresh install, so that is what gets requested.
-foreach ( array( 'menu', 'reservations', 'gallery', 'contact', 'tracking' ) as $key ) {
+foreach ( array( 'menu', 'reservations', 'contact', 'tracking' ) as $key ) {
 	$url = \CafePresso\CafeCore\Helpers\Pages::url( (string) $key );
 	echo ( '' !== $url ? 'URL ' . $key . ' ' . $url : 'URL ' . $key . ' MISSING' ) . "\n";
 }
@@ -568,8 +574,8 @@ http_check() {
 http_check "front page" "http://127.0.0.1:$SMOKE_PORT/"
 http_check "a missing post is a 404" "http://127.0.0.1:$SMOKE_PORT/?p=999999" 404
 
-# The five provisioned pages, at the permalinks WordPress itself generated.
-for key in menu reservations gallery contact tracking; do
+# The four provisioned pages, at the permalinks WordPress itself generated.
+for key in menu reservations contact tracking; do
 	url="$(grep -o "URL $key .*" "$SMOKE_DIR/assert.out" | sed "s|URL $key ||" | tr -d '\r')"
 
 	if [ -z "$url" ]; then
@@ -583,7 +589,6 @@ for key in menu reservations gallery contact tracking; do
 
 	case "$key" in
 		contact) marker='cafecore-contact-page' ;;
-		gallery) marker='cafecore-gallery' ;;
 		reservations) marker='cafecore-reservation' ;;
 		tracking) marker='cafecore-track' ;;
 		menu) marker='cafecore-menu' ;;

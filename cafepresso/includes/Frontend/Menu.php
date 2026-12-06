@@ -223,8 +223,7 @@ final class Menu {
 
 		$data = array(
 			// The template must not call the network or build query strings itself,
-			// so the two pieces of behaviour it needs arrive as closures.
-			'whatsapp_link'  => array( self::class, 'whatsapp_link' ),
+			// so the behaviour it needs arrives as closures.
 			'cart_count'     => \CafePresso\CafeCore\Orders\Cart::totals()['quantity'],
 			'search_text'    => static function ( array $item ): string {
 				return self::search_text( $item );
@@ -243,7 +242,10 @@ final class Menu {
 			'currency'       => PriceResolver::currency(),
 			'ordering'       => self::ordering_available(),
 			'order_action'   => self::ordering_available() ? admin_url( 'admin-post.php' ) : '',
-			'whatsapp'       => (bool) Settings::get( 'menu.enable_whatsapp', true ),
+			// A guest who scanned the sticker on their table keeps it: the order
+			// link carries the table through to the checkout, where the table
+			// field is filled in for them.
+			'checkout_url'   => self::checkout_url(),
 			'empty_message'  => __( 'No items match your choice yet.', 'cafepresso' ),
 		);
 
@@ -255,7 +257,31 @@ final class Menu {
 		 */
 		$data = (array) apply_filters( 'cafecore/frontend/menu/data', $data, $args );
 
+		// The controller for this markup. The cards may also carry an add-to-order
+		// form, which has a controller of its own.
+		Assets::controller( Assets::MENU_HANDLE );
+
+		if ( ! empty( $data['ordering'] ) ) {
+			Assets::controller( Assets::ORDER_HANDLE );
+		}
+
 		return View::render( 'menu.php', $data );
+	}
+
+	/**
+	 * The checkout URL, with the scanned table when there is one.
+	 *
+	 * @return string
+	 */
+	public static function checkout_url(): string {
+		$url  = \CafePresso\CafeCore\Frontend\Checkout::page_url();
+		$code = ScannedTable::code();
+
+		if ( '' === $code || '' === $url ) {
+			return $url;
+		}
+
+		return add_query_arg( ScannedTable::QUERY_VAR, rawurlencode( $code ), $url );
 	}
 
 	/**
@@ -586,27 +612,21 @@ final class Menu {
 
 	/**
 	 * Search across the name, the summary and the category names. Uses
-	 * `mb_stripos` when available so Persian text matches case-insensitively.
+	 * Both sides go through `Str::search_key()` first, so case, the Arabic and
+	 * Persian spellings of a letter, and the digits do not decide the match.
 	 *
 	 * @param array  $item   Normalised item.
 	 * @param string $needle Search term.
 	 * @return bool
 	 */
 	private static function matches( array $item, string $needle ): bool {
-		$haystack = implode(
-			' ',
-			array_merge(
-				array( (string) $item['name'], (string) $item['excerpt'] ),
-				(array) $item['categories'],
-				(array) $item['allergens']
-			)
-		);
+		$needle = Str::search_key( $needle );
 
-		if ( function_exists( 'mb_stripos' ) ) {
-			return false !== mb_stripos( $haystack, $needle, 0, 'UTF-8' );
+		if ( '' === $needle ) {
+			return true;
 		}
 
-		return false !== stripos( $haystack, $needle );
+		return false !== strpos( self::search_text( $item ), $needle );
 	}
 
 	/**
@@ -662,7 +682,8 @@ final class Menu {
 	}
 
 	/**
-	 * Lower-cased haystack for the client-side search.
+	 * Haystack for the search, as it is written into `data-search` for the
+	 * client-side filter and compared against on the server.
 	 *
 	 * @param array<string,mixed> $item Normalised item.
 	 * @return string
@@ -677,29 +698,7 @@ final class Menu {
 			)
 		);
 
-		return function_exists( 'mb_strtolower' ) ? mb_strtolower( $haystack, 'UTF-8' ) : strtolower( $haystack );
-	}
-
-	/**
-	 * Pre-filled WhatsApp link for one product, '' when no number is configured.
-	 *
-	 * @param string $product_name Product name.
-	 * @return string
-	 */
-	public static function whatsapp_link( string $product_name ): string {
-		$number = preg_replace( '/\D+/', '', (string) Settings::get( 'contact.whatsapp', '' ) );
-
-		if ( ! is_string( $number ) || '' === $number ) {
-			return '';
-		}
-
-		$message = sprintf(
-			/* translators: %s: product name. */
-			__( 'Hello! I would like to ask about “%s” from your menu.', 'cafepresso' ),
-			$product_name
-		);
-
-		return 'https://wa.me/' . $number . '?text=' . rawurlencode( $message );
+		return Str::search_key( $haystack );
 	}
 
 	/**

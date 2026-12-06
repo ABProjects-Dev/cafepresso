@@ -11,7 +11,6 @@ namespace CafePresso\CafeCore\Elementor\Widgets;
 
 use CafePresso\CafeCore\Core\Settings;
 use CafePresso\CafeCore\Elementor\BaseWidget;
-use CafePresso\CafeCore\Elementor\Data;
 use CafePresso\CafeCore\Helpers\Pages;
 use CafePresso\CafeCore\Helpers\Sanitizer;
 use CafePresso\CafeCore\Reservations\Rules;

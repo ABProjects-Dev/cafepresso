@@ -1,6 +1,6 @@
 # CafePresso — Development status
 
-CafePresso 2.0 is a single installable WordPress plugin. The old CafePress theme has been removed from the source tree and release packaging. The plugin can be developed and tested with Hello Elementor as the active theme.
+CafePresso 2.0.x is a single installable WordPress plugin. The old CafePress theme has been removed from the source tree and release packaging. The plugin can be developed and tested with Hello Elementor as the active theme.
 
 ## Project structure
 
@@ -29,7 +29,7 @@ The WordPress smoke fetches WordPress 6.7, SQLite integration and Hello Elemento
 - Real browser visual review, especially Persian RTL at mobile/tablet/desktop sizes, plus screen-reader testing.
 - Live WooCommerce checkout/order lifecycle and compatibility against the actual Hello Elementor/Elementor versions intended for deployment.
 - Manual security checks requiring an HTTP staging site (parallel reservation requests, contact throttling, malicious upload attempts).
-- Real SMTP/SMS/WhatsApp delivery and payment gateway integration; provider accounts and credentials are required.
+- Real SMTP/SMS delivery and payment gateway integration; provider accounts and credentials are required.
 - Full PHP/WordPress/WooCommerce/Elementor/MySQL/MariaDB compatibility matrix.
 - Independent Persian editorial review.
 

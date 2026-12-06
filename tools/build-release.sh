@@ -94,7 +94,7 @@ if unzip -tq "$ARCHIVE" >/dev/null 2>&1; then ok "archive is not corrupt"; else 
 listing="$(unzip -Z1 "$ARCHIVE")"
 top="$(printf '%s\n' "$listing" | head -1 | cut -d/ -f1)"
 if [ "$top" = cafepresso ]; then ok "single top-level cafepresso/ directory"; else bad "unexpected archive root: $top"; fi
-for required in cafepresso.php uninstall.php includes/Core/Plugin.php templates/page-menu.php templates/page-reservations.php templates/page-checkout.php assets/css/tokens.css assets/css/frontend.css languages/cafepresso-fa_IR.mo LICENSE release-2.0.0.md; do
+for required in cafepresso.php uninstall.php includes/Core/Plugin.php templates/page-menu.php templates/page-reservations.php templates/page-checkout.php assets/css/tokens.css assets/css/frontend.css languages/cafepresso-fa_IR.mo LICENSE "release-$VERSION.md"; do
 	case "$listing" in
 		*"cafepresso/$required"*) ok "required file $required present" ;;
 		*) bad "required file $required missing" ;;

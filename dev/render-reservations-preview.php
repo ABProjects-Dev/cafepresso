@@ -69,10 +69,10 @@ Settings::update(
 			'form_rate_limit'    => 5,
 		),
 		'general'      => array(
-			'business_name'   => 'Kafé Neshiman',
-			'phone'           => '021 8877 6655',
-			'numeral_system'  => 'latin',
+			'business_name'  => 'Kafé Neshiman',
+			'numeral_system' => 'latin',
 		),
+		'contact'      => array( 'phone' => '021 8877 6655' ),
 	)
 );
 

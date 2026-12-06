@@ -411,10 +411,13 @@ final class ProductMetaBoxes {
 						if ( ! is_object( $linked_product ) || ! method_exists( $linked_product, 'get_id' ) || ! method_exists( $linked_product, 'get_name' ) ) {
 							continue;
 						}
-						$linked_id = (int) $linked_product->get_id();
-						if ( null === ProductMeta::woocommerce_product_by_id( $linked_id ) ) {
+						// The product is already loaded: decide on it, instead of
+						// asking the shop for the same product two hundred times.
+						if ( ! ProductMeta::is_linkable_product( $linked_product ) ) {
 							continue;
 						}
+
+						$linked_id = (int) $linked_product->get_id();
 						?>
 						<option value="<?php echo esc_attr( (string) $linked_id ); ?>" <?php selected( $wc_id, $linked_id ); ?>><?php echo esc_html( '#' . $linked_id . ' — ' . $linked_product->get_name() ); ?></option>
 					<?php endforeach; ?>
@@ -534,11 +537,11 @@ final class ProductMetaBoxes {
 	public function save( $post_id, $post ): void {
 		$post_id = (int) $post_id;
 
-		if ( ! isset( $_POST['cafecore_product_nonce'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		if ( ! Input::has_post( 'cafecore_product_nonce' ) ) {
 			return;
 		}
 
-		if ( ! wp_verify_nonce( sanitize_key( wp_unslash( (string) $_POST['cafecore_product_nonce'] ) ), self::NONCE ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		if ( ! wp_verify_nonce( sanitize_key( Input::post_raw( 'cafecore_product_nonce' ) ), self::NONCE ) ) {
 			return;
 		}
 
@@ -564,8 +567,10 @@ final class ProductMetaBoxes {
 		$values = array(
 			ProductMeta::PRICE         => Input::post_string( 'cp_price', '0' ),
 			ProductMeta::SALE_PRICE    => Input::post_string( 'cp_sale_price', '0' ),
-			ProductMeta::SALE_START    => Input::post_string( 'cp_sale_start' ),
-			ProductMeta::SALE_END      => Input::post_string( 'cp_sale_end' ),
+			// The inputs show the site's clock, so what comes back is the site's
+			// clock; the stored value is UTC.
+			ProductMeta::SALE_START    => ProductMeta::local_to_utc( Input::post_string( 'cp_sale_start' ) ),
+			ProductMeta::SALE_END      => ProductMeta::local_to_utc( Input::post_string( 'cp_sale_end' ) ),
 			ProductMeta::STOCK         => Input::post_key( 'cp_stock_status', ProductMeta::STOCK_IN ),
 			ProductMeta::PREP_TIME     => Input::post_int( 'cp_prep_time', 0, 600, 0 ),
 			ProductMeta::BADGE         => Input::post_string( 'cp_badge' ),

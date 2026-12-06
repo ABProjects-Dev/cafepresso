@@ -46,7 +46,7 @@ $cafecore_base = admin_url( 'admin.php?page=cafecore-orders' );
 
 	<?php if ( ! $woocommerce ) : ?>
 		<div class="notice notice-warning"><p>
-			<?php esc_html_e( 'WooCommerce is not active. Guests can browse the menu and send their order on WhatsApp, but online orders are not being taken.', 'cafepresso' ); ?>
+			<?php esc_html_e( 'WooCommerce is not active. Guests can browse the menu, but online orders are not being taken.', 'cafepresso' ); ?>
 		</p>
 		<p>
 			<a class="button" href="<?php echo esc_url( admin_url( 'plugin-install.php?s=woocommerce&tab=search&type=term' ) ); ?>"><?php esc_html_e( 'Install WooCommerce', 'cafepresso' ); ?></a>

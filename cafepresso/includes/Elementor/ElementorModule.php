@@ -97,7 +97,6 @@ final class ElementorModule {
 			'EmailUrlTag',
 			'AddressTag',
 			'MapUrlTag',
-			'WhatsAppUrlTag',
 			'MenuUrlTag',
 			'ReservationsUrlTag',
 		);

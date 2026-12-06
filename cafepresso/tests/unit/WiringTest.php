@@ -140,7 +140,8 @@ test( 'Wiring: the post type capability map is filterable', function () {
 	$map = PostTypeCaps::map();
 
 	Assert::same( Capabilities::MANAGE_MENU, $map['cp_menu_item'] );
-	Assert::same( Capabilities::MANAGE_SETTINGS, $map['cp_message'] );
+	Assert::same( Capabilities::MANAGE_MENU, $map['cp_option_group'] );
+	Assert::same( array( 'cp_menu_item', 'cp_option_group' ), array_keys( $map ), 'only registered post types are mapped' );
 } );
 
 /*
@@ -220,4 +221,40 @@ test( 'Phase 9: a module that cannot be resolved is reported, not swallowed', fu
 	\CafePresso\CafeCore\Core\Diagnostics::clear();
 
 	Assert::false( \CafePresso\CafeCore\Core\Diagnostics::has_problems(), 'clearing forgets it' );
+} );
+
+test( 'Diagnostics: debug mode writes one redacted line, and nothing when it is off', function () {
+	cafecore_test_reset();
+
+	$lines = array();
+
+	// Returning '' drops the line, so the test itself writes no error log.
+	add_filter(
+		'cafecore/diagnostics/log',
+		static function ( $line ) use ( &$lines ) {
+			$lines[] = $line;
+
+			return '';
+		}
+	);
+
+	$error = new RuntimeException( 'gateway said: api_key=sk_live_12345' );
+
+	Assert::false( \CafePresso\CafeCore\Core\Diagnostics::debug_enabled(), 'off unless the site asks' );
+
+	\CafePresso\CafeCore\Core\Diagnostics::log( 'off', $error );
+
+	Assert::same( array(), $lines, 'nothing is written when debug mode is off' );
+
+	\CafePresso\CafeCore\Core\Settings::update( array( 'general' => array( 'debug_mode' => true ) ) );
+
+	Assert::true( \CafePresso\CafeCore\Core\Diagnostics::debug_enabled() );
+
+	\CafePresso\CafeCore\Core\Diagnostics::log( "two\nlines", $error );
+
+	Assert::same( 1, count( $lines ) );
+	Assert::contains( 'two lines', $lines[0], 'a line break cannot forge a second log line' );
+	Assert::contains( 'RuntimeException', $lines[0] );
+	Assert::contains( 'api_key=[redacted]', $lines[0] );
+	Assert::false( strpos( $lines[0], 'sk_live_12345' ) !== false, 'a key never reaches the log' );
 } );

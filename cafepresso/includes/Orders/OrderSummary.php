@@ -1,6 +1,6 @@
 <?php
 /**
- * Invoice rows and the WhatsApp order message.
+ * Invoice rows and the plain-text order message.
  *
  * Both are plain string work over an already-priced order, so they are built here
  * from arrays rather than from a WC_Order: that keeps the invoice printable when
@@ -15,7 +15,6 @@ namespace CafePresso\CafeCore\Orders;
 
 use CafePresso\CafeCore\Core\Settings;
 use CafePresso\CafeCore\Helpers\Numbers;
-use CafePresso\CafeCore\Helpers\Sanitizer;
 use CafePresso\CafeCore\Products\PriceResolver;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -120,10 +119,10 @@ final class OrderSummary {
 	}
 
 	/**
-	 * Plain-text invoice body, used by the print view and by the WhatsApp message.
+	 * Plain-text invoice body, used by the print view.
 	 *
-	 * Deliberately ASCII-free of markup: it is the same text on a thermal printer,
-	 * in WhatsApp, and inside an <pre>.
+	 * Deliberately free of markup: it is the same text on a thermal printer and
+	 * inside an <pre>.
 	 *
 	 * @param array<string,mixed> $order {reference,created,service,destination,customer,phone,note,rows,totals}.
 	 * @return string
@@ -173,34 +172,8 @@ final class OrderSummary {
 	}
 
 	/**
-	 * `https://wa.me/<number>?text=…` for sending an order to the cafe.
-	 *
-	 * Returns '' when no WhatsApp number is configured, so callers can hide the
-	 * button instead of rendering a dead link.
-	 *
-	 * @param array<string,mixed> $order Same shape as plain_text().
-	 * @param string              $number Destination number (any human format).
-	 * @return string
-	 */
-	public static function whatsapp_link( array $order, string $number ): string {
-		$to = Sanitizer::whatsapp( $number );
-
-		if ( '' === $to ) {
-			return '';
-		}
-
-		$text = self::plain_text( $order );
-
-		if ( function_exists( 'mb_substr' ) ) {
-			$text = mb_substr( $text, 0, 1800, 'UTF-8' );
-		}
-
-		return 'https://wa.me/' . $to . '?text=' . rawurlencode( $text );
-	}
-
-	/**
-	 * Strips control characters, which would corrupt a receipt and a WhatsApp
-	 * message alike (a form feed inside a product name, for instance).
+	 * Strips control characters, which would corrupt a receipt (a form feed
+	 * inside a product name, for instance).
 	 *
 	 * @param string $text Raw text.
 	 * @return string

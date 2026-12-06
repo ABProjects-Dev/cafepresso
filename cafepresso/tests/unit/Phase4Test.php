@@ -18,6 +18,7 @@ use CafePresso\CafeCore\Frontend\Checkout;
 use CafePresso\CafeCore\Helpers\Pages;
 use CafePresso\CafeCore\Orders\Cart;
 use CafePresso\CafeCore\Orders\OrdersModule;
+use CafePresso\CafeCore\Reservations\TableRepository;
 
 /**
  * Provisions a product and a menu page, the way a real site looks.
@@ -106,6 +107,38 @@ test( 'Phase 4: a filled checkout lists the lines, the fee and the disabled butt
 	Assert::contains( '_wpnonce', $html );
 	Assert::contains( 'order at the counter', $html, 'without a shop the button is replaced by an explanation' );
 	Assert::false( false !== strpos( $html, 'Continue to payment' ), 'no button that leads nowhere' );
+} );
+
+test( 'Phase 4: the table a guest scanned follows them from the menu to the checkout', function () {
+	cafecore_test_reset();
+
+	$product = cafecore_phase4_site();
+
+	update_option( 'cafecore_page_checkout', 4242 );
+	$GLOBALS['cafecore_test_permalinks'][4242] = 'https://example.test/checkout/';
+
+	TableRepository::save( array( 'name' => 'Window', 'code' => 'w2', 'capacity' => 2 ) );
+
+	Cart::add( $product, array(), 1 );
+
+	// No table in the URL: the link is the plain checkout, the field is empty.
+	Assert::same( 'https://example.test/checkout/', \CafePresso\CafeCore\Frontend\Menu::checkout_url() );
+	Assert::same( '', ( new Checkout() )->template_data()['table'] );
+
+	// A table QR left `?table=w2` on the menu URL.
+	$_GET['table'] = 'w2';
+
+	Assert::same( 'https://example.test/checkout/?table=w2', \CafePresso\CafeCore\Frontend\Menu::checkout_url() );
+
+	$html = ( new Checkout() )->render();
+
+	Assert::contains( 'name="cafecore_table" maxlength="20" inputmode="numeric" value="w2"', $html, 'the table field starts filled in' );
+
+	// A code that is not a table is ignored rather than echoed into the form.
+	$_GET['table'] = 'no-such-table"><script>';
+
+	Assert::same( 'https://example.test/checkout/', \CafePresso\CafeCore\Frontend\Menu::checkout_url() );
+	Assert::same( '', ( new Checkout() )->template_data()['table'] );
 } );
 
 test( 'Phase 4: the menu offers no order form when ordering is unavailable', function () {
@@ -198,9 +231,6 @@ test( 'Phase 4: the orders screen lists the kitchen columns for an owner', funct
  */
 function cafecore_phase4_menu_data(): array {
 	return array(
-		'whatsapp_link'    => static function (): string {
-			return '';
-		},
 		'search_text'      => static function ( array $item ): string {
 			return (string) $item['name'];
 		},
@@ -221,7 +251,6 @@ function cafecore_phase4_menu_data(): array {
 		'ordering'         => false,
 		'order_action'     => '',
 		'cart_count'       => 0,
-		'whatsapp'         => false,
 		'empty_message'    => 'Nothing yet.',
 	);
 }

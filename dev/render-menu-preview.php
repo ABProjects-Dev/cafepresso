@@ -168,6 +168,20 @@ preview_item(
 	4
 );
 
+// A Persian dish, so the live search can be checked with the Arabic spelling of
+// the same word (the behaviour suite types "كاپوچينو" and expects this one).
+preview_item(
+	'کاپوچینو',
+	45000.0,
+	'قهوه اسپرسو با شیر بخارداده و کف شیر.',
+	11,
+	array(
+		ProductMeta::OPTION_GROUPS => array( $size_group ),
+		ProductMeta::ALLERGENS     => array( 'milk', 'caffeine' ),
+	),
+	8
+);
+
 preview_item(
 	'Saffron & rose tea',
 	30000.0,
@@ -213,7 +227,6 @@ preview_item(
 
 Settings::update(
 	array(
-		'contact' => array( 'whatsapp' => '+98 912 345 6789' ),
 		'menu'    => array(
 			'layout'       => 'grid',
 			'per_page'     => 6,

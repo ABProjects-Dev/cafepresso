@@ -51,6 +51,84 @@ final class Input {
 	}
 
 	/**
+	 * Whether a body field was sent at all.
+	 *
+	 * For "the form that carries this nonce was submitted" checks, where the
+	 * value itself is verified by the caller.
+	 *
+	 * @param string $key Key.
+	 * @return bool
+	 */
+	public static function has_post( string $key ): bool {
+		return isset( $_POST[ $key ] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- presence only, callers verify the nonce.
+	}
+
+	/**
+	 * Body value as an unslashed string, NOT sanitized.
+	 *
+	 * For values with their own verifier (a nonce, a signature): sanitizing them
+	 * here would change what is compared.
+	 *
+	 * @param string $key Key.
+	 * @return string
+	 */
+	public static function post_raw( string $key ): string {
+		$value = self::raw_post( $key );
+
+		return is_scalar( $value ) ? (string) $value : '';
+	}
+
+	/**
+	 * Body value, or the query string when the body has none.
+	 *
+	 * Deliberately not $_REQUEST: that superglobal also carries cookies, so a
+	 * cookie of the same name could stand in for a form field.
+	 *
+	 * @param string $key Key.
+	 * @return string
+	 */
+	public static function request_raw( string $key ): string {
+		$value = self::raw_post( $key );
+
+		if ( null === $value ) {
+			$value = self::raw_get( $key );
+		}
+
+		return is_scalar( $value ) ? (string) $value : '';
+	}
+
+	/**
+	 * Body list, or the query string list when the body has none. Values are
+	 * NOT sanitized here; the consumer sanitizes each leaf.
+	 *
+	 * @param string $key Key.
+	 * @return array<mixed>
+	 */
+	public static function request_array( string $key ): array {
+		$value = self::raw_post( $key );
+
+		if ( null === $value ) {
+			$value = self::raw_get( $key );
+		}
+
+		return is_array( $value ) ? $value : array();
+	}
+
+	/**
+	 * The caller's address, for rate-limit buckets.
+	 *
+	 * Never stored: callers hash it immediately. An unparseable or missing
+	 * address is '' rather than a guess, and a bucket keyed on '' still limits.
+	 *
+	 * @return string
+	 */
+	public static function client_ip(): string {
+		$raw = isset( $_SERVER['REMOTE_ADDR'] ) && is_string( $_SERVER['REMOTE_ADDR'] ) ? $_SERVER['REMOTE_ADDR'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated below.
+
+		return false !== filter_var( $raw, FILTER_VALIDATE_IP ) ? $raw : '';
+	}
+
+	/**
 	 * Query string as plain text.
 	 *
 	 * @param string $key     Key.

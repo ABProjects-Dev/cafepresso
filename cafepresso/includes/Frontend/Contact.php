@@ -13,6 +13,7 @@ use CafePresso\CafeCore\Core\Settings;
 use CafePresso\CafeCore\Helpers\Input;
 use CafePresso\CafeCore\Helpers\Pages;
 use CafePresso\CafeCore\Helpers\Sanitizer;
+use CafePresso\CafeCore\Helpers\Throttle;
 use CafePresso\CafeCore\Helpers\View;
 use CafePresso\CafeCore\Options\OpeningHours;
 
@@ -29,8 +30,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * can send mail, and the page always shows the phone number and the address next
  * to the form, so a failed submission is still a successful visit.
  *
- * Spam handling is deliberately boring: a honeypot field, a per-IP rate limit and
- * `wp_mail()`'s own filters. No captcha, no third-party request on a cafe page.
+ * Spam handling is deliberately boring: a honeypot field, a per-visitor rate
+ * limit and `wp_mail()`'s own filters. No captcha, no third-party request on a
+ * cafe page.
  */
 final class Contact {
 
@@ -86,7 +88,10 @@ final class Contact {
 			array(
 				'business' => Settings::business(),
 				'hours'    => OpeningHours::summary(),
-				'social'   => (array) Settings::get( 'business.social', array() ),
+				// The profiles live under `contact`, with the rest of the ways to
+				// reach the cafe; reading them from `business` printed an empty
+				// list on every site.
+				'social'   => (array) Settings::get( 'contact.social', array() ),
 			),
 			$data
 		);
@@ -114,11 +119,27 @@ final class Contact {
 		if ( '' !== trim( $trap ) ) {
 			wp_safe_redirect( add_query_arg( self::FLAG_SENT, '1', $back ) );
 			$this->stop();
+
+			return;
 		}
 
 		if ( ! wp_verify_nonce( Input::post_string( '_wpnonce' ), self::NONCE ) ) {
 			wp_safe_redirect( add_query_arg( 'cafecore_error', 'nonce', $back ) );
 			$this->stop();
+
+			return;
+		}
+
+		// The rate limit answers exactly like a send. A bot that is told "slow
+		// down" learns that a limit exists and paces itself; one that is thanked
+		// does not. A real guest is nowhere near twenty messages an hour.
+		$bucket = Throttle::key( 'cafecore_contact' );
+
+		if ( ! Throttle::allowed( $bucket, $this->rate_limit() ) ) {
+			wp_safe_redirect( add_query_arg( self::FLAG_SENT, '1', $back ) );
+			$this->stop();
+
+			return;
 		}
 
 		$name    = Sanitizer::text( Input::post_string( 'cafecore_name' ) );
@@ -128,7 +149,13 @@ final class Contact {
 		if ( '' === $name || '' === $message ) {
 			wp_safe_redirect( add_query_arg( 'cafecore_error', 'fields', $back ) );
 			$this->stop();
+
+			return;
 		}
+
+		// Counted only for a message that is actually going out, so a guest who
+		// forgot their name is not charged for the attempt.
+		Throttle::hit( $bucket, HOUR_IN_SECONDS );
 
 		$body = sprintf(
 			/* translators: 1: sender name, 2: sender email, 3: message. */
@@ -180,6 +207,15 @@ final class Contact {
 
 		wp_safe_redirect( add_query_arg( self::FLAG_SENT, '1', $back ) );
 		$this->stop();
+	}
+
+	/**
+	 * Messages one visitor may send per hour.
+	 *
+	 * @return int
+	 */
+	private function rate_limit(): int {
+		return max( 1, (int) Settings::get( 'advanced.contact_rate_limit', 20 ) );
 	}
 
 	/**

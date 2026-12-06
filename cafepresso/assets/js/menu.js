@@ -248,7 +248,11 @@
 
 		var self = this;
 		var update = function () {
-			self.query = (self.search.value || '').trim().toLowerCase();
+			// The same folding the server applied to `data-search`; without it a
+			// Persian word typed with the other keyboard's letters found nothing.
+			self.query = utils.searchKey
+				? utils.searchKey(self.search.value || '')
+				: (self.search.value || '').trim().toLowerCase();
 			self.page = 1;
 			self.render();
 		};

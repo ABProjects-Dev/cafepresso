@@ -54,7 +54,7 @@ final class OptionGroupsPage {
 			wp_send_json_error( array( 'message' => __( 'You are not allowed to do this.', 'cafepresso' ) ), 403 );
 		}
 
-		$preset_id = isset( $_POST['preset_id'] ) ? absint( wp_unslash( $_POST['preset_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified above.
+		$preset_id = Input::post_int( 'preset_id', 0, PHP_INT_MAX, 0 );
 
 		$group = OptionGroup::from_preset( $preset_id );
 

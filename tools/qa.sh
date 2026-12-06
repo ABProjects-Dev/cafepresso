@@ -57,28 +57,46 @@ else
 	fail "lint failed"
 fi
 
+# The WASM PHP build exits 0 whatever the script does — tools/lint-php.sh says
+# the same about `-l` — so a gate's exit code alone is not trusted here either.
+# A gate passes only when it exits 0 *and* prints its own verdict line. Keep the
+# pattern in step with the tool when a gate is added.
+php_gate() {
+	local label="$1" verdict="$2"
+	shift 2
+
+	local out status
+	out="$("${PHP_ENV[@]}" "$PHP_BIN" "$@" 2>&1)"
+	status=$?
+	printf '%s\n' "$out"
+
+	if [ "$status" -ne 0 ] || ! printf '%s\n' "$out" | grep -qE "$verdict"; then
+		fail "$label failed"
+	fi
+}
+
 step "2/8 Standards"
-if "${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/tools/check-standards.php"; then :; else fail "standards failed"; fi
+php_gate "standards" '^OK: [0-9]+ files, [0-9]+ rule groups, 0 findings$' "$ROOT/tools/check-standards.php"
 
 step "3/8 Translations"
 # A dropped %s or a renamed catalogue turns a page into English or a price into
 # "Array" and no lint catches it, so both halves are checked here: the committed
 # .po must match the source strings (tools/build-fa.php --check), and every
 # translation must carry the same format specifiers as its original.
-if "${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/tools/build-fa.php" --check; then :; else fail "translation catalogues are stale"; fi
-if "${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/tools/check-i18n.php"; then :; else fail "translations failed"; fi
+php_gate "translation catalogues" '^Persian check: catalogues are current and complete\.$' "$ROOT/tools/build-fa.php" --check
+php_gate "translations" '^Translation check passed: [0-9]+ strings\.$' "$ROOT/tools/check-i18n.php"
 
 step "4/8 Unit suite"
-if "${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/tools/run-tests.php"; then :; else fail "tests failed"; fi
+php_gate "tests" '^Result: [0-9]+ passed, 0 failed, [0-9]+ assertions$' "$ROOT/tools/run-tests.php"
 
 step "5/8 Accessibility"
-if "${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/tools/check-accessibility.php" --self-test; then :; else fail "accessibility failed"; fi
+php_gate "accessibility" '^OK: [0-9]+ screens, [0-9]+ stylesheets, 0 findings$' "$ROOT/tools/check-accessibility.php" --self-test
 
 step "6/8 Contrast"
-if "${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/tools/check-contrast.php"; then :; else fail "contrast failed"; fi
+php_gate "contrast" '^OK: [0-9]+ colour pairs meet WCAG 2\.1 AA' "$ROOT/tools/check-contrast.php"
 
 step "7/8 Responsive"
-if "${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/tools/check-responsive.php" --self-test; then :; else fail "responsive failed"; fi
+php_gate "responsive" '^OK: [0-9]+ stylesheets, [0-9]+ declarations, nothing forces a [0-9]+px viewport wider$' "$ROOT/tools/check-responsive.php" --self-test
 
 step "8/8 Behaviour (jsdom)"
 if [ "$RUN_JS" -eq 0 ]; then
@@ -90,8 +108,8 @@ elif ! node -e "require.resolve('jsdom')" >/dev/null 2>&1; then
 else
 	# The behaviour pass needs the renderers' output; regenerate it so a stale
 	# preview cannot make the pass look green.
-	"${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/dev/render-menu-preview.php" "$ROOT/dev/menu-preview" >/dev/null
-	"${PHP_ENV[@]}" "$PHP_BIN" "$ROOT/dev/render-reservations-preview.php" "$ROOT/dev/reservations-preview" >/dev/null
+	php_gate "menu preview" '^Wrote .*/index\.html \([0-9]+ bytes\)' "$ROOT/dev/render-menu-preview.php" "$ROOT/dev/menu-preview"
+	php_gate "reservations preview" '^Wrote .*\.html' "$ROOT/dev/render-reservations-preview.php" "$ROOT/dev/reservations-preview"
 	if node "$ROOT/tools/check-behaviour.js"; then :; else fail "behaviour failed"; fi
 fi
 

@@ -15,9 +15,9 @@ declare(strict_types=1);
 
 use CafePresso\CafeCore\Core\Settings;
 use CafePresso\CafeCore\Notifications\Channels\AdminChannel;
+use CafePresso\CafeCore\Notifications\Channels\Channel;
 use CafePresso\CafeCore\Notifications\Channels\EmailChannel;
 use CafePresso\CafeCore\Notifications\Channels\SmsChannel;
-use CafePresso\CafeCore\Notifications\Channels\WhatsAppChannel;
 use CafePresso\CafeCore\Notifications\Dispatcher;
 use CafePresso\CafeCore\Notifications\Event;
 use CafePresso\CafeCore\Notifications\Log;
@@ -340,62 +340,6 @@ test( 'Notifications: an API key never reaches an error message', function () {
 	Assert::contains( '[redacted]', $result['error'] );
 } );
 
-test( 'Notifications: WhatsApp defaults to a link, not an automatic send', function () {
-	cafecore_phase8_site();
-
-	$channel = new WhatsAppChannel();
-	$event   = cafecore_phase8_event();
-
-	Assert::true( $channel->supports( $event ) );
-	Assert::same( '', $channel->skip_reason( $event ) );
-
-	$link = $channel->link( $event );
-
-	Assert::contains( 'https://wa.me/989123456789', $link );
-	Assert::contains( 'text=', $link );
-
-	$result = $channel->send( $event );
-
-	Assert::true( $result['ok'] );
-	Assert::same( 0, count( $GLOBALS['cafecore_test_http'] ), 'link mode never touches the network' );
-} );
-
-test( 'Notifications: automatic WhatsApp needs a token before it sends', function () {
-	cafecore_phase8_site(
-		array(
-			'whatsapp_auto'     => true,
-			'whatsapp_token'    => '',
-			'whatsapp_phone_id' => '',
-		)
-	);
-
-	$channel = new WhatsAppChannel();
-
-	Assert::false( $channel->supports( cafecore_phase8_event() ) );
-	Assert::contains( 'API token', $channel->skip_reason( cafecore_phase8_event() ) );
-
-	Settings::update(
-		array(
-			'notifications' => array(
-				'whatsapp_auto'     => true,
-				'whatsapp_token'    => 'token',
-				'whatsapp_phone_id' => '12345',
-			),
-		)
-	);
-
-	$GLOBALS['cafecore_test_http_response'] = array(
-		'response' => array( 'code' => 400 ),
-		'body'     => '{"error":{"message":"template required"}}',
-	);
-
-	$result = ( new WhatsAppChannel() )->send( cafecore_phase8_event() );
-
-	Assert::false( $result['ok'] );
-	Assert::contains( 'template required', $result['error'] );
-	Assert::contains( 'graph.facebook.com', $GLOBALS['cafecore_test_http'][0]['url'] );
-} );
-
 test( 'Notifications: a dispatch reaches every enabled channel once', function () {
 	cafecore_phase8_site();
 
@@ -561,6 +505,88 @@ test( 'Notifications: the queue expires rather than sending yesterday news', fun
 	Assert::same( array(), Retry::queue() );
 } );
 
+test( 'Notifications: the log pages past the first screen and counts the whole log', function () {
+	cafecore_phase8_site();
+
+	$event = cafecore_phase8_event();
+	$ids   = array();
+
+	// 260 rows, so the "newest 200" window is smaller than the log.
+	for ( $i = 0; $i < 260; $i++ ) {
+		$ids[] = Log::record( $event, 'email', 0 === $i % 2 ? Log::STATUS_SENT : Log::STATUS_QUEUED, '' );
+	}
+
+	$first = Log::recent( 50, 0 );
+	$third = Log::recent( 50, 100 );
+
+	Assert::same( 50, count( $first ) );
+	Assert::same( 50, count( $third ), 'a page after the first one is not empty' );
+	Assert::same( $ids[259], (int) $first[0]['id'], 'newest first' );
+	Assert::same( $ids[159], (int) $third[0]['id'], 'and the offset is applied by the query' );
+	Assert::same( 10, count( Log::recent( 50, 250 ) ), 'the last page holds what is left' );
+	Assert::same( array(), Log::recent( 50, 260 ) );
+
+	// Counts are for the whole log, not for the newest screenful.
+	$counts = Log::counts();
+
+	Assert::same( 130, $counts['sent'] );
+	Assert::same( 130, $counts['queued'] );
+	Assert::same( 0, $counts['failed'] );
+
+	// A queued row older than the newest 200 is still retried.
+	$oldest = Log::retryable( 200 );
+
+	Assert::same( 130, count( $oldest ) );
+	Assert::same( $ids[1], (int) $oldest[0]['id'], 'oldest first, so the oldest failure goes first' );
+} );
+
+test( 'Notifications: a retry that has used its attempts is not offered again', function () {
+	cafecore_phase8_site();
+
+	$event = cafecore_phase8_event();
+	$fresh = Log::record( $event, 'email', Log::STATUS_QUEUED, '' );
+	$spent = Log::record( $event, 'email', Log::STATUS_QUEUED, '' );
+	$done  = Log::record( $event, 'email', Log::STATUS_SENT, '' );
+
+	Log::finish( $spent, false, 'boom' );
+	Log::finish( $spent, false, 'boom' );
+	Log::finish( $spent, false, 'boom' );
+
+	$retryable = Log::retryable( 10 );
+
+	Assert::same( 1, count( $retryable ) );
+	Assert::same( $fresh, (int) $retryable[0]['id'] );
+	Assert::true( $done > 0 );
+} );
+
+test( 'Notifications: an expired retry is removed from the stored queue, not just hidden', function () {
+	cafecore_test_reset();
+
+	$event = cafecore_phase8_event();
+	$id    = Log::record( $event, 'email', Log::STATUS_QUEUED, 'fail' );
+
+	Retry::add( $id, $event, 'email' );
+
+	// Time passes; nothing else touches the queue.
+	$stored = get_option( Retry::OPTION, array() );
+	$stored[ $id ]['added_at'] = time() - ( Retry::TTL + 60 );
+	update_option( Retry::OPTION, $stored, false );
+
+	Assert::same( array(), Retry::queue() );
+	Assert::same( array(), get_option( Retry::OPTION, array() ), 'the guest\'s message is gone from the option too' );
+
+	// The write lock is released again.
+	Assert::false( array_key_exists( Retry::OPTION . '_lock', $GLOBALS['cafecore_test_options'] ) );
+
+	// And a stale lock does not wedge the queue.
+	$GLOBALS['cafecore_test_options'][ Retry::OPTION . '_lock' ] = time() - ( Retry::LOCK_TTL + 5 );
+
+	Retry::add( $id, $event, 'email' );
+
+	Assert::same( 1, count( Retry::queue() ) );
+	Assert::false( array_key_exists( Retry::OPTION . '_lock', $GLOBALS['cafecore_test_options'] ) );
+} );
+
 test( 'Notifications: a stored event survives the round trip', function () {
 	cafecore_test_reset();
 
@@ -666,6 +692,114 @@ test( 'Notifications: a confirmation says exactly that, and a cancellation says 
 	Assert::false( \CafePresso\CafeCore\Helpers\Str::contains( $cancelled['message'], 'Change or cancel' ), 'a cancelled booking offers no cancel link' );
 } );
 
+test( 'Notifications: a channel that throws is contained, recorded and explained in the log', function () {
+	cafecore_phase8_site();
+
+	$broken = new class() implements Channel {
+		/** @return string */
+		public function slug(): string {
+			return 'email';
+		}
+
+		/** @return string */
+		public function label(): string {
+			return 'Broken email';
+		}
+
+		/**
+		 * @param Event $event Event.
+		 * @return bool
+		 */
+		public function supports( Event $event ): bool {
+			return true;
+		}
+
+		/**
+		 * @param Event $event Event.
+		 * @return string
+		 */
+		public function skip_reason( Event $event ): string {
+			return '';
+		}
+
+		/**
+		 * @param Event $event Event.
+		 * @return array{ok:bool,error:string}
+		 */
+		public function send( Event $event ): array {
+			throw new RuntimeException( 'SMTP said: password=hunter2' );
+		}
+	};
+
+	add_filter(
+		'cafecore/notifications/channels',
+		static function ( $channels ) use ( $broken ) {
+			return array_merge( (array) $channels, array( $broken ) );
+		}
+	);
+
+	$lines = array();
+
+	add_filter(
+		'cafecore/diagnostics/log',
+		static function ( $line ) use ( &$lines ) {
+			$lines[] = $line;
+
+			return '';
+		}
+	);
+
+	( new Dispatcher() )->dispatch( cafecore_phase8_event() );
+
+	Assert::same( array(), $lines, 'a contained failure is not logged while debug mode is off' );
+
+	Settings::update( array( 'general' => array( 'debug_mode' => true ) ) );
+
+	( new Dispatcher() )->dispatch( cafecore_phase8_event( 'order_status' ) );
+
+	Assert::same( 1, count( $lines ) );
+	Assert::contains( 'email', $lines[0] );
+	Assert::contains( 'RuntimeException', $lines[0] );
+	Assert::contains( 'password=[redacted]', $lines[0] );
+	Assert::false( strpos( $lines[0], 'hunter2' ) !== false, 'the password never reaches the log' );
+
+	// The booking flow is not broken by it: the row is queued for a retry.
+	$queued = Log::retryable( 10 );
+
+	Assert::true( count( $queued ) >= 1 );
+} );
+
+test( 'Notifications: a booking is announced in the calendar the site chose', function () {
+	cafecore_phase8_site();
+
+	$row = array(
+		'id'             => 9,
+		'customer_name'  => 'Reza',
+		'customer_phone' => '09120000000',
+		'customer_email' => 'reza@example.test',
+		'party_size'     => 2,
+		'date'           => '2026-12-13',
+		'time'           => '18:30',
+		'table_id'       => 0,
+		'status'         => 'confirmed',
+		'notes'          => '',
+		'token'          => 'toooooooooooooooooooooooooooooooo',
+		'created_at'     => '',
+	);
+
+	\CafePresso\CafeCore\Helpers\Pages::install();
+
+	Notifier::reservation_customer_message( $row, 'reservation_confirmed' );
+
+	Assert::contains( 'Sunday 22 Azar, 18:30', $GLOBALS['cafecore_test_mail'][0]['message'], 'Jalali by default' );
+
+	\CafePresso\CafeCore\Core\Settings::update( array( 'general' => array( 'date_format' => 'gregorian' ) ) );
+
+	Notifier::reservation_customer_message( $row, 'reservation_confirmed' );
+
+	Assert::contains( 'Sunday 13 December, 18:30', $GLOBALS['cafecore_test_mail'][1]['message'] );
+} );
+
 test( 'Notifications: a contact message is taken over rather than silently mailed', function () {
 	cafecore_phase8_site();
 
@@ -725,19 +859,10 @@ test( 'Notifications: the admin screen renders the log and the channel states', 
  * @return void
  */
 function cafecore_phase8_woocommerce(): void {
+	// wc_get_order() is stubbed in tests/bootstrap.php and reads this global.
 	$GLOBALS['cafecore_test_orders'] = array(
 		11 => cafecore_fake_wc_order(),
 	);
-
-	if ( ! function_exists( 'wc_get_order' ) ) {
-		/**
-		 * @param int $id Order id.
-		 * @return object|null
-		 */
-		function wc_get_order( $id ) {
-			return $GLOBALS['cafecore_test_orders'][ (int) $id ] ?? null;
-		}
-	}
 }
 
 test( 'Notifications: a new order tells the owner what to make', function () {
@@ -812,7 +937,6 @@ test( 'Notifications: a pending notice is drawn where the owner is working', fun
 
 	$GLOBALS['cafecore_test_caps'] = array(
 		\CafePresso\CafeCore\Core\Capabilities::MANAGE_ORDERS => true,
-		'edit_posts' => true,
 	);
 
 	( new AdminChannel() )->send( cafecore_phase8_event( 'order_new', Event::AUDIENCE_ADMIN ) );
@@ -829,7 +953,7 @@ test( 'Notifications: a pending notice is drawn where the owner is working', fun
 test( 'Notifications: the notice is suppressed on its own screen', function () {
 	cafecore_phase8_site();
 
-	$GLOBALS['cafecore_test_caps'] = array( 'edit_posts' => true );
+	$GLOBALS['cafecore_test_caps'] = array( \CafePresso\CafeCore\Core\Capabilities::MANAGE_ORDERS => true );
 
 	( new AdminChannel() )->send( cafecore_phase8_event( 'order_new', Event::AUDIENCE_ADMIN ) );
 
@@ -856,6 +980,34 @@ test( 'Notifications: a user who cannot act is not shown the notices', function 
 	$html = (string) ob_get_clean();
 
 	Assert::same( '', $html );
+} );
+
+test( 'Notifications: an editor or an administrator is not shown a guest\'s order', function () {
+	cafecore_phase8_site();
+
+	( new AdminChannel() )->send( cafecore_phase8_event( 'order_new', Event::AUDIENCE_ADMIN ) );
+
+	// A notice carries the guest's name, phone number and order. Someone who
+	// can edit posts or manage options but has nothing to do with the cafe is
+	// not the person it is for.
+	foreach ( array( array( 'edit_posts' => true ), array( 'manage_options' => true ), array( 'edit_posts' => true, 'manage_options' => true ) ) as $caps ) {
+		$GLOBALS['cafecore_test_caps'] = $caps;
+
+		ob_start();
+		( new \CafePresso\CafeCore\Notifications\AdminNotices() )->render();
+		$html = (string) ob_get_clean();
+
+		Assert::same( '', $html, wp_json_encode( $caps ) . ' must see nothing' );
+	}
+
+	// Whoever books tables can act on a booking notice, so they do see it.
+	$GLOBALS['cafecore_test_caps'] = array( \CafePresso\CafeCore\Core\Capabilities::MANAGE_RESERVATIONS => true );
+
+	ob_start();
+	( new \CafePresso\CafeCore\Notifications\AdminNotices() )->render();
+	$html = (string) ob_get_clean();
+
+	Assert::contains( 'cafecore-live-notice', $html );
 } );
 
 /*

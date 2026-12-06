@@ -67,13 +67,18 @@ final class CheckoutRequest {
 	public static function validate( array $input, string $service ): array {
 		$service = ServiceType::sanitize( $service );
 
+		// These are stored values, not labels, so the cap is a hard one: no
+		// ellipsis is appended. A table code cut to twenty characters and then
+		// given a "…" no longer matched the sticker on the table, and a name
+		// that is one character over the documented limit is not what the owner
+		// was told the limit was.
 		$data = array(
-			'name'    => Str::limit( Sanitizer::text( isset( $input['name'] ) ? $input['name'] : '' ), self::MAX_NAME ),
+			'name'    => Str::limit( Sanitizer::text( isset( $input['name'] ) ? $input['name'] : '' ), self::MAX_NAME, '' ),
 			'phone'   => Sanitizer::phone( isset( $input['phone'] ) ? $input['phone'] : '' ),
 			'email'   => Sanitizer::email( isset( $input['email'] ) ? $input['email'] : '' ),
-			'address' => Str::limit( Sanitizer::text( isset( $input['address'] ) ? $input['address'] : '' ), self::MAX_ADDRESS ),
-			'note'    => Str::limit( Sanitizer::textarea( isset( $input['note'] ) ? $input['note'] : '' ), self::MAX_NOTE ),
-			'table'   => Str::limit( Sanitizer::text( isset( $input['table'] ) ? $input['table'] : '' ), 20 ),
+			'address' => Str::limit( Sanitizer::text( isset( $input['address'] ) ? $input['address'] : '' ), self::MAX_ADDRESS, '' ),
+			'note'    => Str::limit( Sanitizer::textarea( isset( $input['note'] ) ? $input['note'] : '' ), self::MAX_NOTE, '' ),
+			'table'   => Str::limit( Sanitizer::text( isset( $input['table'] ) ? $input['table'] : '' ), 20, '' ),
 		);
 
 		$errors = array();

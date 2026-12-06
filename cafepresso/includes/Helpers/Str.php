@@ -49,6 +49,53 @@ final class Str {
 	}
 
 	/**
+	 * The key a guest's search term and the owner's text are compared by.
+	 *
+	 * One word, two keyboards: Arabic ي and ك where Persian writes ی and ک, a
+	 * zero-width non-joiner where the other writer typed a space, Persian or
+	 * Arabic-Indic digits where the menu shows Latin ones, and the odd vowel
+	 * mark. Without folding these, "كابوچينو" typed on an Arabic keyboard found
+	 * nothing on a menu that spells it "کاپوچینو".
+	 *
+	 * The rules are mirrored in `assets/js/frontend.js` (`utils.searchKey`) for
+	 * the live search; change one and change the other.
+	 *
+	 * @param string $value Text.
+	 * @return string
+	 */
+	public static function search_key( string $value ): string {
+		$value = function_exists( 'mb_strtolower' ) ? mb_strtolower( $value, 'UTF-8' ) : strtolower( $value );
+
+		$value = strtr(
+			$value,
+			array(
+				"\u{064A}" => "\u{06CC}", // Arabic yeh → Farsi yeh.
+				"\u{0649}" => "\u{06CC}", // Alef maksura → Farsi yeh.
+				"\u{0626}" => "\u{06CC}", // Yeh with hamza → Farsi yeh.
+				"\u{0643}" => "\u{06A9}", // Arabic kaf → keheh.
+				"\u{0629}" => "\u{0647}", // Teh marbuta → heh.
+				"\u{06C0}" => "\u{0647}", // Heh with yeh above → heh.
+				"\u{0623}" => "\u{0627}", // Alef with hamza above → alef.
+				"\u{0625}" => "\u{0627}", // Alef with hamza below → alef.
+				"\u{0622}" => "\u{0627}", // Alef with madda → alef.
+				"\u{0671}" => "\u{0627}", // Alef wasla → alef.
+				"\u{0624}" => "\u{0648}", // Waw with hamza → waw.
+			)
+		);
+
+		// Vowel marks and tatweel carry no letter.
+		$value = (string) preg_replace( '/[\x{064B}-\x{065F}\x{0670}\x{0640}]/u', '', $value );
+
+		// Zero-width and direction marks are separators, not letters: "آب‌پرتقال"
+		// and "آب پرتقال" are the same drink.
+		$value = (string) preg_replace( '/[\x{200C}\x{200D}\x{200E}\x{200F}\x{FEFF}]/u', ' ', $value );
+
+		$value = Numbers::to_latin_digits( $value );
+
+		return trim( (string) preg_replace( '/[\s\x{00A0}]+/u', ' ', $value ) );
+	}
+
+	/**
 	 * PHP 7.4-safe str_contains().
 	 *
 	 * @param string $haystack Haystack.

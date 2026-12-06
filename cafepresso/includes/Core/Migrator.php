@@ -26,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Migrator {
 
-	const VERSION = '1.0.0';
+	const VERSION = '1.1.1';
 
 	const DB_VERSION_OPTION = 'cafecore_db_version';
 
@@ -73,6 +73,8 @@ final class Migrator {
 	private static function steps(): array {
 		return array(
 			'1.0.0' => array( __CLASS__, 'step_1_0_0' ),
+			'1.1.0' => array( __CLASS__, 'step_1_1_0' ),
+			'1.1.1' => array( __CLASS__, 'step_1_1_1' ),
 		);
 	}
 
@@ -191,6 +193,62 @@ final class Migrator {
 		foreach ( $sql as $statement ) {
 			dbDelta( $statement );
 		}
+	}
+
+	/**
+	 * Version 1.1.0 – QR codes count scans.
+	 *
+	 * `downloads` has always counted the owner fetching a PNG or SVG, which is
+	 * not what a printed code is for: the number that matters is how often a
+	 * guest scans it. The column is added to the existing table; dbDelta leaves
+	 * it alone when it is already there, so the step is safe to run twice.
+	 *
+	 * @return void
+	 */
+	public static function step_1_1_0(): void {
+		global $wpdb;
+
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+
+		$charset = $wpdb->get_charset_collate();
+		$qr      = Tables::name( Tables::QR_CODES );
+
+		dbDelta(
+			"CREATE TABLE {$qr} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			label varchar(120) NOT NULL DEFAULT '',
+			token char(16) NOT NULL DEFAULT '',
+			target_type varchar(16) NOT NULL DEFAULT 'menu',
+			target_ref varchar(190) NOT NULL DEFAULT '',
+			downloads int(10) unsigned NOT NULL DEFAULT 0,
+			scans int(10) unsigned NOT NULL DEFAULT 0,
+			created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+			updated_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+			PRIMARY KEY  (id),
+			UNIQUE KEY token (token),
+			KEY target_type (target_type)
+		) {$charset};"
+		);
+	}
+
+	/**
+	 * Version 1.1.1 – a cancelled booking lets go of its table.
+	 *
+	 * The unique key on (reserved_for, table_id) does not know what a status is:
+	 * a cancelled row kept the table locked for its time, so the next guest to
+	 * pick that table was told it "was just taken". Cancelling now releases the
+	 * table (see ReservationRepository::set_status()); this releases the rows
+	 * that were cancelled before that. Running it again changes nothing.
+	 *
+	 * @return void
+	 */
+	public static function step_1_1_1(): void {
+		global $wpdb;
+
+		$reserv = Tables::name( Tables::RESERVATIONS );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
+		$wpdb->query( "UPDATE {$reserv} SET table_id = NULL WHERE status = 'cancelled' AND table_id IS NOT NULL" );
 	}
 
 	/**

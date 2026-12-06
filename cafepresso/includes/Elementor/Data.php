@@ -4,7 +4,7 @@
  *
  * A widget is two jobs: decide what to show, and show it. Only the second one needs
  * Elementor. Everything a widget asks about the cafe — the menu, one item, the hours,
- * the contact card, the tables, the gallery, the testimonials — is answered here,
+ * the contact card, the tables, the testimonials — is answered here,
  * from data the plugin already owns, with no `\Elementor\` class in sight.
  *
  * That split has a practical payoff: the widget controls are exercised in the test
@@ -23,10 +23,8 @@ use CafePresso\CafeCore\Frontend\Menu;
 use CafePresso\CafeCore\Helpers\Numbers;
 use CafePresso\CafeCore\Helpers\Sanitizer;
 use CafePresso\CafeCore\Helpers\Str;
-use CafePresso\CafeCore\Menu\CategoryTaxonomy;
 use CafePresso\CafeCore\Options\OpeningHours;
 use CafePresso\CafeCore\Products\PriceResolver;
-use CafePresso\CafeCore\Products\ProductMeta;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -36,34 +34,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Everything the widgets display, computed once.
  */
 final class Data {
-
-	/**
-	 * Attachment ids from a gallery control or a saved list of ids.
-	 *
-	 * Elementor's gallery control returns `[ ['id' => 12, 'url' => '...'], ... ]`,
-	 * while a settings field stores plain ids. Both arrive here, and one shape is
-	 * normalised so the caller never has to know which one it got.
-	 *
-	 * @param array<int,int|string|array<string,mixed>> $values Control value.
-	 * @return int[]
-	 */
-	public static function ids( array $values ): array {
-		$out = array();
-
-		foreach ( $values as $value ) {
-			if ( is_array( $value ) ) {
-				$value = isset( $value['id'] ) ? $value['id'] : 0;
-			}
-
-			$id = (int) $value;
-
-			if ( $id > 0 ) {
-				$out[] = $id;
-			}
-		}
-
-		return array_values( array_unique( $out ) );
-	}
 
 	/**
 	 * Menu items for a widget.
@@ -127,7 +97,7 @@ final class Data {
 				continue;
 			}
 
-			if ( '' !== $search && false === strpos( Menu::search_text( $item ), self::lower( $search ) ) ) {
+			if ( '' !== $search && false === strpos( Menu::search_text( $item ), Str::search_key( $search ) ) ) {
 				continue;
 			}
 
@@ -253,7 +223,6 @@ final class Data {
 			'name'     => $name,
 			'tagline'  => (string) Settings::get( 'general.tagline', '' ),
 			'phone'    => (string) Settings::get( 'contact.phone', '' ),
-			'whatsapp' => (string) Sanitizer::whatsapp( Settings::get( 'contact.whatsapp', '' ) ),
 			'email'    => (string) Settings::get( 'contact.email', '' ),
 			'address'  => $address,
 			'map_url'  => self::map_link(),
@@ -396,42 +365,6 @@ final class Data {
 	 */
 	public static function price( float $amount ): string {
 		return PriceResolver::format( $amount );
-	}
-
-	/**
-	 * Gallery images: an explicit list of attachment ids, else the item's gallery.
-	 *
-	 * @param array<int,int|string> $ids Attachment ids.
-	 * @param string                $size Image size.
-	 * @return array<int,array{url:string,alt:string,width:int,height:int}>
-	 */
-	public static function images( array $ids, string $size = 'large' ): array {
-		$out = array();
-
-		foreach ( $ids as $id ) {
-			$id = (int) $id;
-
-			if ( $id <= 0 ) {
-				continue;
-			}
-
-			$url = function_exists( 'wp_get_attachment_image_url' ) ? wp_get_attachment_image_url( $id, $size ) : '';
-
-			if ( ! is_string( $url ) || '' === $url ) {
-				continue;
-			}
-
-			$alt = function_exists( 'get_post_meta' ) ? (string) get_post_meta( $id, '_wp_attachment_image_alt', true ) : '';
-
-			$out[] = array(
-				'url'    => $url,
-				'alt'    => '' === $alt ? '' : $alt,
-				'width'  => 0,
-				'height' => 0,
-			);
-		}
-
-		return $out;
 	}
 
 	/**

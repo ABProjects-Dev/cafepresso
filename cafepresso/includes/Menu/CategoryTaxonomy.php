@@ -180,19 +180,35 @@ final class CategoryTaxonomy {
 	 * @return array<int,\WP_Term>
 	 */
 	public static function ordered( bool $only_active = true ): array {
+		// Every term is read and then ordered here. Asking WordPress to order by
+		// the sort meta joins the meta table from the inside, which drops every
+		// category that has no sort value yet — a category added by an import,
+		// by WP-CLI or by an older version simply vanished from the menu.
 		$terms = get_terms(
 			array(
 				'taxonomy'   => self::TAXONOMY,
 				'hide_empty' => false,
-				'orderby'    => 'meta_value_num',
-				'meta_key'   => self::META_SORT, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-				'order'      => 'ASC',
 			)
 		);
 
-		if ( is_wp_error( $terms ) ) {
+		if ( is_wp_error( $terms ) || ! is_array( $terms ) ) {
 			return array();
 		}
+
+		usort(
+			$terms,
+			static function ( $a, $b ) {
+				$left  = (int) self::get( (int) $a->term_id, self::META_SORT, 0 );
+				$right = (int) self::get( (int) $b->term_id, self::META_SORT, 0 );
+
+				if ( $left !== $right ) {
+					return $left <=> $right;
+				}
+
+				// Equal order is not a reason to shuffle the list between loads.
+				return strcmp( (string) $a->name, (string) $b->name );
+			}
+		);
 
 		if ( ! $only_active ) {
 			return $terms;
@@ -356,11 +372,11 @@ final class CategoryTaxonomy {
 	public function save_fields( $term_id ): void {
 		$term_id = (int) $term_id;
 
-		if ( ! isset( $_POST['cafecore_category_nonce'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		if ( ! Input::has_post( 'cafecore_category_nonce' ) ) {
 			return;
 		}
 
-		if ( ! wp_verify_nonce( sanitize_key( wp_unslash( (string) $_POST['cafecore_category_nonce'] ) ), 'cafecore_category_fields' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		if ( ! wp_verify_nonce( sanitize_key( Input::post_raw( 'cafecore_category_nonce' ) ), 'cafecore_category_fields' ) ) {
 			return;
 		}
 

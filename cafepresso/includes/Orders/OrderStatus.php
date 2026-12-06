@@ -123,9 +123,11 @@ final class OrderStatus {
 	/**
 	 * Whether a move from one status to another is allowed.
 	 *
-	 * The rules are deliberately narrow: a completed order can be reopened to
-	 * ready (a mistake at the counter), but a cancelled one cannot be revived
-	 * silently, and nothing goes back to received.
+	 * The rules are deliberately narrow: the kitchen moves one step at a time
+	 * (received never jumps to completed), one step back is an allowed undo
+	 * (preparing to received), a completed order can be reopened to ready (a
+	 * mistake at the counter), and a cancelled order cannot be revived into the
+	 * flow directly — only back to received, explicitly.
 	 *
 	 * @param string $from Current status.
 	 * @param string $to   Target status.

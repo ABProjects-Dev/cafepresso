@@ -10,6 +10,7 @@
 
 declare(strict_types=1);
 
+use CafePresso\CafeCore\Core\Settings;
 use CafePresso\CafeCore\Helpers\Jalali;
 
 test( 'Jalali: 1 Farvardin converts to 21 March for normal years', function () {
@@ -76,7 +77,9 @@ test( 'Jalali: invalid dates are rejected', function () {
 } );
 
 test( 'Jalali: formatting replaces tokens and leaves other characters alone', function () {
-	// 21 March 2026 12:00 UTC.
+	cafecore_test_reset();
+
+	// 21 March 2026 12:00 UTC: 1 Farvardin 1405, a Saturday.
 	$timestamp = gmmktime( 12, 0, 0, 3, 21, 2026 );
 	$formatted = Jalali::format( $timestamp, 'Y/m/d' );
 
@@ -84,4 +87,52 @@ test( 'Jalali: formatting replaces tokens and leaves other characters alone', fu
 
 	$named = Jalali::format( $timestamp, 'j F Y' );
 	Assert::contains( 'Farvardin', $named );
+
+	Assert::same( 'Saturday', Jalali::format( $timestamp, 'l' ) );
+	Assert::same( 'Saturday', Jalali::format( $timestamp, 'D' ), 'Persian has no short weekday' );
+	Assert::same( 'Farvardin', Jalali::format( $timestamp, 'M' ), 'and no short month' );
+	Assert::same( '6', Jalali::format( $timestamp, 'N' ), 'ISO weekday: Saturday is 6, not the day of the month' );
+	Assert::same( '31', Jalali::format( $timestamp, 't' ) );
+	Assert::same( '12:00:00', Jalali::format( $timestamp, 'H:i:s' ) );
+	Assert::same( '12 pm', Jalali::format( $timestamp, 'g a' ) );
+	Assert::same( '12 AM', Jalali::format( gmmktime( 0, 0, 0, 3, 21, 2026 ), 'g A' ), 'midnight is 12, not 0' );
+	Assert::same( '11 PM', Jalali::format( gmmktime( 23, 0, 0, 3, 21, 2026 ), 'g A' ) );
+	Assert::same( '1405/01 @ 12', Jalali::format( $timestamp, 'Y/m @ H' ), 'a character with no meaning is left alone' );
+
+	// Sunday is 7 and Monday is 1.
+	Assert::same( '7', Jalali::format( gmmktime( 12, 0, 0, 3, 22, 2026 ), 'N' ) );
+	Assert::same( '1', Jalali::format( gmmktime( 12, 0, 0, 3, 23, 2026 ), 'N' ) );
+} );
+
+test( 'Jalali: formatting reads the wall clock of the site timezone', function () {
+	cafecore_test_reset();
+
+	$timestamp = gmmktime( 12, 0, 0, 3, 21, 2026 );
+
+	// Tehran is UTC+3:30 all year: the same instant is 15:30 there.
+	$GLOBALS['cafecore_test_timezone'] = 'Asia/Tehran';
+
+	Assert::same( '1405/01/01 15:30', Jalali::format( $timestamp, 'Y/m/d H:i' ) );
+
+	// 21:30 UTC is already the next day in Tehran.
+	Assert::same( '1405/01/02', Jalali::format( gmmktime( 21, 30, 0, 3, 21, 2026 ), 'Y/m/d' ) );
+	Assert::same( '1405/01/01', Jalali::format( gmmktime( 20, 29, 0, 3, 21, 2026 ), 'Y/m/d' ) );
+} );
+
+test( 'Jalali: display() follows the date format and numeral settings', function () {
+	cafecore_test_reset();
+
+	$timestamp = gmmktime( 20, 30, 0, 12, 10, 2026 );
+
+	Assert::true( Jalali::is_enabled(), 'the Jalali calendar is the default' );
+	Assert::same( 'Thursday 19 Azar 1405, 20:30', Jalali::display( $timestamp, 'l j F Y, H:i' ) );
+
+	Settings::update( array( 'general' => array( 'numeral_system' => 'persian' ) ) );
+
+	Assert::same( 'Thursday ۱۹ Azar ۱۴۰۵, ۲۰:۳۰', Jalali::display( $timestamp, 'l j F Y, H:i' ) );
+
+	Settings::update( array( 'general' => array( 'date_format' => 'gregorian' ) ) );
+
+	Assert::false( Jalali::is_enabled() );
+	Assert::same( 'Thursday 10 December 2026, 20:30', Jalali::display( $timestamp, 'l j F Y, H:i' ) );
 } );

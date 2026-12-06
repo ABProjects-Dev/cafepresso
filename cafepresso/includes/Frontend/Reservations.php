@@ -19,6 +19,7 @@ namespace CafePresso\CafeCore\Frontend;
 use CafePresso\CafeCore\Core\RedirectSignal;
 use CafePresso\CafeCore\Core\Settings;
 use CafePresso\CafeCore\Helpers\Input;
+use CafePresso\CafeCore\Helpers\Jalali;
 use CafePresso\CafeCore\Helpers\Pages;
 use CafePresso\CafeCore\Helpers\Sanitizer;
 use CafePresso\CafeCore\Helpers\View;
@@ -140,6 +141,10 @@ final class Reservations {
 	 * @return array<string,mixed>
 	 */
 	public function template_data(): array {
+		// The controller for this markup; the page template renders it through
+		// here as well as the shortcode.
+		Assets::controller( Assets::RESERVATION_HANDLE );
+
 		$now      = time();
 		$date     = $this->requested_date( $now );
 		$party    = $this->requested_party();
@@ -158,6 +163,15 @@ final class Reservations {
 			'open'           => $open,
 			'tables'         => $tables,
 			'table_choice'   => Rules::allows_table_choice() && count( $tables ) > 1,
+			// A guest who scanned the sticker on a table starts with that table
+			// picked — but only when the owner lets guests choose one at all.
+			'table_id'       => $this->scanned_table_id( $tables ),
+			// The script re-filters slots when the party size changes. It needs the
+			// seat count of every table to do that, and the table picker is not
+			// rendered when the owner switched table choice off — so the capacities
+			// travel with the markup instead of being scraped from a select that
+			// may not exist.
+			'capacities'     => $this->capacities( $tables ),
 			'days'           => $this->days( $now ),
 			'max_party'      => Rules::max_party(),
 			'min_notice'     => Rules::min_notice(),
@@ -165,10 +179,9 @@ final class Reservations {
 			'requires_approval' => Rules::requires_approval(),
 			'action'         => admin_url( 'admin-post.php' ),
 			'nonce_action'   => self::NONCE,
-			'phone'          => (string) Settings::get( 'general.phone', '' ),
-			'whatsapp'       => Sanitizer::whatsapp( Settings::get( 'general.whatsapp', '' ) ),
+			'phone'          => (string) Settings::get( 'contact.phone', '' ),
 			'lookup'         => $lookup,
-			'error'          => Sanitizer::text( isset( $_GET['cafecore_error'] ) ? wp_unslash( (string) $_GET['cafecore_error'] ) : '' ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display of a redirect flag.
+			'error'          => Sanitizer::text( Input::get_string( 'cafecore_error' ) ),
 			'notice'         => $this->notice(),
 			'cancel_action'  => admin_url( 'admin-post.php' ),
 			'cancel_nonce'   => self::CANCEL_NONCE,
@@ -181,6 +194,48 @@ final class Reservations {
 		 * @param array<string,mixed> $data Template data.
 		 */
 		return (array) apply_filters( 'cafecore/frontend/reservations/data', $data );
+	}
+
+	/**
+	 * The scanned table's id, 0 when there is none to pick.
+	 *
+	 * @param array<int,array<string,mixed>> $tables Active tables.
+	 * @return int
+	 */
+	private function scanned_table_id( array $tables ): int {
+		if ( ! Rules::allows_table_choice() || count( $tables ) < 2 ) {
+			return 0;
+		}
+
+		$table = ScannedTable::current();
+
+		if ( null === $table ) {
+			return 0;
+		}
+
+		foreach ( $tables as $candidate ) {
+			if ( (int) $candidate['id'] === (int) $table['id'] ) {
+				return (int) $table['id'];
+			}
+		}
+
+		return 0;
+	}
+
+	/**
+	 * Table id => seats, for the script.
+	 *
+	 * @param array<int,array<string,mixed>> $tables Active tables.
+	 * @return array<int,int>
+	 */
+	private function capacities( array $tables ): array {
+		$out = array();
+
+		foreach ( $tables as $table ) {
+			$out[ (int) $table['id'] ] = (int) $table['capacity'];
+		}
+
+		return $out;
 	}
 
 	/**
@@ -244,8 +299,12 @@ final class Reservations {
 		$today = (string) wp_date( 'Y-m-d', $now );
 
 		for ( $offset = 0; $offset <= Rules::max_days_ahead(); $offset++ ) {
-			$stamp = strtotime( $today . ' +' . $offset . ' day' );
-			$date  = is_int( $stamp ) ? (string) wp_date( 'Y-m-d', $stamp ) : '';
+			// Whole days in the site's timezone. `strtotime()` reads the date in
+			// PHP's own timezone (UTC under WordPress), which put the picker a
+			// day out for every site west of Greenwich, and lost or repeated a
+			// day across a daylight-saving change.
+			$stamp = OpeningHours::shift_date( $today, $offset );
+			$date  = null === $stamp ? '' : (string) wp_date( 'Y-m-d', $stamp );
 
 			if ( '' === $date ) {
 				continue;
@@ -254,7 +313,7 @@ final class Reservations {
 			$out[] = array(
 				'date'    => $date,
 				'label'   => Rules::short_date( $date ),
-				'weekday' => (string) wp_date( 'D', (int) $stamp ),
+				'weekday' => Jalali::display( (int) $stamp, 'D' ),
 				'closed'  => ! Rules::weekday_allowed( $date ) || ! OpeningHours::is_open_on( $date ) || ! Rules::date_allowed( $date, $now ),
 				'today'   => 0 === $offset,
 			);

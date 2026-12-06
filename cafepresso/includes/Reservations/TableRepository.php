@@ -74,10 +74,14 @@ final class TableRepository {
 	/**
 	 * One table by its printed code — the QR redirect and the table QR flow use it.
 	 *
-	 * @param string $code Table code.
+	 * @param string $code        Table code.
+	 * @param bool   $active_only Ignore deactivated tables. A guest arriving
+	 *                            from a table QR must not be seated at a table
+	 *                            the owner switched off; the uniqueness check in
+	 *                            save() still has to see every row.
 	 * @return array<string,mixed>|null
 	 */
-	public static function by_code( string $code ): ?array {
+	public static function by_code( string $code, bool $active_only = false ): ?array {
 		global $wpdb;
 
 		$code = Sanitizer::key( $code );
@@ -87,9 +91,10 @@ final class TableRepository {
 		}
 
 		$table = Tables::name( Tables::TABLES );
+		$where = $active_only ? ' AND is_active = 1' : '';
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE code = %s LIMIT 1", $code ), ARRAY_A );
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE code = %s{$where} LIMIT 1", $code ), ARRAY_A );
 
 		return is_array( $row ) ? self::normalize_row( $row ) : null;
 	}

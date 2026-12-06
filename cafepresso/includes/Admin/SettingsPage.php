@@ -369,7 +369,6 @@ final class SettingsPage {
 				break;
 
 			case 'phone':
-			case 'whatsapp':
 				printf(
 					'<input type="tel" class="regular-text" id="%1$s" name="%2$s" value="%3$s" dir="ltr" placeholder="09xxxxxxxxx" />',
 					esc_attr( $id ),

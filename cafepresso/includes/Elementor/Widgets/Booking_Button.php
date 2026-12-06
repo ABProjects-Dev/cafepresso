@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * A link to the booking page — or, when there is none or booking is closed, a
- * phone/WhatsApp link instead of a dead end.
+ * phone link instead of a dead end.
  */
 final class Booking_Button extends BaseWidget {
 
@@ -127,7 +127,6 @@ final class Booking_Button extends BaseWidget {
 			// Booking closed, or no page: a phone is the only honest answer.
 			$phone    = (string) \CafePresso\CafeCore\Core\Settings::get( 'contact.phone', '' );
 			$dialable = Sanitizer::phone( $phone );
-			$whatsapp = Sanitizer::whatsapp( \CafePresso\CafeCore\Core\Settings::get( 'contact.whatsapp', '' ) );
 
 			if ( '' !== $dialable ) {
 				$buttons[] = array(
@@ -139,13 +138,6 @@ final class Booking_Button extends BaseWidget {
 					'url'      => 'tel:' . $dialable,
 					'style'    => 'primary',
 					'external' => false,
-				);
-			} elseif ( '' !== $whatsapp ) {
-				$buttons[] = array(
-					'label'    => __( 'Message us', 'cafepresso' ),
-					'url'      => $whatsapp,
-					'style'    => 'primary',
-					'external' => true,
 				);
 			}
 		}

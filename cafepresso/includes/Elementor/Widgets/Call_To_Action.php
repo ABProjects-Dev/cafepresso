@@ -97,7 +97,6 @@ final class Call_To_Action extends BaseWidget {
 					'reservations' => __( 'The booking page', 'cafepresso' ),
 					'menu'         => __( 'The menu page', 'cafepresso' ),
 					'phone'        => __( 'A phone call', 'cafepresso' ),
-					'whatsapp'     => __( 'WhatsApp', 'cafepresso' ),
 					'email'        => __( 'An email', 'cafepresso' ),
 					'custom'       => __( 'A custom link', 'cafepresso' ),
 				),
@@ -155,12 +154,6 @@ final class Call_To_Action extends BaseWidget {
 					'external' => false,
 				);
 
-			case 'whatsapp':
-				return array(
-					'url'      => Sanitizer::whatsapp( \CafePresso\CafeCore\Core\Settings::get( 'contact.whatsapp', '' ) ),
-					'external' => true,
-				);
-
 			case 'email':
 				$email = (string) Sanitizer::email( \CafePresso\CafeCore\Core\Settings::get( 'contact.email', '' ) );
 
@@ -192,6 +185,7 @@ final class Call_To_Action extends BaseWidget {
 		$link     = $this->link( $type, $settings );
 
 		$buttons = array();
+		$empty   = '';
 
 		if ( '' !== $link['url'] ) {
 			$buttons[] = array(
@@ -201,8 +195,11 @@ final class Call_To_Action extends BaseWidget {
 				'external' => $link['external'],
 			);
 		} else {
-			// A chosen link with no value configured: say so, do not print a dead button.
-			$this->render_empty( __( 'That contact detail is empty in CafePresso → Business info.', 'cafepresso' ) );
+			// A chosen link with no value configured: say so, do not print a dead
+			// button. The template draws the one "nothing to show" box, with this
+			// as the reason — drawing it here as well showed two boxes, the second
+			// blaming the label and the link, which are both set.
+			$empty = __( 'That contact detail is empty in CafePresso → Business info.', 'cafepresso' );
 		}
 
 		$this->render_template(
@@ -212,6 +209,7 @@ final class Call_To_Action extends BaseWidget {
 				'heading' => $this->heading_data( $settings ),
 				'align'   => isset( $settings['align'] ) ? (string) $settings['align'] : 'center',
 				'note'    => isset( $settings['text'] ) ? (string) $settings['text'] : '',
+				'empty'   => $empty,
 			)
 		);
 	}

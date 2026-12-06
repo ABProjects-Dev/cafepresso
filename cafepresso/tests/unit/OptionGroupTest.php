@@ -237,6 +237,30 @@ test( 'OptionGroup: junk input never throws', function () {
 	Assert::same( array(), OptionGroup::sanitize_groups( array( 'x', 42, array() ) ) );
 } );
 
+test( 'OptionGroup: a group remembers its preset, and only a real preset id counts', function () {
+	$groups = OptionGroup::sanitize_groups(
+		array(
+			cafecore_test_group( array( 'id' => 'grp-12', 'preset_id' => '12' ), array( cafecore_test_option( 's', 'Small' ) ) ),
+			cafecore_test_group( array( 'id' => 'grp-34' ), array( cafecore_test_option( 'm', 'Medium' ) ) ),
+			cafecore_test_group( array( 'id' => 'milk', 'preset_id' => '-3' ), array( cafecore_test_option( 'o', 'Oat' ) ) ),
+		)
+	);
+
+	Assert::same( 12, $groups[0]['preset_id'], 'the preset survives a save' );
+	Assert::same( 0, $groups[1]['preset_id'] );
+	Assert::same( 0, $groups[2]['preset_id'], 'a negative id is not a preset' );
+
+	// The second group is merely called "grp-34": that is not a link to preset
+	// 34, and must not stop the owner from attaching preset 34 for real.
+	Assert::same( array( 12 ), OptionGroup::used_preset_ids( $groups ) );
+
+	$stripped = OptionGroup::sanitize_groups(
+		array( cafecore_test_group( array( 'id' => 'grp-12' ), array( cafecore_test_option( 's', 'Small' ) ) ) )
+	);
+
+	Assert::same( array(), OptionGroup::used_preset_ids( $stripped ) );
+} );
+
 test( 'OptionGroup: default selection follows required groups only', function () {
 	$groups = OptionGroup::sanitize_groups(
 		array(

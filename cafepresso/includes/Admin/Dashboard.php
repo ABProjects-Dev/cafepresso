@@ -115,13 +115,7 @@ final class Dashboard {
 				'stats'        => $stats,
 				'report'       => Requirements::report(),
 				'completeness' => Schema::completeness(),
-				'settings'     => array(
-					'ordering'     => (bool) Settings::get( 'orders.enabled' ),
-					'reservations' => (bool) Settings::get( 'reservations.enabled' ),
-					'wizard'       => (bool) get_option( 'cafecore_wizard_completed' ),
-				),
 				'urls'         => array(
-					'wizard'       => admin_url( 'admin.php?page=cafecore-wizard' ),
 					'settings'     => admin_url( 'admin.php?page=cafecore-settings' ),
 					'business'     => admin_url( 'admin.php?page=cafecore-business' ),
 					'products'     => admin_url( 'edit.php?post_type=cp_menu_item' ),
@@ -162,10 +156,14 @@ final class Dashboard {
 
 			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$stats['reservations_available'] = true;
-			$stats['reservations_today']     = (int) $wpdb->get_var(
+
+			// `reserved_for` is written in the site's local time (see
+			// ReservationRepository), so "today" has to be the site's today, not
+			// UTC's: around midnight the two differ by a whole day.
+			$stats['reservations_today'] = (int) $wpdb->get_var(
 				$wpdb->prepare(
 					"SELECT COUNT(*) FROM {$table} WHERE DATE(reserved_for) = %s AND status NOT IN ('cancelled')",
-					gmdate( 'Y-m-d' )
+					(string) wp_date( 'Y-m-d' )
 				)
 			);
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only, no user input.
@@ -186,14 +184,20 @@ final class Dashboard {
 		}
 
 		if ( Requirements::has_woocommerce() && function_exists( 'wc_get_orders' ) ) {
+			// "New" means the plugin's own open statuses: a cafe order sits in
+			// `wc-cp-received` / `wc-cp-preparing`, never in WooCommerce's
+			// `pending` / `processing`, which would have counted zero forever.
+			// `paginate` asks WooCommerce for the total instead of loading the
+			// orders, so the counter costs one COUNT query.
 			$orders = wc_get_orders(
 				array(
-					'limit'  => 1,
-					'status' => array( 'wc-pending', 'wc-processing' ),
-					'return' => 'ids',
+					'limit'    => 1,
+					'paginate' => true,
+					'status'   => array( 'wc-cp-received', 'wc-cp-preparing' ),
 				)
 			);
-			$stats['new_orders'] = is_array( $orders ) ? count( $orders ) : 0;
+
+			$stats['new_orders'] = is_object( $orders ) && isset( $orders->total ) ? (int) $orders->total : 0;
 		}
 
 		return $stats;

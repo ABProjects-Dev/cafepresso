@@ -488,9 +488,30 @@ function wp_json_encode( $data, $options = 0 ) {
  */
 function wp_date( $format, $timestamp = null ) {
 	$timestamp = null === $timestamp ? time() : (int) $timestamp;
+	$zone      = wp_timezone();
+	$date      = new DateTime( '@' . $timestamp );
+	$date->setTimezone( $zone );
 
-	// Map the few PHP/WP format characters the plugin uses.
-	return gmdate( (string) $format, $timestamp );
+	$out = 'UTC' === $zone->getName() ? gmdate( (string) $format, $timestamp ) : $date->format( (string) $format );
+
+	// WordPress replaces the weekday and month names with the ones of the site's
+	// language. A test sets `$GLOBALS['cafecore_test_date_names']` (English name
+	// => translated name) to prove that nothing in the plugin keys off them.
+	if ( ! empty( $GLOBALS['cafecore_test_date_names'] ) && is_array( $GLOBALS['cafecore_test_date_names'] ) ) {
+		foreach ( array( 'l', 'D', 'F', 'M' ) as $character ) {
+			if ( false === strpos( (string) $format, $character ) ) {
+				continue;
+			}
+
+			$english = $date->format( $character );
+
+			if ( isset( $GLOBALS['cafecore_test_date_names'][ $english ] ) ) {
+				$out = str_replace( $english, (string) $GLOBALS['cafecore_test_date_names'][ $english ], $out );
+			}
+		}
+	}
+
+	return $out;
 }
 
 /**
@@ -503,10 +524,51 @@ function date_i18n( $format, $timestamp = null ) {
 }
 
 /**
- * @return DateTimeZone Site timezone (UTC in the harness).
+ * @return DateTimeZone Site timezone (UTC in the harness unless a test sets one).
  */
 function wp_timezone() {
-	return new DateTimeZone( 'UTC' );
+	$zone = isset( $GLOBALS['cafecore_test_timezone'] ) ? (string) $GLOBALS['cafecore_test_timezone'] : 'UTC';
+
+	try {
+		return new DateTimeZone( $zone );
+	} catch ( Exception $e ) {
+		return new DateTimeZone( 'UTC' );
+	}
+}
+
+/**
+ * The site's wall clock to UTC, as WordPress does it.
+ *
+ * @param string $date   "Y-m-d H:i:s" in the site timezone.
+ * @param string $format Output format.
+ * @return string
+ */
+function get_gmt_from_date( $date, $format = 'Y-m-d H:i:s' ) {
+	// An empty or malformed date must not throw; WordPress returns it as-is.
+	if ( ! preg_match( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', (string) $date ) ) {
+		return (string) $date;
+	}
+
+	$local = new DateTime( (string) $date, wp_timezone() );
+
+	return $local->setTimezone( new DateTimeZone( 'UTC' ) )->format( (string) $format );
+}
+
+/**
+ * UTC to the site's wall clock.
+ *
+ * @param string $date   "Y-m-d H:i:s" in UTC.
+ * @param string $format Output format.
+ * @return string
+ */
+function get_date_from_gmt( $date, $format = 'Y-m-d H:i:s' ) {
+	if ( ! preg_match( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', (string) $date ) ) {
+		return (string) $date;
+	}
+
+	$utc = new DateTime( (string) $date, new DateTimeZone( 'UTC' ) );
+
+	return $utc->setTimezone( wp_timezone() )->format( (string) $format );
 }
 
 /**
@@ -953,6 +1015,35 @@ function wp_get_referer() {
 }
 
 /**
+ * The one shop function the WooCommerce adapter calls by name.
+ *
+ * Defined once, here, so every test file agrees on where orders come from: a
+ * test puts its order in `$GLOBALS['cafecore_test_wc_orders']` (or the older
+ * `$GLOBALS['cafecore_test_orders']`).
+ *
+ * @param int $order_id Order id.
+ * @return mixed
+ */
+function wc_get_order( $order_id ) {
+	$id = (int) $order_id;
+
+	if ( isset( $GLOBALS['cafecore_test_wc_orders'][ $id ] ) ) {
+		return $GLOBALS['cafecore_test_wc_orders'][ $id ];
+	}
+
+	return isset( $GLOBALS['cafecore_test_orders'][ $id ] ) ? $GLOBALS['cafecore_test_orders'][ $id ] : null;
+}
+
+/**
+ * @param string $string      Text.
+ * @param int    $quote_style Quote style.
+ * @return string
+ */
+function wp_specialchars_decode( $string, $quote_style = ENT_NOQUOTES ) {
+	return html_entity_decode( (string) $string, (int) $quote_style, 'UTF-8' );
+}
+
+/**
  * Salt for hashing. Constant under test so throttle keys are predictable.
  *
  * @param string $scheme Scheme.
@@ -1134,13 +1225,20 @@ function wp_style_is( $handle, $list = 'enqueued' ) {
  * @return bool
  */
 function wp_script_is( $handle, $list = 'enqueued' ) {
-	return isset( $GLOBALS['cafecore_test_registered_scripts'][ (string) $handle ] );
+	$handle = (string) $handle;
+
+	if ( 'enqueued' === $list ) {
+		return in_array( $handle, (array) $GLOBALS['cafecore_test_scripts'], true );
+	}
+
+	return isset( $GLOBALS['cafecore_test_registered_scripts'][ $handle ] );
 }
 
 /**
  * @return void
  */
 function wp_enqueue_media( $args = array() ) {
+	++$GLOBALS['cafecore_test_media'];
 }
 
 /**
@@ -1196,6 +1294,13 @@ function add_settings_error( $setting, $code, $message, $type = 'error' ) {
  */
 function current_user_can( $capability, ...$args ) {
 	return ! empty( $GLOBALS['cafecore_test_caps'][ $capability ] );
+}
+
+/**
+ * @return int Current user id; 0 for a guest.
+ */
+function get_current_user_id() {
+	return isset( $GLOBALS['cafecore_test_user_id'] ) ? (int) $GLOBALS['cafecore_test_user_id'] : 0;
 }
 
 /**
@@ -1269,6 +1374,95 @@ if ( ! class_exists( 'Cafecore_Test_Wpdb' ) ) {
 		 * @return array<int,array<string,mixed>>
 		 */
 		private function filter( array $rows, string $query ): array {
+			$rows = $this->filter_where( $rows, $query );
+
+			// Conditions joined to the first one with AND, e.g.
+			// "WHERE code = 't1' AND is_active = 1".
+			if ( preg_match_all( '/AND (\w+) = (\d+)/', $query, $conditions, PREG_SET_ORDER ) ) {
+				foreach ( $conditions as $condition ) {
+					$column = $condition[1];
+					$value  = (int) $condition[2];
+
+					$rows = array_values(
+						array_filter(
+							$rows,
+							static function ( $row ) use ( $column, $value ) {
+								return isset( $row[ $column ] ) && (int) $row[ $column ] === $value;
+							}
+						)
+					);
+				}
+			}
+
+			// A numeric upper bound: "… AND attempts < 3".
+			if ( preg_match_all( '/AND (\w+) < (\d+)/', $query, $conditions, PREG_SET_ORDER ) ) {
+				foreach ( $conditions as $condition ) {
+					$column = $condition[1];
+					$value  = (int) $condition[2];
+
+					$rows = array_values(
+						array_filter(
+							$rows,
+							static function ( $row ) use ( $column, $value ) {
+								return isset( $row[ $column ] ) && (int) $row[ $column ] < $value;
+							}
+						)
+					);
+				}
+			}
+
+			// A set membership test: "… AND status IN ('confirmed', 'seated')".
+			if ( preg_match_all( "/AND (\w+) IN \(([^)]*)\)/", $query, $conditions, PREG_SET_ORDER ) ) {
+				foreach ( $conditions as $condition ) {
+					$column = $condition[1];
+					$values = array();
+
+					if ( preg_match_all( "/'((?:[^'\\\\]|\\\\.)*)'/", $condition[2], $quoted, PREG_SET_ORDER ) ) {
+						foreach ( $quoted as $value ) {
+							$values[] = stripslashes( $value[1] );
+						}
+					}
+
+					$rows = array_values(
+						array_filter(
+							$rows,
+							static function ( $row ) use ( $column, $values ) {
+								return isset( $row[ $column ] ) && in_array( (string) $row[ $column ], $values, true );
+							}
+						)
+					);
+				}
+			}
+
+			// The same, comparing against a quoted string:
+			// "WHERE customer_phone = '0912…' AND created_at >= '2026-12-06 00:00:00'".
+			if ( preg_match_all( "/AND (\w+) >= '((?:[^'\\\\]|\\\\.)*)'/", $query, $conditions, PREG_SET_ORDER ) ) {
+				foreach ( $conditions as $condition ) {
+					$column = $condition[1];
+					$value  = stripslashes( $condition[2] );
+
+					$rows = array_values(
+						array_filter(
+							$rows,
+							static function ( $row ) use ( $column, $value ) {
+								return isset( $row[ $column ] ) && (string) $row[ $column ] >= $value;
+							}
+						)
+					);
+				}
+			}
+
+			return $rows;
+		}
+
+		/**
+		 * The first WHERE condition of a query.
+		 *
+		 * @param array<int,array<string,mixed>> $rows  Rows.
+		 * @param string                         $query Query.
+		 * @return array<int,array<string,mixed>>
+		 */
+		private function filter_where( array $rows, string $query ): array {
 			if ( preg_match( "/BETWEEN '([^']*)' AND '([^']*)'/", $query, $m ) ) {
 				$from = $m[1];
 				$to   = $m[2];
@@ -1341,6 +1535,24 @@ if ( ! class_exists( 'Cafecore_Test_Wpdb' ) ) {
 				return array();
 			}
 
+			// "SELECT status, COUNT(*) AS total FROM t GROUP BY status".
+			if ( preg_match( '/SELECT (\w+), COUNT\(\*\) AS (\w+) FROM \w+.*GROUP BY \1/i', (string) $query, $group ) ) {
+				$counts = array();
+
+				foreach ( $this->filter( $this->rows( $m[1] ), (string) $query ) as $row ) {
+					$value = isset( $row[ $group[1] ] ) ? (string) $row[ $group[1] ] : '';
+					$counts[ $value ] = isset( $counts[ $value ] ) ? $counts[ $value ] + 1 : 1;
+				}
+
+				$out = array();
+
+				foreach ( $counts as $value => $count ) {
+					$out[] = array( $group[1] => $value, $group[2] => $count );
+				}
+
+				return $out;
+			}
+
 			$rows = $this->filter( $this->rows( $m[1] ), (string) $query );
 
 			if ( preg_match( '/ORDER BY (\w+) (ASC|DESC)/i', (string) $query, $order ) ) {
@@ -1357,6 +1569,11 @@ if ( ! class_exists( 'Cafecore_Test_Wpdb' ) ) {
 						return $desc ? -$cmp : $cmp;
 					}
 				);
+			}
+
+			// `LIMIT n OFFSET m` skips m rows and then takes n, in that order.
+			if ( preg_match( '/OFFSET (\d+)/', (string) $query, $offset ) ) {
+				$rows = array_slice( $rows, (int) $offset[1] );
 			}
 
 			if ( preg_match( '/LIMIT (\d+)/', (string) $query, $limit ) ) {
@@ -1413,6 +1630,22 @@ if ( ! class_exists( 'Cafecore_Test_Wpdb' ) ) {
 		public function insert( $table, $data, $format = null ) {
 			$this->queries[] = 'INSERT ' . $table;
 
+			// The unique key on (reserved_for, table_id): MySQL refuses a second
+			// booking for one table at one instant, and $wpdb->insert() then
+			// returns false. Rows without a table never conflict.
+			if ( isset( $data['reserved_for'], $data['table_id'] ) && (int) $data['table_id'] > 0 ) {
+				foreach ( $this->rows( $table ) as $existing ) {
+					if ( ! isset( $existing['reserved_for'], $existing['table_id'] ) ) {
+						continue;
+					}
+
+					if ( (string) $existing['reserved_for'] === (string) $data['reserved_for']
+						&& (int) $existing['table_id'] === (int) $data['table_id'] ) {
+						return false;
+					}
+				}
+			}
+
 			$this->insert_id                          = count( $this->rows( $table ) ) + 1;
 			$data['id']                               = $this->insert_id;
 			$this->tables[ $table ][]                 = $data;
@@ -1428,6 +1661,21 @@ if ( ! class_exists( 'Cafecore_Test_Wpdb' ) ) {
 		 */
 		public function query( $query ) {
 			$this->queries[] = (string) $query;
+
+			// "UPDATE t SET col = NULL WHERE col = 'x' AND col IS NOT NULL".
+			if ( preg_match( "/^UPDATE (\w+) SET (\w+) = NULL WHERE (\w+) = '([^']*)' AND (\w+) IS NOT NULL$/i", (string) $query, $null ) ) {
+				$updated = 0;
+
+				foreach ( $this->rows( $null[1] ) as $index => $row ) {
+					if ( isset( $row[ $null[3] ] ) && (string) $row[ $null[3] ] === $null[4]
+						&& isset( $row[ $null[5] ] ) && null !== $row[ $null[5] ] ) {
+						$this->tables[ $null[1] ][ $index ][ $null[2] ] = null;
+						++$updated;
+					}
+				}
+
+				return $updated;
+			}
 
 			if ( preg_match( '/^UPDATE (\w+) SET (\w+) = \2 \+ (\d+) WHERE (\w+) = (\d+)/i', (string) $query, $m ) ) {
 				$table   = $m[1];
@@ -1555,6 +1803,22 @@ function cafecore_test_reset(): void {
 	$GLOBALS['cafecore_test_caps']     = array();
 	$GLOBALS['cafecore_test_is_rtl']   = false;
 	$GLOBALS['cafecore_test_is_admin'] = true;
+	unset( $GLOBALS['cafecore_test_timezone'], $GLOBALS['cafecore_test_user_id'], $GLOBALS['cafecore_test_date_names'] );
+
+	// Products read from the shop are remembered for the length of a request.
+	\CafePresso\CafeCore\Products\ProductMeta::flush_shop_cache();
+
+	// The asset loader remembers, for the length of a request, that the shared
+	// bundle is loaded. Each test is a new request.
+	$cafecore_assets_flag = new ReflectionProperty( \CafePresso\CafeCore\Frontend\Assets::class, 'base_enqueued' );
+
+	if ( PHP_VERSION_ID < 80100 ) {
+		// Needed to touch a private property before PHP 8.1; a no-op, and a
+		// deprecation, after it.
+		$cafecore_assets_flag->setAccessible( true );
+	}
+
+	$cafecore_assets_flag->setValue( null, false );
 	$GLOBALS['cafecore_test_terms']       = array();
 	$GLOBALS['cafecore_test_term_meta']   = array();
 	$GLOBALS['cafecore_test_object_terms'] = array();
@@ -1567,6 +1831,7 @@ function cafecore_test_reset(): void {
 	$GLOBALS['cafecore_test_attachments'] = array();
 	$GLOBALS['cafecore_test_registered_styles']  = array();
 	$GLOBALS['cafecore_test_registered_scripts'] = array();
+	$GLOBALS['cafecore_test_media']              = 0;
 	$GLOBALS['cafecore_test_elementor_edit'] = false;
 	$GLOBALS['cafecore_test_singular']    = false;
 	$GLOBALS['cafecore_test_queried']     = 0;
@@ -1936,6 +2201,35 @@ function get_post_thumbnail_id( $post_id = 0 ) {
 }
 
 /**
+ * @param int $post_id Post id.
+ * @param int $thumbnail_id Attachment id.
+ * @return int
+ */
+function set_post_thumbnail( $post_id, $thumbnail_id ) {
+	$GLOBALS['cafecore_test_thumbnail'][ (int) $post_id ] = (int) $thumbnail_id;
+
+	return (int) $thumbnail_id;
+}
+
+/**
+ * @param int          $object_id Object id.
+ * @param string|array $taxonomies Taxonomy or taxonomies.
+ * @param array        $args       Query args; only `fields` is honoured.
+ * @return array|WP_Error
+ */
+function wp_get_object_terms( $object_id, $taxonomies, $args = array() ) {
+	$out = array();
+
+	foreach ( (array) $taxonomies as $taxonomy ) {
+		foreach ( (array) ( $GLOBALS['cafecore_test_object_terms'][ (int) $object_id ][ $taxonomy ] ?? array() ) as $term_id ) {
+			$out[] = (int) $term_id;
+		}
+	}
+
+	return $out;
+}
+
+/**
  * @param int    $post_id Post id.
  * @param string $taxonomy Taxonomy.
  * @return array|WP_Error|false
@@ -2128,15 +2422,19 @@ function wp_insert_term( $term, $taxonomy, $args = array() ) {
 }
 
 /**
- * @param int          $object_id Post id.
- * @param int|int[]    $terms     Term ids.
- * @param string       $taxonomy  Taxonomy.
+ * @param int          $object_id  Post id.
+ * @param int|int[]    $terms      Term ids.
+ * @param string|array $taxonomies Taxonomy or taxonomies, as WordPress accepts both.
  * @return array|WP_Error
  */
-function wp_set_object_terms( $object_id, $terms, $taxonomy = 'category' ) {
-	$GLOBALS['cafecore_test_object_terms'][ (int) $object_id ][ $taxonomy ] = array_map( 'intval', (array) $terms );
+function wp_set_object_terms( $object_id, $terms, $taxonomies = 'category' ) {
+	$ids = array_map( 'intval', (array) $terms );
 
-	return array_map( 'intval', (array) $terms );
+	foreach ( (array) $taxonomies as $taxonomy ) {
+		$GLOBALS['cafecore_test_object_terms'][ (int) $object_id ][ (string) $taxonomy ] = $ids;
+	}
+
+	return $ids;
 }
 
 /**

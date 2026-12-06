@@ -155,9 +155,14 @@ foreach ( array_merge( $files, $test_files ) as $file ) {
 		$isComment = 0 === strpos( $trim, '*' ) || 0 === strpos( $trim, '//' ) || 0 === strpos( $trim, '/*' );
 
 		// A line that carries an explicit phpcs:ignore is a reviewed exception.
-		// The previous line may also carry the annotation for multi-line statements.
-		$prev_line = $i > 0 ? $lines[ $i - 1 ] : '';
-		$audited   = false !== strpos( $line, 'phpcs:ignore' ) || false !== strpos( $prev_line, 'phpcs:ignore' );
+		// The previous line may also carry the annotation for multi-line
+		// statements — but only when that line is a comment. An annotation
+		// written at the end of the previous *statement* says nothing about
+		// this one, and used to switch off every rule here for it.
+		$prev_line   = $i > 0 ? $lines[ $i - 1 ] : '';
+		$prev_trim   = ltrim( $prev_line );
+		$prev_is_doc = 0 === strpos( $prev_trim, '*' ) || 0 === strpos( $prev_trim, '//' ) || 0 === strpos( $prev_trim, '/*' );
+		$audited     = false !== strpos( $line, 'phpcs:ignore' ) || ( $prev_is_doc && false !== strpos( $prev_line, 'phpcs:ignore' ) );
 
 		// 2) Raw superglobal access outside Helpers/Input.php.
 		if ( ! $isComment && ! $audited && false === strpos( $rel, 'Helpers/Input.php' ) ) {
@@ -176,9 +181,17 @@ foreach ( array_merge( $files, $test_files ) as $file ) {
 			cp_report( $findings, $rel, $n, 'sql', 'interpolated SQL — use $wpdb->prepare()' );
 		}
 
-		// 4) Echo without escaping.
-		if ( ! $isComment && ! $audited && preg_match( '/\becho\s+\$/', $line ) ) {
-			cp_report( $findings, $rel, $n, 'escape', 'echo of a raw variable — escape at output' );
+		// 4) Output without escaping: a raw variable, a string with a variable
+		// interpolated into it, or the short echo tag — each of which the bare
+		// `echo $var` test used to miss.
+		if ( ! $isComment && ! $audited ) {
+			if ( preg_match( '/\b(echo|print)\s+\$/', $line ) ) {
+				cp_report( $findings, $rel, $n, 'escape', 'echo of a raw variable — escape at output' );
+			} elseif ( preg_match( '/\b(echo|print)\s+(["\'])(?:(?!\2).)*\$/', $line ) ) {
+				cp_report( $findings, $rel, $n, 'escape', 'echo of a string with a variable in it — escape at output' );
+			} elseif ( preg_match( '/<\?=\s*\$/', $line ) ) {
+				cp_report( $findings, $rel, $n, 'escape', 'short echo of a raw variable — escape at output' );
+			}
 		}
 
 		// 5) Admin/AJAX handlers must verify a nonce.
@@ -210,8 +223,11 @@ foreach ( $findings as $f ) {
 	$byRule[ $f['rule'] ] = ( $byRule[ $f['rule'] ] ?? 0 ) + 1;
 }
 
+// The rules, so the summary cannot drift from what is actually checked.
+$rules = array( 'php74', 'superglobal', 'sql', 'escape', 'nonce', 'i18n', 'db' );
+
 if ( ! $findings ) {
-	printf( "OK: %d files, 5 rule groups, 0 findings\n", count( $files ) );
+	printf( "OK: %d files, %d rule groups, 0 findings\n", count( array_merge( $files, $test_files ) ), count( $rules ) );
 	exit( 0 );
 }
 

@@ -14,6 +14,7 @@ declare(strict_types=1);
 use CafePresso\CafeCore\Core\Settings;
 use CafePresso\CafeCore\Frontend\Assets;
 use CafePresso\CafeCore\Frontend\Menu;
+use CafePresso\CafeCore\Menu\CategoryTaxonomy;
 use CafePresso\CafeCore\Products\OptionGroup;
 use CafePresso\CafeCore\Products\ProductMeta;
 
@@ -68,6 +69,30 @@ function cafecore_menu_attach_category( int $post_id, int $term_id, string $slug
 	// get_terms() collects from every post; keep one copy per term.
 	$GLOBALS['cafecore_test_terms'][0]['cp_menu_category'][ $term_id ] = $term;
 }
+
+test( 'Menu: a category with no sort value is still on the menu, in a stable place', function () {
+	cafecore_test_reset();
+
+	cafecore_menu_attach_category( 1, 11, 'coffee', 'Coffee' );
+	cafecore_menu_attach_category( 1, 12, 'tea', 'Tea' );
+	cafecore_menu_attach_category( 1, 13, 'cake', 'Cake' );
+
+	// Two categories were given an order. The third never was: it was imported,
+	// or created before the plugin, and has no sort meta at all. Ordering by
+	// that meta in the query used to drop it from the menu entirely.
+	$GLOBALS['cafecore_test_term_meta'][11][ CategoryTaxonomy::META_SORT ] = 2;
+	$GLOBALS['cafecore_test_term_meta'][12][ CategoryTaxonomy::META_SORT ] = 1;
+
+	$slugs = array_column( Menu::categories(), 'slug' );
+
+	Assert::same( array( 'cake', 'tea', 'coffee' ), $slugs, 'unsorted categories sort as 0, then by name' );
+
+	// An inactive category is still hidden.
+	$GLOBALS['cafecore_test_term_meta'][13][ CategoryTaxonomy::META_ACTIVE ] = 0;
+
+	Assert::same( array( 'tea', 'coffee' ), array_column( Menu::categories(), 'slug' ) );
+	Assert::same( 3, count( CategoryTaxonomy::ordered( false ) ) );
+} );
 
 test( 'Menu: every published item is in the server-rendered HTML', function () {
 	cafecore_test_reset();
@@ -167,6 +192,38 @@ test( 'Menu: sorting is stable and honours the five configured orders', function
 	Assert::true( Menu::compare( $cheap, $pricey, 'price_desc' ) > 0 );
 	Assert::true( Menu::compare( $cheap, $middle, 'menu_order' ) > 0, 'menu_order follows the stored order' );
 	Assert::same( 0, Menu::compare( $cheap, $cheap, 'price_asc' ) );
+} );
+
+test( 'Menu: the no-JS search finds a Persian word typed with the other keyboard', function () {
+	cafecore_test_reset();
+
+	cafecore_menu_product( 'کاپوچینو' );
+	cafecore_menu_product( 'چای سبز' );
+	cafecore_menu_product( 'Espresso' );
+
+	// Arabic ي and ك, where the menu writes the Persian ی and ک.
+	$_GET['cafecore_q'] = 'كاپوچينو';
+
+	$found = ( new Menu() )->items();
+
+	Assert::same( 1, count( $found ) );
+	Assert::same( 'کاپوچینو', $found[0]['name'] );
+
+	// A zero-width non-joiner where the guest typed a space.
+	$_GET['cafecore_q'] = 'چای‌سبز';
+
+	Assert::same( 'چای سبز', ( new Menu() )->items()[0]['name'] );
+
+	// And Latin text is still found.
+	$_GET['cafecore_q'] = 'ESPRESSO';
+
+	Assert::same( 'Espresso', ( new Menu() )->items()[0]['name'] );
+
+	$_GET['cafecore_q'] = 'نیست';
+
+	Assert::same( array(), ( new Menu() )->items() );
+
+	unset( $_GET['cafecore_q'] );
 } );
 
 test( 'Menu: request input can never widen the query', function () {
@@ -316,20 +373,57 @@ test( 'Menu: the bundle loads on the menu page even without a shortcode', functi
 	$handles = (array) $GLOBALS['cafecore_test_scripts'];
 
 	Assert::true( in_array( Assets::HANDLE, $handles, true ), 'the shared helpers load' );
-	Assert::true( in_array( Assets::MENU_HANDLE, $handles, true ), 'the menu controller loads' );
+	Assert::false( in_array( Assets::MENU_HANDLE, $handles, true ), 'but no controller before its markup is rendered' );
+	Assert::true( in_array( Assets::HANDLE, (array) $GLOBALS['cafecore_test_registered_scripts'], true ) || isset( $GLOBALS['cafecore_test_registered_scripts'][ Assets::HANDLE ] ), 'every handle is registered' );
+	Assert::true( isset( $GLOBALS['cafecore_test_registered_scripts'][ Assets::RESERVATION_HANDLE ] ), 'including the ones a widget may ask for by name' );
 } );
 
-test( 'Menu: WhatsApp links are only built when a number exists', function () {
+test( 'Menu: each page loads its own controller and nobody else\'s', function () {
 	cafecore_test_reset();
 
-	Assert::same( '', Menu::whatsapp_link( 'Espresso' ) );
+	$menu = new Menu();
+	$menu->render();
 
-	Settings::update( array( 'contact' => array( 'whatsapp' => '+98 912 345 6789' ) ) );
+	$handles = (array) $GLOBALS['cafecore_test_scripts'];
 
-	$link = Menu::whatsapp_link( 'Espresso' );
+	Assert::true( in_array( Assets::HANDLE, $handles, true ), 'the shared helpers load' );
+	Assert::true( in_array( Assets::MENU_HANDLE, $handles, true ), 'the menu controller loads with the menu' );
+	Assert::false( in_array( Assets::ORDER_HANDLE, $handles, true ), 'the test site has no shop, so there is no add-to-order form to enhance' );
+	Assert::false( in_array( Assets::RESERVATION_HANDLE, $handles, true ), 'a menu page does not carry the booking controller' );
 
-	Assert::true( 0 === strpos( $link, 'https://wa.me/989123456789?text=' ), 'the number is normalised: ' . $link );
-	Assert::contains( 'Espresso', rawurldecode( $link ) );
+	// The booking page: the other way round.
+	cafecore_test_reset();
+
+	( new \CafePresso\CafeCore\Frontend\Reservations() )->template_data();
+
+	$handles = (array) $GLOBALS['cafecore_test_scripts'];
+
+	Assert::true( in_array( Assets::RESERVATION_HANDLE, $handles, true ) );
+	Assert::false( in_array( Assets::MENU_HANDLE, $handles, true ) );
+	Assert::false( in_array( Assets::ORDER_HANDLE, $handles, true ) );
+
+	// And the checkout.
+	cafecore_test_reset();
+
+	( new \CafePresso\CafeCore\Frontend\Checkout() )->template_data();
+
+	$handles = (array) $GLOBALS['cafecore_test_scripts'];
+
+	Assert::true( in_array( Assets::ORDER_HANDLE, $handles, true ) );
+	Assert::false( in_array( Assets::MENU_HANDLE, $handles, true ) );
+	Assert::false( in_array( Assets::RESERVATION_HANDLE, $handles, true ) );
+} );
+
+test( 'Menu: a page with no CafePresso markup registers the handles and loads nothing', function () {
+	cafecore_test_reset();
+
+	$GLOBALS['cafecore_test_singular'] = false;
+
+	( new Assets() )->enqueue();
+
+	Assert::same( array(), (array) $GLOBALS['cafecore_test_scripts'] );
+	Assert::same( array(), (array) $GLOBALS['cafecore_test_styles'] );
+	Assert::true( isset( $GLOBALS['cafecore_test_registered_scripts'][ Assets::MENU_HANDLE ] ) );
 } );
 
 test( 'Menu: only shipped pages are provisioned', function () {
@@ -340,14 +434,13 @@ test( 'Menu: only shipped pages are provisioned', function () {
 	Assert::true( $definitions['menu']['ready'], 'the menu page may be provisioned now' );
 	Assert::true( \CafePresso\CafeCore\Helpers\Pages::has_ready_pages(), 'the init hook is armed' );
 	Assert::true( $definitions['reservations']['ready'], 'the booking page ships with phase 5' );
-	Assert::true( $definitions['gallery']['ready'], 'the gallery page ships with phase 7' );
 	Assert::true( $definitions['contact']['ready'], 'the contact page ships with phase 7' );
 	Assert::true( $definitions['tracking']['ready'], 'the tracking page ships with phase 7' );
 
 	$installed = \CafePresso\CafeCore\Helpers\Pages::install();
 
 	Assert::same(
-		array( 'menu', 'reservations', 'gallery', 'contact', 'tracking' ),
+		array( 'menu', 'reservations', 'contact', 'tracking' ),
 		array_keys( $installed ),
 		'every page that needs no WooCommerce is created, and the checkout is not'
 	);
@@ -369,7 +462,7 @@ test( 'Menu: installing twice adopts the page instead of duplicating it', functi
 	$second = \CafePresso\CafeCore\Helpers\Pages::install();
 
 	Assert::same( $first['menu'], $second['menu'] );
-	Assert::same( 5, count( get_posts( array( 'post_type' => 'page' ) ) ), 'menu, reservations, gallery, contact and tracking, once each' );
+	Assert::same( 4, count( get_posts( array( 'post_type' => 'page' ) ) ), 'menu, reservations, contact and tracking, once each' );
 } );
 
 test( 'Menu: an existing page with the menu slug is adopted, never overwritten', function () {
@@ -388,7 +481,7 @@ test( 'Menu: an existing page with the menu slug is adopted, never overwritten',
 	$installed = \CafePresso\CafeCore\Helpers\Pages::install();
 
 	Assert::same( $existing, $installed['menu'] );
-	Assert::same( 5, count( get_posts( array( 'post_type' => 'page' ) ) ), 'the adopted menu page plus the four new ones' );
+	Assert::same( 4, count( get_posts( array( 'post_type' => 'page' ) ) ), 'the adopted menu page plus the three new ones' );
 	Assert::same( 'Our menu', get_post( $existing )->post_title );
 	Assert::same( 'Hand-written intro', get_post( $existing )->post_content, 'the owner text is untouched' );
 } );

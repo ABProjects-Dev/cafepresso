@@ -75,7 +75,6 @@ test( 'Schema: contact details are sanitised end to end', function () {
 		array(
 			'contact' => array(
 				'phone'    => '۰۹۱۲ ۱۲۳ ۴۵۶۷',
-				'whatsapp' => '+98 912 123 4567',
 				'email'    => 'hello@cafe.example',
 				'map_url'  => 'javascript:alert(1)',
 			),
@@ -83,7 +82,6 @@ test( 'Schema: contact details are sanitised end to end', function () {
 	);
 
 	Assert::same( '09121234567', $clean['contact']['phone'] );
-	Assert::same( '989121234567', $clean['contact']['whatsapp'] );
 	Assert::same( 'hello@cafe.example', $clean['contact']['email'] );
 	Assert::same( '', $clean['contact']['map_url'] );
 } );
@@ -220,7 +218,7 @@ test( 'Settings: secret paths are discovered from the schema', function () {
 	$paths = Settings::secret_paths();
 
 	Assert::true( in_array( 'notifications.sms_api_key', $paths, true ) );
-	Assert::true( in_array( 'notifications.whatsapp_token', $paths, true ) );
-	Assert::true( in_array( 'advanced.recaptcha_secret', $paths, true ) );
+	Assert::true( in_array( 'notifications.sms_api_key', $paths, true ) );
+	Assert::same( array( 'notifications.sms_api_key' ), $paths, 'only the SMS key is a secret any more' );
 	Assert::false( in_array( 'general.business_name', $paths, true ) );
 } );

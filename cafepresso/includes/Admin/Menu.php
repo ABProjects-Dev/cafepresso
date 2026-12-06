@@ -10,18 +10,16 @@ declare(strict_types=1);
 namespace CafePresso\CafeCore\Admin;
 
 use CafePresso\CafeCore\Core\Capabilities;
-use CafePresso\CafeCore\Helpers\Input;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 /**
- * Registers the "CafePresso" top-level menu and its 14 sub-screens.
+ * Registers the "CafePresso" top-level menu and its sub-screens.
  *
- * Screens that belong to a later phase are registered but render a "planned"
- * panel, so the menu never contains a link that 404s. Their callbacks are
- * replaced as the phases ship.
+ * Every entry here renders a real screen: there is no placeholder panel, so the
+ * menu never contains a link that leads to "not implemented yet".
  */
 final class Menu {
 
@@ -101,22 +99,10 @@ final class Menu {
 				'capability' => Capabilities::MANAGE_SETTINGS,
 			),
 			array(
-				'slug'       => 'gallery',
-				'title'      => __( 'Gallery', 'cafepresso' ),
-				'callback'   => array( $this, 'render_planned' ),
-				'capability' => Capabilities::MANAGE_MENU,
-			),
-			array(
 				'slug'       => 'notifications',
 				'title'      => __( 'Notifications', 'cafepresso' ),
 				'callback'   => array( new NotificationsPage(), 'render' ),
 				'capability' => Capabilities::MANAGE_SETTINGS,
-			),
-			array(
-				'slug'       => 'demo',
-				'title'      => __( 'Demo content', 'cafepresso' ),
-				'callback'   => array( new DemoPage(), 'render' ),
-				'capability' => Capabilities::MANAGE_MENU,
 			),
 			array(
 				'slug'       => 'settings',
@@ -161,35 +147,15 @@ final class Menu {
 				continue;
 			}
 
-			$callback = $item['callback'];
-
-			// Planned screens are rendered by one method that must not escalate the
-			// capability of the item it stands in for (a reservations manager must
-			// not be denied because the placeholder asked for settings access).
-			if ( is_array( $callback ) && isset( $callback[0], $callback[1] ) && $this === $callback[0] && 'render_planned' === $callback[1] ) {
-				$callback = function () use ( $item ): void {
-					$this->render_planned( $item['capability'] );
-				};
-			}
-
 			add_submenu_page(
 				self::SLUG_PREFIX . 'dashboard',
 				$item['title'],
 				$item['title'],
 				$item['capability'],
 				self::SLUG_PREFIX . $item['slug'],
-				$callback
+				$item['callback']
 			);
 		}
-
-		add_submenu_page(
-			self::SLUG_PREFIX . 'dashboard',
-			__( 'Setup wizard', 'cafepresso' ),
-			__( 'Setup wizard', 'cafepresso' ),
-			$capability,
-			self::SLUG_PREFIX . 'wizard',
-			array( new Wizard(), 'render' )
-		);
 	}
 
 	/**
@@ -225,37 +191,4 @@ final class Menu {
 		);
 	}
 
-	/**
-	 * Placeholder panel for screens that ship in a later phase. It states exactly
-	 * what is missing instead of pretending to work.
-	 *
-	 * @return void
-	 */
-	public function render_planned( string $capability = Capabilities::MANAGE_SETTINGS ): void {
-		Admin::guard( $capability );
-
-		$slug = str_replace( self::SLUG_PREFIX, '', Input::get_key( 'page' ) );
-
-		// Everything that has shipped is removed from this list as it lands, so a
-		// reachable "scheduled for phase-3" screen cannot lie about the build.
-		$labels = array(
-			'orders'       => array( __( 'Orders', 'cafepresso' ), 'phase-4' ),
-			'reservations' => array( __( 'Reservations', 'cafepresso' ), 'phase-5' ),
-			'tables'       => array( __( 'Tables', 'cafepresso' ), 'phase-5' ),
-		);
-
-		$label = isset( $labels[ $slug ] ) ? $labels[ $slug ][0] : __( 'CafePresso', 'cafepresso' );
-		$phase = isset( $labels[ $slug ] ) ? $labels[ $slug ][1] : '';
-
-		echo '<div class="wrap cafecore-admin">';
-		echo '<h1>' . esc_html( $label ) . '</h1>';
-		echo '<div class="notice notice-info"><p>';
-		printf(
-			/* translators: %s: phase identifier such as "phase-3". */
-			esc_html__( 'This screen is scheduled for %s and is not implemented yet. The data layer for it is already part of the plugin so nothing needs to be migrated later.', 'cafepresso' ),
-			esc_html( $phase )
-		);
-		echo '</p></div>';
-		echo '</div>';
-	}
 }

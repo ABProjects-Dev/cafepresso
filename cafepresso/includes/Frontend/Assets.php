@@ -14,8 +14,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Enqueues the public bundle only where it is needed and exposes a small config
- * object to JavaScript. No jQuery dependency.
+ * Registers the public bundle and enqueues it only where it is needed, and
+ * exposes a small config object to JavaScript. No jQuery dependency.
+ *
+ * Every handle is *registered* on every public request, but nothing is loaded
+ * until something asks: the shared helpers and the stylesheet when the request
+ * renders one of our pages, and each controller when the markup it enhances is
+ * actually rendered (`Assets::controller()`). A booking page used to download
+ * the menu and ordering controllers as well, and a menu page the booking one.
  */
 final class Assets {
 
@@ -28,6 +34,13 @@ final class Assets {
 	const ORDER_HANDLE = 'cafecore-order';
 
 	const RESERVATION_HANDLE = 'cafecore-reservations';
+
+	/**
+	 * Whether the shared helpers and the stylesheet are already enqueued.
+	 *
+	 * @var bool
+	 */
+	private static $base_enqueued = false;
 
 	/**
 	 * Registers hooks.
@@ -69,72 +82,126 @@ final class Assets {
 	}
 
 	/**
-	 * Enqueues CSS/JS.
+	 * Registers every handle, then loads the shared bundle when this request
+	 * needs it.
 	 *
 	 * @return void
 	 */
 	public function enqueue(): void {
-		if ( ! $this->needed() ) {
+		self::register_handles();
+
+		if ( ! $this->needed() && ! self::controller_requested() ) {
 			return;
 		}
 
-		wp_enqueue_style(
+		self::enqueue_base();
+	}
+
+	/**
+	 * Loads one controller — and the shared helpers it depends on — for markup
+	 * that is being rendered right now.
+	 *
+	 * Called from the renderer, which is after `wp_head`: WordPress prints the
+	 * script in the footer, where a deferred controller belongs anyway.
+	 *
+	 * @param string $handle One of the handle constants.
+	 * @return void
+	 */
+	public static function controller( string $handle ): void {
+		if ( ! function_exists( 'wp_enqueue_script' ) ) {
+			return;
+		}
+
+		self::register_handles();
+		self::enqueue_base();
+
+		wp_enqueue_script( $handle );
+	}
+
+	/**
+	 * Whether something already asked for a controller this request — an
+	 * Elementor widget through `get_script_depends()`, say.
+	 *
+	 * @return bool
+	 */
+	private static function controller_requested(): bool {
+		if ( ! function_exists( 'wp_script_is' ) ) {
+			return false;
+		}
+
+		foreach ( array( self::MENU_HANDLE, self::ORDER_HANDLE, self::RESERVATION_HANDLE ) as $handle ) {
+			if ( wp_script_is( $handle, 'enqueued' ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Registers the stylesheet, the shared helpers and the three controllers.
+	 *
+	 * Registration is not loading: a handle nothing enqueues costs a row in an
+	 * array. Registering all of them on every request is what lets an Elementor
+	 * widget name `cafecore-reservations` as a dependency on a page that has no
+	 * shortcode in its content.
+	 *
+	 * @return void
+	 */
+	private static function register_handles(): void {
+		if ( ! function_exists( 'wp_register_script' ) ) {
+			return;
+		}
+
+		wp_register_style(
 			self::TOKENS_HANDLE,
 			CAFECORE_URL . 'assets/css/tokens.css',
 			array(),
 			CAFECORE_VERSION
 		);
 
-		wp_enqueue_style(
+		wp_register_style(
 			self::HANDLE,
 			CAFECORE_URL . 'assets/css/frontend.css',
 			array( self::TOKENS_HANDLE ),
 			CAFECORE_VERSION
 		);
 
-		wp_enqueue_script(
-			self::HANDLE,
-			CAFECORE_URL . 'assets/js/frontend.js',
-			array(),
-			CAFECORE_VERSION,
-			true
+		$scripts = array(
+			self::HANDLE             => 'assets/js/frontend.js',
+			self::MENU_HANDLE        => 'assets/js/menu.js',
+			self::ORDER_HANDLE       => 'assets/js/order.js',
+			self::RESERVATION_HANDLE => 'assets/js/reservations.js',
 		);
 
-		wp_script_add_data( self::HANDLE, 'strategy', 'defer' );
+		foreach ( $scripts as $handle => $relative ) {
+			wp_register_script(
+				$handle,
+				CAFECORE_URL . $relative,
+				self::HANDLE === $handle ? array() : array( self::HANDLE ),
+				CAFECORE_VERSION,
+				true
+			);
 
-		// The menu controller lives in its own file and depends on the helpers
-		// above; other phases add their own controllers the same way.
-		wp_enqueue_script(
-			self::MENU_HANDLE,
-			CAFECORE_URL . 'assets/js/menu.js',
-			array( self::HANDLE ),
-			CAFECORE_VERSION,
-			true
-		);
+			wp_script_add_data( $handle, 'strategy', 'defer' );
+		}
+	}
 
-		wp_script_add_data( self::MENU_HANDLE, 'strategy', 'defer' );
+	/**
+	 * Loads the stylesheet and the shared helpers, once per request.
+	 *
+	 * @return void
+	 */
+	private static function enqueue_base(): void {
+		if ( self::$base_enqueued || ! function_exists( 'wp_enqueue_script' ) ) {
+			return;
+		}
 
-		// Ordering controller: only parsed where an add-to-order form exists.
-		wp_enqueue_script(
-			self::ORDER_HANDLE,
-			CAFECORE_URL . 'assets/js/order.js',
-			array( self::HANDLE ),
-			CAFECORE_VERSION,
-			true
-		);
+		self::$base_enqueued = true;
 
-		wp_script_add_data( self::ORDER_HANDLE, 'strategy', 'defer' );
-
-		// Booking controller: re-filters slots when the party size changes.
-		wp_enqueue_script(
-			self::RESERVATION_HANDLE,
-			CAFECORE_URL . 'assets/js/reservations.js',
-			array( self::HANDLE ),
-			CAFECORE_VERSION,
-			true
-		);
-
-		wp_script_add_data( self::RESERVATION_HANDLE, 'strategy', 'defer' );
+		wp_enqueue_style( self::TOKENS_HANDLE );
+		wp_enqueue_style( self::HANDLE );
+		wp_enqueue_script( self::HANDLE );
 
 		wp_localize_script(
 			self::HANDLE,

@@ -9,12 +9,12 @@ declare(strict_types=1);
 
 namespace CafePresso\CafeCore\Notifications;
 
+use CafePresso\CafeCore\Core\Diagnostics;
 use CafePresso\CafeCore\Core\Settings;
 use CafePresso\CafeCore\Notifications\Channels\AdminChannel;
 use CafePresso\CafeCore\Notifications\Channels\Channel;
 use CafePresso\CafeCore\Notifications\Channels\EmailChannel;
 use CafePresso\CafeCore\Notifications\Channels\SmsChannel;
-use CafePresso\CafeCore\Notifications\Channels\WhatsAppChannel;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -51,7 +51,6 @@ final class Dispatcher {
 			new AdminChannel(),
 			new EmailChannel(),
 			new SmsChannel(),
-			new WhatsAppChannel(),
 		);
 
 		/**
@@ -152,6 +151,8 @@ final class Dispatcher {
 			// A channel is third-party-shaped code: a filter can replace it with
 			// anything, so a throw is contained here rather than allowed to break
 			// the booking flow that triggered the notification.
+			Diagnostics::log( 'The "' . $slug . '" notification channel threw while sending "' . $event->key() . '".', $error );
+
 			$sent = array(
 				'ok'    => false,
 				'error' => $error->getMessage(),

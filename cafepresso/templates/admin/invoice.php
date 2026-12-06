@@ -4,7 +4,7 @@
  *
  * A standalone document opened in a new tab: the owner presses the browser's
  * print button (or "Save as PDF") and gets a receipt. The `<pre>` copy at the
- * bottom is the exact text that goes to WhatsApp and to a thermal printer, so
+ * bottom is the exact text a thermal receipt printer would use, so
  * what the kitchen sees and what the guest gets cannot drift apart.
  *
  * @package CafePresso\CafeCore
@@ -129,7 +129,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</main>
 
 	<section class="cafecore-invoice__plain">
-		<h2><?php esc_html_e( 'Plain text (WhatsApp / receipt printer)', 'cafepresso' ); ?></h2>
+		<h2><?php esc_html_e( 'Plain text (receipt printer)', 'cafepresso' ); ?></h2>
 		<pre><?php echo esc_html( $plain ); ?></pre>
 	</section>
 </body>

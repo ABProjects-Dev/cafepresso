@@ -5,7 +5,9 @@
  * Three questions in the order a guest asks them: how many, when, and who to call.
  * The slots are rendered server-side so the page is usable without JavaScript, and
  * tagged with `data-tables` so the script can re-filter them when the party size
- * changes without another round trip.
+ * changes without another round trip. The seat count of each table rides along as
+ * `data-cafecore-capacities`, because the table picker (the other place the script
+ * could have read them from) is not rendered unless the owner allows a choice.
  *
  * @package CafePresso\CafeCore
  *
@@ -26,7 +28,7 @@ $cafecore_slots   = isset( $data['slots'] ) ? (array) $data['slots'] : array();
 $cafecore_tables  = isset( $data['tables'] ) ? (array) $data['tables'] : array();
 $cafecore_party   = isset( $data['party'] ) ? (int) $data['party'] : 2;
 ?>
-<div class="cafecore cafecore-reservations" data-cafecore-reservations>
+<div class="cafecore cafecore-reservations" data-cafecore-reservations data-cafecore-capacities="<?php echo esc_attr( (string) wp_json_encode( isset( $data['capacities'] ) ? (array) $data['capacities'] : array() ) ); ?>">
 	<?php if ( $cafecore_notice ) : ?>
 		<p class="cafecore-reservations__notice cafecore-reservations__notice--<?php echo esc_attr( (string) $cafecore_notice['type'] ); ?>" role="status">
 			<?php echo esc_html( (string) $cafecore_notice['text'] ); ?>
@@ -42,8 +44,6 @@ $cafecore_party   = isset( $data['party'] ) ? (int) $data['party'] : 2;
 			<p><?php esc_html_e( 'Online reservations are turned off at the moment. Please call us and we will find you a table.', 'cafepresso' ); ?></p>
 			<?php if ( '' !== (string) $data['phone'] ) : ?>
 				<p><a class="cafecore-button" href="tel:<?php echo esc_attr( (string) preg_replace( '/[^0-9+]/', '', (string) $data['phone'] ) ); ?>"><?php echo esc_html( (string) $data['phone'] ); ?></a></p>
-			<?php elseif ( '' !== (string) $data['whatsapp'] ) : ?>
-				<p><a class="cafecore-button" href="<?php echo esc_url( (string) $data['whatsapp'] ); ?>" rel="noopener" target="_blank"><?php esc_html_e( 'Message us on WhatsApp', 'cafepresso' ); ?></a></p>
 			<?php endif; ?>
 		</div>
 	<?php else : ?>
@@ -160,7 +160,7 @@ $cafecore_party   = isset( $data['party'] ) ? (int) $data['party'] : 2;
 					<select class="cafecore-field__input" id="cafecore-table-id" name="cafecore_table_id" data-cafecore-table>
 						<option value="0"><?php esc_html_e( 'Any table', 'cafepresso' ); ?></option>
 						<?php foreach ( $cafecore_tables as $cafecore_table ) : ?>
-							<option value="<?php echo esc_attr( (string) $cafecore_table['id'] ); ?>" data-capacity="<?php echo esc_attr( (string) $cafecore_table['capacity'] ); ?>">
+							<option value="<?php echo esc_attr( (string) $cafecore_table['id'] ); ?>" data-capacity="<?php echo esc_attr( (string) $cafecore_table['capacity'] ); ?>"<?php selected( (int) $cafecore_table['id'], isset( $data['table_id'] ) ? (int) $data['table_id'] : 0 ); ?>>
 								<?php
 								printf(
 									/* translators: 1: table name, 2: seats. */

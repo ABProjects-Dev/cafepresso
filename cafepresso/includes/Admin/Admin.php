@@ -44,9 +44,6 @@ final class Admin {
 		$dashboard = new Dashboard();
 		$dashboard->register();
 
-		$wizard = new Wizard();
-		$wizard->register();
-
 		$hours = new HoursPage();
 		$hours->register();
 
@@ -58,9 +55,6 @@ final class Admin {
 
 		$orders = new OrdersPage();
 		$orders->register();
-
-		$demo = new DemoPage();
-		$demo->register();
 
 		$notifications = new NotificationsPage();
 		$notifications->register();

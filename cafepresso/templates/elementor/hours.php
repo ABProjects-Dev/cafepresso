@@ -51,7 +51,16 @@ $cafecore_today = isset( $hours['today']['day'] ) ? (string) $hours['today']['da
 			<div class="<?php echo esc_attr( $cafecore_classes ); ?>"
 				<?php echo $cafecore_is_today ? 'aria-current="date"' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute, not a value. ?>>
 				<dt class="cafecore-hours-widget__day">
-					<?php echo esc_html( $collapse ? (string) \CafePresso\CafeCore\Helpers\Str::limit( (string) $cafecore_day['label'], 3, '' ) : (string) $cafecore_day['label'] ); ?>
+					<?php
+					// A short name supplied by the schedule ("Mon", or "دوشنبه" in
+					// Persian). Without one the full name is shown: cutting it to
+					// three letters is right in English and wrong everywhere else.
+					$cafecore_day_label = $collapse && isset( $cafecore_day['short'] ) && '' !== (string) $cafecore_day['short']
+						? (string) $cafecore_day['short']
+						: (string) $cafecore_day['label'];
+
+					echo esc_html( $cafecore_day_label );
+					?>
 					<?php if ( $cafecore_is_today && '' !== (string) $today_label ) : ?>
 						<span class="cafecore-hours-widget__badge"><?php echo esc_html( (string) $today_label ); ?></span>
 					<?php endif; ?>
