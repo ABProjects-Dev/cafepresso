@@ -25,10 +25,10 @@ WooCommerce is **required** and must be active before activating either Cafe Cor
 1. **Back up** your site (files + database). Always.
 2. Install and activate **WooCommerce** first (*Plugins → Add New*).
 3. WP Admin → *Plugins → Add New → Upload Plugin* →
-   `cafe-core-1.1.0.zip` → **Install Now** → **Activate**.
+   `cafe-core-1.2.0.zip` → **Install Now** → **Activate**.
    * Cafe Core owns the menu data and requires WooCommerce to be active.
 4. WP Admin → *Appearance → Themes → Add New → Upload Theme* →
-   `cafepress-1.1.0.zip` → **Install** → **Activate**.
+   `cafepress-1.2.0.zip` → **Install** → **Activate**.
 5. The **CafePress setup wizard** opens automatically
    (`CafePress → Dashboard → Run setup wizard`).
 6. Install Elementor if desired (*Plugins → Add New* → **Elementor**).
@@ -39,8 +39,8 @@ The release ships two files, built from the tagged commit by
 
 | File | Installs into |
 |---|---|
-| `cafe-core-1.1.0.zip` | `wp-content/plugins/cafe-core/` — **install and activate first** |
-| `cafepress-1.1.0.zip` | `wp-content/themes/cafepress/` |
+| `cafe-core-1.2.0.zip` | `wp-content/plugins/cafe-core/` — **install and activate first** |
+| `cafepress-1.2.0.zip` | `wp-content/themes/cafepress/` |
 
 `SHA256SUMS.txt` and `MANIFEST.txt` sit beside them: check the checksum if the
 download came from anywhere other than the project page.

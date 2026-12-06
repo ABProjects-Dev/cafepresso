@@ -4,7 +4,9 @@ All notable changes to this project are documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.2.0] — 2026-12-06
+
+WooCommerce-backed menu products and a hard WooCommerce activation requirement.
 
 ### Added
 - Link a CafePress menu entry to a published, simple WooCommerce product. The

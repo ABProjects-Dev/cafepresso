@@ -4,11 +4,11 @@
 > with an independent companion plugin, **Cafe Core**, that owns the menu, QR
 > codes, orders and table reservations.
 
-**Status:** **1.1.0 released.** Digital menu with a pure-PHP QR encoder, table
+**Status:** **1.2.0 released.** Digital menu with a pure-PHP QR encoder, table
 reservations, cafe ordering, notifications, a mobile-first RTL theme and a
 complete Persian translation (1253 strings, `fa_IR`). Install from
-`cafe-core-1.1.0.zip` then `cafepress-1.1.0.zip` — see
-[`docs/release-1.1.0.md`](docs/release-1.1.0.md) for what is in the release and,
+`cafe-core-1.2.0.zip` then `cafepress-1.2.0.zip` — see
+[`docs/release-1.2.0.md`](docs/release-1.2.0.md) for what is in the release and,
 in the same place, what is not (no bundled payment gateway, no real-browser
 pass). Translation coverage and known gaps:
 [`docs/translation.md`](docs/translation.md). Later phases are tracked honestly
@@ -24,8 +24,8 @@ PHP_BIN=… bash dev/wordpress-smoke.sh   # boots WordPress and checks activatio
 ```
 
 Install and activate **WooCommerce first**, then upload and activate
-`release/cafe-core-1.1.0.zip` under *Plugins → Add New*, followed by
-`release/cafepress-1.1.0.zip` under *Appearance → Themes*.
+`release/cafe-core-1.2.0.zip` under *Plugins → Add New*, followed by
+`release/cafepress-1.2.0.zip` under *Appearance → Themes*.
 
 | | |
 |---|---|
