@@ -12,6 +12,48 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * Restores the previous theme if WooCommerce is unavailable.
+ *
+ * CafePress cannot be validated through WordPress's theme dependency metadata,
+ * so it checks before registering any theme features and switches back when
+ * necessary. Cafe Core also guards the switch itself when that plugin is active.
+ *
+ * @return void
+ */
+function cafepress_require_woocommerce(): void {
+	if ( class_exists( 'WooCommerce' ) || defined( 'WC_VERSION' ) ) {
+		return;
+	}
+
+	$previous = (string) get_option( 'cafepress_previous_theme', '' );
+	$themes   = function_exists( 'wp_get_themes' ) ? wp_get_themes() : array();
+
+	if ( '' === $previous || 'cafepress' === $previous || ! isset( $themes[ $previous ] ) ) {
+		$previous = '';
+		foreach ( $themes as $slug => $theme ) {
+			if ( 'cafepress' !== $slug ) {
+				$previous = (string) $slug;
+				break;
+			}
+		}
+	}
+
+	if ( '' !== $previous ) {
+		switch_theme( $previous );
+	}
+
+	if ( is_admin() ) {
+		add_action(
+			'admin_notices',
+			static function () {
+				echo '<div class="notice notice-error"><p>' . esc_html__( 'CafePress requires WooCommerce to be installed and active. The previous theme has been restored.', 'cafepress' ) . '</p></div>';
+			}
+		);
+	}
+}
+add_action( 'after_setup_theme', 'cafepress_require_woocommerce', -100 );
+
+/**
  * Registers theme supports, menus and image sizes.
  *
  * @return void

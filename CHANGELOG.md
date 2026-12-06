@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Link a CafePress menu entry to a published, simple WooCommerce product. The
+  linked product supplies its name, description, price, stock and image; CafePress
+  categories, option groups and allergen details remain editable on the menu entry.
+- Require active WooCommerce to activate Cafe Core or CafePress; restore the
+  previous theme/deactivate Cafe Core if that dependency is removed.
+
+### Fixed
+- Demo installer now reads existing option-group presets as `WP_Post` objects.
+
 ## [1.1.0] — 2026-12-06
 
 Persian translation, complete, plus the three silent bugs that kept it from

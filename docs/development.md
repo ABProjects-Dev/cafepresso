@@ -202,10 +202,9 @@ Deliberately **not** done in this phase:
 - No kitchen printer integration, no sound alert on a new order.
 - No customer "track my order" page (`Pages` still has `tracking` as `ready =>
   false`); the receipt is WooCommerce's order-received page.
-- Not exercised against a live WooCommerce install: everything shop-shaped is
-  duck-typed behind `Requirements::has_woocommerce()` and unit-tested with a fake
-  WC order, but `dev/wordpress-smoke.sh` is still a stub, so "works on a real
-  shop" is a claim this phase cannot make yet.
+- The local WordPress smoke test uses a controlled WooCommerce stand-in to check
+  the activation requirement and linked-product name/price/stock path. A live
+  WooCommerce checkout and payment method still need a real-site/browser pass.
 
 ### Phase 5 — Reservations  ✅ done
 | Item | Status | Files |
@@ -476,7 +475,7 @@ Deliberately **not** claimed:
 | Dependency | Ship in ZIP? | Why |
 |---|---|---|
 | WordPress ≥ 6.0 | no | platform |
-| WooCommerce ≥ 7.0 | **optional** | only for ordering; features gate on `class_exists('WooCommerce')` |
+| WooCommerce ≥ 7.0 | **required** | must be installed and active before activating Cafe Core or CafePress; linked menu items use published simple products |
 | Elementor ≥ 3.5 | **optional** | widgets gate on `did_action('elementor/loaded')` |
 | PHP ≥ 7.4 | no | platform |
 | Composer | no (dev only) | autoloader is bundled |

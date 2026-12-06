@@ -10,6 +10,7 @@ declare(strict_types=1);
 return array(
 	'CafePress' => 'CafePress',
 	'CafePress design' => 'طراحی CafePress',
+	'CafePress requires WooCommerce to be installed and active. The previous theme has been restored.' => 'برای استفاده از CafePress باید WooCommerce نصب و فعال باشد. قالب قبلی دوباره فعال شد.',
 	'Cafe Core is not active.' => 'Cafe Core فعال نیست.',
 	'Install Cafe Core' => 'نصب Cafe Core',
 	'CafePress widgets need Elementor 3.5 or newer. Please update Elementor.' => 'ویجت‌های CafePress به المنتور ۳.۵ یا جدیدتر نیاز دارند. لطفاً المنتور را به‌روز کنید.',

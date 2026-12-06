@@ -10,9 +10,9 @@
 
 | Package | Strings | Persian | File |
 |---|---|---|---|
-| `cafe-core` (plugin) | 1156 | 1156 | `cafe-core/languages/cafe-core-fa_IR.po` → `.mo` |
-| `cafepress` (theme) | 93 | 93 | `cafepress/languages/fa_IR.po` → `.mo` |
-| **total** | **1249** | **1249** | |
+| `cafe-core` (plugin) | 1159 | 1159 | `cafe-core/languages/cafe-core-fa_IR.po` → `.mo` |
+| `cafepress` (theme) | 94 | 94 | `cafepress/languages/fa_IR.po` → `.mo` |
+| **total** | **1253** | **1253** | |
 
 13 of the plugin strings are plural entries (`_n()`). Persian declares
 `nplurals=1` — there is one form for every count, so `_n( '%d table', '%d tables', 5 )`

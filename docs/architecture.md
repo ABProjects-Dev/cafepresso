@@ -150,8 +150,8 @@ cafe-core.php
 | Menu | `Menu/` | `cp_menu_category` taxonomy (of `cp_menu_item`), menu page templates, menu query builder | Core |
 | Products | `Products/` | `cp_menu_item` CPT, Product Meta boxes, `PriceResolver`, option groups, add-ons, availability | Core, Options |
 | QR | `QR/` | `Encoder`/`QrTables`/`ReedSolomon` (ISO 18004), `Svg`/`Png` renderers, `QrCode` records, `Redirect` for `?cafecore_qr={token}` | Core, Frontend, Reservations |
-| Orders | `Orders/` | `ServiceType` rules, `CartLine` + `Cart` (server-priced, session-backed), `OrderStatus` transition table, `CheckoutRequest`, `PlaceOrder`/`CartEndpoint` (admin-post), `OrderList` + `OrderSummary` (filtering/paging, plain-text invoice, WhatsApp link) | Core, Products, **WooCommerce (soft)** |
-| Integrations | `Integrations/` | `ProductBridge` (menu item ⇄ hidden shop product, pure mapping) and `WooCommerce` (cart item data, line meta, fees, checkout guard, status registration) — every shop call guarded, so the plugin runs without a shop | Core, Products, **WooCommerce (soft)** |
+| Orders | `Orders/` | `ServiceType` rules, `CartLine` + `Cart` (server-priced, session-backed), `OrderStatus` transition table, `CheckoutRequest`, `PlaceOrder`/`CartEndpoint` (admin-post), `OrderList` + `OrderSummary` (filtering/paging, plain-text invoice, WhatsApp link) | Core, Products, WooCommerce (required) |
+| Integrations | `Integrations/` | `ProductBridge` (CafePress menu item ⇄ hidden shop mirror) and `WooCommerce` (cart/order bridge); linked published simple products can instead supply live name, description, price, stock and image | Core, Products, WooCommerce (required) |
 | Reservations | `Reservations/` | Tables, reservation CPT/table, availability engine, capacity locking | Core, Options |
 | Notifications | `Notifications/` | Event bus → channel adapters (admin, email, SMS, WhatsApp link) | Core |
 | Elementor | `Elementor/` | 18 widgets, category registration, dynamic tags | Core + Elementor |
@@ -311,9 +311,9 @@ A dedicated `Security` subsection in `docs/testing.md` lists the manual tests
    commercial theme must not depend on a third-party service for a core feature;
    also keeps the ZIP small and offline-capable. Own implementation → own tests.
 5. **No Composer at runtime.** See §4.2.
-6. **Reservations are not WooCommerce orders.** They are a separate concern with
-   their own table, own capacity rules and own notifications. Coupling them to
-   WooCommerce would break the "works without WooCommerce" requirement.
+6. **Reservations are not WooCommerce orders.** They remain a separate concern
+   with their own table, capacity rules and notifications; they do not depend on
+   WooCommerce's order lifecycle even though WooCommerce is a site-level requirement.
 7. **Option group presets are copied, not referenced**, at the moment a product
    selects them — protects historical orders from later preset edits.
 8. **Stable QR URLs**: `?cafecore_qr={token}` → 302 to current menu/table

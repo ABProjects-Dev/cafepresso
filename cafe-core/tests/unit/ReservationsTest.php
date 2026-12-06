@@ -907,7 +907,8 @@ test( 'Phase 5: the reservation page is provisioned and has a real template', fu
 	Assert::true( $definition['ready'], 'the page exists only once something can fill it' );
 	Assert::same( 'templates/page-reservations.php', $definition['template'] );
 	Assert::true( is_readable( CAFECORE_DIR . $definition['template'] ) );
-	Assert::true( \CafePress\CafeCore\Core\Requirements::is_satisfied() );
+	Assert::false( \CafePress\CafeCore\Core\Requirements::is_satisfied(), 'the test site has no active WooCommerce dependency' );
+	Assert::true( in_array( 'WooCommerce must be installed and active to use CafePress.', \CafePress\CafeCore\Core\Requirements::problems(), true ) );
 
 	Assert::true( is_readable( CAFECORE_DIR . 'templates/reservations.php' ) );
 	Assert::true( is_readable( CAFECORE_DIR . 'templates/admin/reservations.php' ) );

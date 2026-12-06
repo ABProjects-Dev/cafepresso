@@ -269,6 +269,10 @@ final class Menu {
 				continue;
 			}
 
+			if ( ProductMeta::has_external_woocommerce_product( (int) $post->ID ) && null === ProductMeta::linked_woocommerce_product( (int) $post->ID ) ) {
+				continue;
+			}
+
 			$item = self::normalize( $post );
 
 			if ( ! $show_out_of_stock && ! $item['available'] ) {
@@ -316,17 +320,26 @@ final class Menu {
 		$priced = PriceResolver::base_price( $id );
 		$terms  = self::post_categories( $id );
 
-		$groups = self::public_groups( (array) $meta[ ProductMeta::OPTION_GROUPS ] );
+		$groups         = self::public_groups( (array) $meta[ ProductMeta::OPTION_GROUPS ] );
+		$linked_product = ProductMeta::linked_woocommerce_product( $id );
+		$name           = null !== $linked_product && method_exists( $linked_product, 'get_name' )
+			? (string) $linked_product->get_name()
+			: (string) $post->post_title;
+		$description    = null !== $linked_product && method_exists( $linked_product, 'get_short_description' )
+			? (string) $linked_product->get_short_description()
+			: (string) $post->post_excerpt;
 
-		$excerpt = Str::squish( wp_strip_all_tags( (string) $post->post_excerpt ) );
-
-		if ( '' === $excerpt ) {
-			$excerpt = Str::limit( Str::squish( wp_strip_all_tags( (string) $post->post_content ) ), 140 );
+		if ( '' === trim( $description ) && null !== $linked_product && method_exists( $linked_product, 'get_description' ) ) {
+			$description = (string) $linked_product->get_description();
+		} elseif ( '' === trim( $description ) ) {
+			$description = (string) $post->post_content;
 		}
+
+		$excerpt = Str::limit( Str::squish( wp_strip_all_tags( $description ) ), 140 );
 
 		return array(
 			'id'            => $id,
-			'name'          => (string) $post->post_title,
+			'name'          => $name,
 			'slug'          => (string) $post->post_name,
 			'excerpt'       => $excerpt,
 			'price'         => (float) $priced['price'],

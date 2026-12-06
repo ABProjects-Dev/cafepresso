@@ -97,6 +97,11 @@ final class PriceResolver {
 		$unit  = Numbers::round_money( max( 0.0, $base + $option_total ) );
 		$total = Numbers::round_money( $unit * $quantity );
 
+		$linked_product = ProductMeta::linked_woocommerce_product( $product_id );
+		$product_name   = null !== $linked_product && method_exists( $linked_product, 'get_name' )
+			? (string) $linked_product->get_name()
+			: (string) $product->post_title;
+
 		/**
 		 * Filters the resolved price. Anything returned here is what the caller
 		 * will charge, so it is also the last hook before an order line.
@@ -109,7 +114,7 @@ final class PriceResolver {
 			'code'       => '',
 			'message'    => '',
 			'product_id' => $product_id,
-			'product'    => (string) $product->post_title,
+			'product'    => $product_name,
 			'base'       => $base,
 			'unit'       => $unit,
 			'quantity'   => $quantity,
@@ -131,6 +136,28 @@ final class PriceResolver {
 	 */
 	public static function base_price( int $product_id, ?int $now = null ): array {
 		$now = null === $now ? time() : $now;
+
+		if ( ProductMeta::has_external_woocommerce_product( $product_id ) ) {
+			$linked = ProductMeta::linked_woocommerce_product( $product_id );
+
+			if ( null === $linked || ! method_exists( $linked, 'get_price' ) || ! method_exists( $linked, 'get_regular_price' ) ) {
+				return array(
+					'price'   => 0.0,
+					'on_sale' => false,
+					'regular' => 0.0,
+				);
+			}
+
+			$regular = (float) $linked->get_regular_price();
+			$price   = (float) $linked->get_price();
+			$on_sale = method_exists( $linked, 'is_on_sale' ) && $linked->is_on_sale();
+
+			return array(
+				'price'   => Numbers::round_money( max( 0.0, $price ) ),
+				'on_sale' => (bool) $on_sale,
+				'regular' => Numbers::round_money( max( 0.0, $regular ) ),
+			);
+		}
 
 		$regular = (float) ProductMeta::get( $product_id, ProductMeta::PRICE, 0.0 );
 		$sale    = (float) ProductMeta::get( $product_id, ProductMeta::SALE_PRICE, 0.0 );

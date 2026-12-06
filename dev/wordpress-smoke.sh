@@ -2,8 +2,9 @@
 #
 # WordPress smoke test.
 #
-# Boots a throwaway WordPress with the SQLite drop-in, activates cafe-core and
-# cafepress, then asserts the things a unit test cannot: that the plugin activates
+# Boots a throwaway WordPress with SQLite and a small WooCommerce stand-in,
+# checks the dependency gate and linked product source, then asserts the things
+# a unit test cannot: that the plugin and theme activate correctly,
 # without a fatal, that the post types and taxonomies really exist, that the pages
 # are provisioned, that the theme's templates resolve, and that the public URLs
 # answer 200.
@@ -160,6 +161,46 @@ section "Install"
 ln -sfn "$ROOT/cafe-core" "$WP_DIR/wp-content/plugins/cafe-core"
 ln -sfn "$ROOT/cafepress" "$WP_DIR/wp-content/themes/cafepress"
 
+# A small WooCommerce stand-in exercises the dependency and linked-product API
+# without downloading or shipping WooCommerce into the smoke environment.
+mkdir -p "$WP_DIR/wp-content/plugins/woocommerce"
+cat > "$WP_DIR/wp-content/plugins/woocommerce/woocommerce.php" <<'PHPEOF'
+<?php
+/**
+ * Plugin Name: WooCommerce
+ * Version: 9.0.0
+ */
+class WooCommerce {}
+
+class CafePress_Smoke_WC_Product {
+	public function get_id() { return 9001; }
+	public function get_type() { return 'simple'; }
+	public function get_status() { return 'publish'; }
+	public function get_meta( $key, $single = true ) { return ''; }
+	public function get_name() { return 'Live Woo product'; }
+	public function get_short_description() { return 'Read from WooCommerce.'; }
+	public function get_description() { return 'Long description.'; }
+	public function get_price() { return '3.50'; }
+	public function get_regular_price() { return '4.50'; }
+	public function is_on_sale() { return true; }
+	public function is_in_stock() { return true; }
+	public function is_purchasable() { return true; }
+	public function get_image_id() { return 0; }
+}
+
+function wc_get_product( $product_id ) {
+	return 9001 === (int) $product_id ? new CafePress_Smoke_WC_Product() : null;
+}
+
+function wc_get_products( $args = array() ) {
+	return array( new CafePress_Smoke_WC_Product() );
+}
+
+function get_woocommerce_currency() {
+	return 'EUR';
+}
+PHPEOF
+
 if [ ! -f "$WP_DIR/wp-config.php" ]; then
 	cat > "$WP_DIR/wp-config.php" <<PHPEOF
 <?php
@@ -261,11 +302,17 @@ $expect = static function ( string $label, bool $condition ) use ( &$failures, &
 require_once ABSPATH . 'wp-admin/includes/plugin.php';
 require_once ABSPATH . 'wp-admin/includes/theme.php';
 
+$blocked = activate_plugin( 'cafe-core/cafe-core.php' );
+$expect( 'cafe-core refuses activation without WooCommerce', is_wp_error( $blocked ) && ! is_plugin_active( 'cafe-core/cafe-core.php' ) );
+
+$woo_activated = activate_plugin( 'woocommerce/woocommerce.php' );
+$expect( 'WooCommerce dependency activates', null === $woo_activated || ! is_wp_error( $woo_activated ) );
+
 switch_theme( 'cafepress' );
 $expect( 'theme cafepress is active', 'cafepress' === get_stylesheet() );
 
 $activated = activate_plugin( 'cafe-core/cafe-core.php' );
-$expect( 'cafe-core activates without a fatal', null === $activated || is_wp_error( $activated ) === false );
+$expect( 'cafe-core activates with WooCommerce', null === $activated || is_wp_error( $activated ) === false );
 
 do_action( 'init' );
 
@@ -291,6 +338,21 @@ $expect( 'the preset created tables', is_array( $report ) && $report['tables']['
 
 $second = \CafePress\CafeCore\Demo\Installer::install( 'coffee-shop' );
 $expect( 'installing twice creates no second menu', is_array( $second ) && 0 === $second['products']['created'] );
+
+$linked_menu_id = wp_insert_post(
+	array(
+		'post_type'   => \CafePress\CafeCore\Products\ProductPostType::POST_TYPE,
+		'post_status' => 'publish',
+		'post_title'  => 'Local menu placeholder',
+	)
+);
+update_post_meta( $linked_menu_id, \CafePress\CafeCore\Products\ProductMeta::WC_PRODUCT_ID, 9001 );
+$linked_item  = \CafePress\CafeCore\Frontend\Menu::normalize( get_post( $linked_menu_id ) );
+$linked_price = \CafePress\CafeCore\Products\PriceResolver::base_price( $linked_menu_id );
+$expect( 'linked menu uses WooCommerce product name', 'Live Woo product' === $linked_item['name'] );
+$expect( 'linked menu uses WooCommerce sale and regular prices', 3.5 === $linked_item['price'] && 4.5 === $linked_item['regular'] );
+$expect( 'linked menu availability follows WooCommerce stock', true === $linked_item['available'] );
+$expect( 'linked menu price resolver uses the WooCommerce price', 3.5 === $linked_price['price'] && true === $linked_price['on_sale'] );
 
 foreach ( \CafePress\CafeCore\Helpers\Pages::definitions() as $key => $definition ) {
 	$expect(
@@ -534,6 +596,37 @@ fi
 
 kill "$SERVER_PID" 2>/dev/null || true
 trap - EXIT
+
+# Removing WooCommerce after activation must not leave either CafePress
+# component enabled. Use separate requests so the PHP process does not retain
+# WooCommerce's already-loaded classes after deactivation.
+cat > "$SMOKE_DIR/deactivate-woocommerce.php" <<'PHPEOF'
+<?php
+require getenv( 'SMOKE_WP_DIR' ) . '/wp-load.php';
+require_once ABSPATH . 'wp-admin/includes/plugin.php';
+deactivate_plugins( 'woocommerce/woocommerce.php' );
+echo "WooCommerce deactivated\n";
+PHPEOF
+
+cat > "$SMOKE_DIR/check-required-deactivation.php" <<'PHPEOF'
+<?php
+require getenv( 'SMOKE_WP_DIR' ) . '/wp-load.php';
+require_once ABSPATH . 'wp-admin/includes/plugin.php';
+do_action( 'admin_init' );
+$theme_active  = 'cafepress' === get_stylesheet();
+$plugin_active = is_plugin_active( 'cafe-core/cafe-core.php' );
+echo 'theme_active=' . ( $theme_active ? 'yes' : 'no' ) . "\n";
+echo 'plugin_active=' . ( $plugin_active ? 'yes' : 'no' ) . "\n";
+exit( $theme_active || $plugin_active ? 1 : 0 );
+PHPEOF
+
+if SMOKE_WP_DIR="$WP_DIR" "$PHP_BIN" "$SMOKE_DIR/deactivate-woocommerce.php" >/dev/null 2>&1 \
+	&& SMOKE_WP_DIR="$WP_DIR" "$PHP_BIN" "$SMOKE_DIR/check-required-deactivation.php" >"$SMOKE_DIR/dependency.out" 2>&1; then
+	ok "deactivating WooCommerce deactivates Cafe Core and restores another theme"
+else
+	bad "deactivating WooCommerce deactivates Cafe Core and restores another theme"
+	cat "$SMOKE_DIR/dependency.out" 2>/dev/null || true
+fi
 
 # ---------------------------------------------------------------------------
 # 5. Clean up, unless asked to keep the site.

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CafePress 1.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/ABProjects-Dev/cafepresso/issues\n"
-"POT-Creation-Date: 2026-12-05 15:26+0000\n"
+"POT-Creation-Date: 2026-12-06 11:17+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -30,7 +30,7 @@ msgstr ""
 msgid "Address"
 msgstr ""
 
-#: cafepress/inc/setup.php:85
+#: cafepress/inc/setup.php:127
 msgid "Appears beside blog posts."
 msgstr ""
 
@@ -72,6 +72,10 @@ msgstr ""
 
 #: cafepress/inc/customizer.php:36
 msgid "CafePress design"
+msgstr ""
+
+#: cafepress/inc/setup.php:49
+msgid "CafePress requires WooCommerce to be installed and active. The previous theme has been restored."
 msgstr ""
 
 #: cafepress/inc/integrations/elementor.php:67
@@ -135,11 +139,11 @@ msgstr ""
 msgid "Footer"
 msgstr ""
 
-#: cafepress/inc/setup.php:73
+#: cafepress/inc/setup.php:115
 msgid "Footer column"
 msgstr ""
 
-#: cafepress/inc/setup.php:46
+#: cafepress/inc/setup.php:88
 msgid "Footer menu"
 msgstr ""
 
@@ -262,7 +266,7 @@ msgstr ""
 msgid "Primary"
 msgstr ""
 
-#: cafepress/inc/setup.php:45
+#: cafepress/inc/setup.php:87
 msgid "Primary menu"
 msgstr ""
 
@@ -317,11 +321,11 @@ msgstr ""
 msgid "Show \"open now\" in the header"
 msgstr ""
 
-#: cafepress/inc/setup.php:75
+#: cafepress/inc/setup.php:117
 msgid "Shown in the footer next to the cafe information."
 msgstr ""
 
-#: cafepress/inc/setup.php:83
+#: cafepress/inc/setup.php:125
 msgid "Sidebar"
 msgstr ""
 
@@ -329,7 +333,7 @@ msgstr ""
 msgid "Skip to content"
 msgstr ""
 
-#: cafepress/inc/setup.php:47
+#: cafepress/inc/setup.php:89
 msgid "Social links"
 msgstr ""
 

@@ -9,14 +9,13 @@
 | PHP | 7.4 | 8.1 – 8.3 |
 | WordPress | 6.0 | 6.7+ |
 | MySQL / MariaDB | 5.7 / 10.3 (InnoDB, `utf8mb4`) | 8.0 / 10.6 |
-| WooCommerce | 7.0 *(optional)* | 9.x |
+| WooCommerce | 7.0 *(required and active before activation)* | 9.x |
 | Elementor | 3.5 *(optional)* | 3.25+ |
 | Memory limit | 128 MB | 256 MB |
 | `max_execution_time` | 30 s | 60 s (demo import) |
 
-WooCommerce and Elementor are **optional**:
-* without WooCommerce → digital menu, QR codes and reservations work; online
-  ordering is hidden.
+WooCommerce is **required** and must be active before activating either Cafe Core or the CafePress theme. Elementor remains optional:
+* CafePress menu entries can link to published, simple WooCommerce products. Their name, description, price, stock and image are read live from WooCommerce; CafePress categories, option groups and allergen details remain on the menu entry.
 * without Elementor → shortcodes and page templates render the same content.
 
 ---
@@ -24,16 +23,15 @@ WooCommerce and Elementor are **optional**:
 ## 2. Install from ZIP
 
 1. **Back up** your site (files + database). Always.
-2. WP Admin → *Plugins → Add New → Upload Plugin* →
+2. Install and activate **WooCommerce** first (*Plugins → Add New*).
+3. WP Admin → *Plugins → Add New → Upload Plugin* →
    `cafe-core-1.1.0.zip` → **Install Now** → **Activate**.
-   * Cafe Core must be installed **first**: it owns the data.
-3. WP Admin → *Appearance → Themes → Add New → Upload Theme* →
+   * Cafe Core owns the menu data and requires WooCommerce to be active.
+4. WP Admin → *Appearance → Themes → Add New → Upload Theme* →
    `cafepress-1.1.0.zip` → **Install** → **Activate**.
-4. The **CafePress setup wizard** opens automatically
+5. The **CafePress setup wizard** opens automatically
    (`CafePress → Dashboard → Run setup wizard`).
-5. Install dependencies you want:
-   * *Plugins → Add New* → **WooCommerce** (for online orders)
-   * *Plugins → Add New* → **Elementor** (for drag-and-drop pages)
+6. Install Elementor if desired (*Plugins → Add New* → **Elementor**).
 
 ### Where the archives come from
 The release ships two files, built from the tagged commit by
@@ -141,6 +139,6 @@ presentation options.
 | Reservations show wrong hours | WordPress timezone not set | *Settings → General → Timezone* |
 | Ordering buttons missing | WooCommerce inactive or ordering disabled | activate WooCommerce, enable in *Settings → Orders* |
 | Elementor widgets missing | Elementor inactive or out of date | activate Elementor ≥ 3.5 |
-| Prices show `0` | product has no price and no linked WooCommerce product | set `_cp_price` |
+| Prices show `0` | linked WooCommerce product has no price, or a standalone CafePress item has no price | set a WooCommerce product price or `_cp_price` |
 | SMS not sent | provider key missing/invalid | *Settings → Notifications → SMS*, check the log |
 | White screen after update | PHP version below 7.4 | upgrade PHP (the plugin guard also shows a notice) |

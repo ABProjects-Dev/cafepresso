@@ -49,6 +49,10 @@ final class Requirements {
 			$problems[] = __( 'The PHP mbstring extension is required.', 'cafe-core' );
 		}
 
+		if ( ! self::has_woocommerce() ) {
+			$problems[] = __( 'WooCommerce must be installed and active to use CafePress.', 'cafe-core' );
+		}
+
 		return $problems;
 	}
 
@@ -72,7 +76,26 @@ final class Requirements {
 	 * @return bool
 	 */
 	public static function has_woocommerce(): bool {
-		return class_exists( 'WooCommerce' ) || defined( 'WC_VERSION' );
+		if ( class_exists( 'WooCommerce' ) || defined( 'WC_VERSION' ) ) {
+			return true;
+		}
+
+		// Cafe Core loads before WooCommerce on many sites. Its active-plugin
+		// record is authoritative during plugin bootstrap, before WC classes exist.
+		$active = (array) get_option( 'active_plugins', array() );
+		$slug   = 'woocommerce/woocommerce.php';
+		$loaded = in_array( $slug, $active, true );
+
+		if ( function_exists( 'get_site_option' ) ) {
+			$network_active = (array) get_site_option( 'active_sitewide_plugins', array() );
+			$loaded         = $loaded || isset( $network_active[ $slug ] );
+		}
+
+		if ( ! $loaded ) {
+			return false;
+		}
+
+		return ! defined( 'WP_PLUGIN_DIR' ) || file_exists( WP_PLUGIN_DIR . '/' . $slug );
 	}
 
 	/**
@@ -113,8 +136,8 @@ final class Requirements {
 			),
 			array(
 				'label' => __( 'WooCommerce', 'cafe-core' ),
-				'value' => self::has_woocommerce() ? __( 'Active', 'cafe-core' ) : __( 'Not active (optional)', 'cafe-core' ),
-				'ok'    => true,
+				'value' => self::has_woocommerce() ? __( 'Active', 'cafe-core' ) : __( 'Not active (required)', 'cafe-core' ),
+				'ok'    => self::has_woocommerce(),
 			),
 			array(
 				'label' => __( 'Elementor', 'cafe-core' ),
