@@ -241,9 +241,9 @@ final class Installer {
 				continue;
 			}
 
-			foreach ( OptionGroup::presets() as $preset ) {
-				if ( isset( $preset['title'] ) && (string) $preset['title'] === $name ) {
-					$ids[ $name ] = (int) $preset['id'];
+			foreach ( OptionGroup::presets() as $existing_group ) {
+				if ( $existing_group instanceof \WP_Post && (string) $existing_group->post_title === $name ) {
+					$ids[ $name ] = (int) $existing_group->ID;
 					++$report['option_groups']['reused'];
 					continue 2;
 				}

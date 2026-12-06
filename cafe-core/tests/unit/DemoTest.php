@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 use CafePress\CafeCore\Demo\Installer;
 use CafePress\CafeCore\Demo\Presets;
+use CafePress\CafeCore\Products\OptionGroup;
 use CafePress\CafeCore\Products\ProductMeta;
 use CafePress\CafeCore\Products\ProductPostType;
 
@@ -174,6 +175,25 @@ test( 'Demo: installing twice does not duplicate anything', function () {
 	Assert::same( $pages, count( get_posts( array( 'post_type' => 'page' ) ) ), 'the page count is unchanged' );
 	Assert::same( $tables, count( $GLOBALS['wpdb']->tables[ $table_key ] ?? array() ), 'the table count is unchanged' );
 	Assert::true( $second['categories']['created'] <= $first['categories']['created'], 'categories are reused, never doubled' );
+} );
+
+test( 'Demo: existing option-group presets are reused as WP_Post objects', function () {
+	cafecore_test_reset();
+
+	$existing_id = wp_insert_post(
+		array(
+			'post_type'   => OptionGroup::POST_TYPE,
+			'post_status' => 'publish',
+			'post_title'  => 'Milk',
+		)
+	);
+
+	$report = Installer::install( 'coffee-shop', true );
+
+	Assert::same( 1, $report['option_groups']['reused'], 'the existing Milk group is reused' );
+	Assert::same( 1, $report['option_groups']['created'], 'the other demo group is planned for creation' );
+	Assert::true( get_post( $existing_id ) instanceof WP_Post, 'the original group remains intact' );
+	Assert::same( 'Milk', get_post( $existing_id )->post_title );
 } );
 
 test( 'Demo: a menu with real items is left alone', function () {
