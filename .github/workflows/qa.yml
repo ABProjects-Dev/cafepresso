@@ -1,0 +1,102 @@
+name: QA
+
+# The gate set this repo already runs by hand (`tools/qa.sh`), on a real PHP
+# runtime instead of the WebAssembly interpreter the sandbox uses.
+#
+# Why this matters: the sandbox PHP is 8.5, so "it runs here" says nothing about
+# the 7.4 floor the plugin declares. The matrix below is the only place that is
+# actually proven. No step in this file has ever been executed in the sandbox
+# that wrote it (no network, no system PHP) — treat the first run as the test.
+
+on:
+  push:
+    branches: [main, 'arena/**']
+  pull_request:
+
+jobs:
+  php:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 7.4 is the declared floor; 8.5 is what the sandbox runs.
+        php: ['7.4', '8.1', '8.3', '8.5']
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, dom, gd, zip
+          coverage: none
+
+      - name: Lint every file
+        run: bash tools/lint-php.sh
+
+      - name: Static standards audit
+        run: php tools/check-standards.php
+
+      - name: Translation catalogues are current
+        run: php tools/build-fa.php --check
+
+      - name: Translation integrity (placeholders, plurals)
+        run: php tools/check-i18n.php
+
+      - name: Unit suite
+        run: php tools/run-tests.php
+
+      - name: Accessibility audit
+        run: php tools/check-accessibility.php --self-test
+
+      - name: Contrast audit
+        run: php tools/check-contrast.php
+
+      - name: Responsive audit
+        run: php tools/check-responsive.php --self-test
+
+  js:
+    name: Behaviour (jsdom)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install jsdom
+        # Pinned in package.json, not floating: an unpinned `npm install jsdom`
+        # resolved to jsdom 31, which declares Node ^22.22 || ^24.15 || >=26 and
+        # therefore fails on the Node 20 this job asks for. That is what broke
+        # this job, not the behaviour code.
+        run: npm ci || npm install
+
+      - name: Render the previews and run the behaviour pass
+        run: |
+          php dev/render-menu-preview.php "$PWD/dev/menu-preview"
+          php dev/render-reservations-preview.php "$PWD/dev/reservations-preview"
+          node tools/check-behaviour.js --verbose
+
+  wordpress:
+    name: WordPress smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          # The SQLite drop-in needs pdo_sqlite; the sandbox could not run this.
+          php-version: '8.3'
+          extensions: pdo_sqlite, sqlite3, mbstring, dom, gd, zip, curl
+          coverage: none
+
+      - name: Run dev/wordpress-smoke.sh
+        run: bash dev/wordpress-smoke.sh

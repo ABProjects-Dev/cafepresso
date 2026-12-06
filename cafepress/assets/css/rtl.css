@@ -1,0 +1,51 @@
+/**
+ * CafePress – RTL refinements.
+ *
+ * The main stylesheets already use logical properties, so this file only covers
+ * the few places where a physical value is unavoidable plus typography tweaks
+ * for Persian text.
+ */
+
+body {
+	font-family: "Vazirmatn", "IRANSans", "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif;
+}
+
+/* Latin identifiers (phone numbers, emails, URLs) keep LTR direction. */
+[dir="ltr"],
+.cp-business-info__item--phone a,
+.cp-business-info__item--email a {
+	direction: ltr;
+	unicode-bidi: isolate;
+}
+
+/* Arrows in pagination face the other way. */
+.rtl .cp-pagination .nav-previous,
+.rtl .cp-pagination .nav-next {
+	direction: rtl;
+}
+
+/* Breadcrumb separator sits on the correct side. */
+.rtl .cp-breadcrumbs li::after {
+	margin-inline-start: var(--cp-space-2);
+	margin-inline-end: 0;
+}
+
+/* Persian text needs a little more line height to breathe. */
+body {
+	line-height: 1.75;
+}
+
+h1,
+h2,
+h3,
+h4 {
+	line-height: 1.4;
+	letter-spacing: 0;
+}
+
+/* Numbers inside Persian text: keep them from being reordered oddly. */
+.cp-price,
+.cp-stat-number,
+time {
+	unicode-bidi: isolate;
+}

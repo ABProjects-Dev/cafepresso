@@ -1,0 +1,15 @@
+{
+  "name": "cafepresso-dev",
+  "private": true,
+  "description": "Development-only tooling for the jsdom behaviour pass. The product is PHP and ships no JS build step; this file exists so the behaviour gate runs against a pinned, Node-20-compatible jsdom instead of whatever `npm install jsdom` resolves to today. jsdom 31 requires Node >= 22.22, which is why the version is pinned rather than floating.",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "jsdom": "^26.1.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "behaviour": "node tools/check-behaviour.js"
+  }
+}
