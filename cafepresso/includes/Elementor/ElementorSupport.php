@@ -156,7 +156,6 @@ final class ElementorSupport {
 			'Booking_Button'       => 'Booking_Button',
 			'Order_Button'         => 'Order_Button',
 			'Qr_Code'              => 'Qr_Code',
-			'Gallery'              => 'Gallery',
 			'Testimonials'         => 'Testimonials',
 			'Price_List'           => 'Price_List',
 			'Hero'                 => 'Hero',

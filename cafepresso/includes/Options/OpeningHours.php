@@ -45,7 +45,15 @@ final class OpeningHours {
 	 */
 	public static function weekday_key( ?int $timestamp = null ): string {
 		$timestamp = null === $timestamp ? time() : $timestamp;
-		return strtolower( (string) wp_date( 'l', $timestamp ) );
+
+		// The numeric weekday, never `wp_date( 'l' )`. WordPress answers `l`
+		// in the site's language, so on a Persian or German site the key came
+		// back as "جمعه" or "Freitag", matched nothing in the weekly schedule,
+		// and every day was reported closed — no opening hours, no slots.
+		$keys  = array_keys( Schema::weekday_choices() );
+		$index = (int) wp_date( 'w', $timestamp );
+
+		return isset( $keys[ $index ] ) ? (string) $keys[ $index ] : 'sunday';
 	}
 
 	/**
@@ -271,21 +279,55 @@ final class OpeningHours {
 	}
 
 	/**
+	 * Local midnight of a date moved by whole days, in the site timezone.
+	 *
+	 * Adding `N * DAY_IN_SECONDS` to a timestamp is not the same thing on a
+	 * daylight-saving change: the result lands at 23:00 or 01:00 and the date
+	 * shifts with it.
+	 *
+	 * @param string $date Y-m-d.
+	 * @param int    $days Days to move, negative for the past.
+	 * @return int|null Timestamp, or null when the date is not a date.
+	 */
+	public static function shift_date( string $date, int $days ): ?int {
+		$base = self::date_to_timestamp( $date );
+
+		if ( null === $base ) {
+			return null;
+		}
+
+		$local = ( new \DateTime( '@' . $base ) )->setTimezone( wp_timezone() );
+		$local->modify( sprintf( '%+d day', $days ) );
+
+		return (int) $local->getTimestamp();
+	}
+
+	/**
 	 * Human summary of the week for the front end.
 	 *
-	 * @return array<int,array{day:string,label:string,closed:bool,open:string,close:string}>
+	 * @return array<int,array{day:string,label:string,short:string,closed:bool,open:string,close:string}>
 	 */
 	public static function summary(): array {
 		$week  = self::week();
 		$label = Schema::weekday_choices();
+		$order = array_keys( $label );
 		$out   = array();
 
+		// A reference week for the short names: 2026-01-04 is a Sunday.
+		$reference = '2026-01-04';
+
 		foreach ( $label as $key => $name ) {
-			$day = isset( $week[ $key ] ) ? $week[ $key ] : array( 'closed' => true, 'open' => '', 'close' => '' );
+			$day   = isset( $week[ $key ] ) ? $week[ $key ] : array( 'closed' => true, 'open' => '', 'close' => '' );
+			$index = (int) array_search( $key, $order, true );
+			$stamp = self::shift_date( $reference, $index );
 
 			$out[] = array(
 				'day'    => $key,
 				'label'  => $name,
+				// The short name is the one the site language uses ("Mon", or
+				// "دوشنبه" in Persian, which has no abbreviations). Cutting the
+				// full name to three letters chopped a Persian word in half.
+				'short'  => null === $stamp ? $name : (string) wp_date( 'D', $stamp ),
 				'closed' => (bool) $day['closed'],
 				'open'   => (string) $day['open'],
 				'close'  => (string) $day['close'],

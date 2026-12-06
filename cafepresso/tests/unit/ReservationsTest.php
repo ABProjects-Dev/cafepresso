@@ -12,6 +12,7 @@
 
 declare(strict_types=1);
 
+use CafePresso\CafeCore\Core\Migrator;
 use CafePresso\CafeCore\Core\Settings;
 use CafePresso\CafeCore\Database\Tables;
 use CafePresso\CafeCore\Frontend\Reservations as FrontendReservations;
@@ -92,6 +93,23 @@ function cafecore_res_tables( array $seats ): array {
 	}
 
 	return $ids;
+}
+
+/**
+ * Rewrites the `created_at` of stored rows to one timestamp (UTC).
+ *
+ * @param int[] $ids       Reservation ids.
+ * @param int   $timestamp Timestamp.
+ * @return void
+ */
+function cafecore_res_pin_created( array $ids, int $timestamp ): void {
+	foreach ( $ids as $id ) {
+		$GLOBALS['wpdb']->update(
+			Tables::name( Tables::RESERVATIONS ),
+			array( 'created_at' => gmdate( 'Y-m-d H:i:s', $timestamp ) ),
+			array( 'id' => $id )
+		);
+	}
 }
 
 /**
@@ -303,6 +321,130 @@ test( 'Phase 5: a table is busy for its whole turn, not just its slot', function
 	$later = Availability::evaluate( '2026-12-10', 1110, 2, $booked, $tables );
 	Assert::false( $later['ok'], 'the table cannot be double booked 30 minutes later' );
 	Assert::same( 'table', $later['code'] );
+} );
+
+test( 'Phase 5: a booking at midnight holds its table like any other', function () {
+	cafecore_res_setup( array( 'daily_capacity' => 0, 'turn_minutes' => 90 ) );
+
+	$tables = array( array( 'id' => 1, 'capacity' => 2, 'is_active' => 1 ) );
+	$booked = array( cafecore_res_row( 0, 2, 1 ) ); // 00:00.
+
+	Assert::true( Availability::overlaps( $booked[0], 0 ), 'midnight is a time, not a missing value' );
+	Assert::true( Availability::overlaps( $booked[0], 89 ) );
+	Assert::false( Availability::overlaps( $booked[0], 90 ) );
+	Assert::same( 2, Availability::seats_in_use( $booked, 30 ) );
+
+	$later = Availability::evaluate( '2026-12-10', 30, 2, $booked, $tables );
+	Assert::false( $later['ok'], 'the table cannot be double booked half an hour later' );
+	Assert::same( 'table', $later['code'] );
+
+	// A row with no minute at all is still not a booking at a time.
+	Assert::false( Availability::overlaps( array( 'id' => 9 ), 0 ) );
+} );
+
+test( 'Phase 5: a closed weekday stays closed on a site whose language is not English', function () {
+	cafecore_res_setup( array( 'closed_weekdays' => array( 'friday' ) ) );
+
+	$GLOBALS['cafecore_test_date_names'] = array(
+		'Friday' => 'Freitag',
+		'Fri'    => 'Fr',
+	);
+
+	$anchor = cafecore_res_anchor(); // Thursday 2026-12-10.
+
+	Assert::true( Rules::weekday_allowed( $anchor['date'] ) );
+	Assert::false( Rules::weekday_allowed( '2026-12-11' ), 'Friday is not bookable' );
+
+	$friday = Rules::validate(
+		array( 'date' => '2026-12-11', 'time' => '12:00', 'party_size' => 2 ),
+		array(),
+		array(),
+		$anchor['now']
+	);
+
+	Assert::false( $friday['ok'] );
+	Assert::same( 'closed_day', $friday['code'] );
+
+	unset( $GLOBALS['cafecore_test_date_names'] );
+} );
+
+test( 'Phase 5: a booking is stored at the wall-clock time the guest picked, DST or not', function () {
+	cafecore_res_setup( array( 'min_notice_minutes' => 0, 'daily_capacity' => 0 ) );
+
+	// Berlin springs forward on 2026-03-29: 02:00 becomes 03:00.
+	$GLOBALS['cafecore_test_timezone'] = 'Europe/Berlin';
+
+	$ten = Rules::timestamp( '2026-03-29', 600 );
+
+	Assert::same( '10:00', wp_date( 'H:i', $ten ), 'ten o\'clock stays ten o\'clock' );
+	Assert::same( '2026-03-29', wp_date( 'Y-m-d', $ten ) );
+
+	// The hour the clocks skip does not exist, so it is not a slot rather than
+	// a booking silently moved an hour forward.
+	Assert::null( Rules::timestamp( '2026-03-29', 150 ) );
+	Assert::same( '03:00', wp_date( 'H:i', Rules::timestamp( '2026-03-29', 180 ) ) );
+
+	// And the booking window is counted in days, not in 24-hour blocks: the
+	// last day of the window is reachable in the week the clocks change.
+	$now = (int) strtotime( '2026-03-20 12:00:00 UTC' );
+
+	Assert::true( Rules::date_allowed( '2026-04-03', $now ), 'fourteen days ahead is inside a fourteen-day window' );
+	Assert::false( Rules::date_allowed( '2026-04-04', $now ) );
+	Assert::true( Rules::date_allowed( '2026-03-20', $now ), 'and today is still today' );
+
+	// A site west of Greenwich: the day picker and the week strip are dates on
+	// the cafe's calendar, not UTC midnights.
+	$GLOBALS['cafecore_test_timezone'] = 'America/New_York';
+
+	$days  = ( new FrontendReservations() )->template_data()['days'];
+	$dates = array_column( $days, 'date' );
+
+	Assert::same( 15, count( $dates ) );
+	Assert::same( array_values( array_unique( $dates ) ), $dates, 'no day is offered twice' );
+	Assert::same( (string) wp_date( 'Y-m-d' ), $dates[0] );
+	Assert::same( (string) wp_date( 'Y-m-d', OpeningHours::shift_date( $dates[0], 14 ) ), $dates[14] );
+
+	$strip = array_column( Calendar::strip( '2026-03-08', 3 ), 'date' );
+
+	Assert::same( array( '2026-03-05', '2026-03-06', '2026-03-07', '2026-03-08', '2026-03-09', '2026-03-10', '2026-03-11' ), $strip );
+
+	unset( $GLOBALS['cafecore_test_timezone'] );
+} );
+
+test( 'Phase 5: a status filter is applied before the row limit, not after it', function () {
+	cafecore_res_setup( array( 'min_notice_minutes' => 0, 'daily_capacity' => 0, 'require_approval' => true ) );
+	cafecore_res_tables( array( 2, 2, 2 ) );
+
+	$anchor = cafecore_res_anchor();
+	$ids    = array();
+
+	foreach ( array( '10:00', '12:00', '14:00' ) as $index => $time ) {
+		$made = Bookings::create(
+			array( 'name' => 'Guest ' . $index, 'phone' => '0912000004' . $index, 'party_size' => 2, 'date' => $anchor['date'], 'time' => $time ),
+			false,
+			$anchor['now']
+		);
+
+		Assert::true( $made['ok'], $made['message'] );
+		$ids[] = (int) $made['id'];
+	}
+
+	// The oldest booking is the confirmed one; the two newer ones are pending.
+	$changed = Bookings::set_status( $ids[0], ReservationStatus::CONFIRMED );
+	Assert::true( $changed['ok'], (string) $changed['message'] );
+
+	$all = ReservationRepository::range( $anchor['date'], $anchor['date'] );
+
+	Assert::same( 3, count( $all ) );
+
+	$confirmed = ReservationRepository::range( $anchor['date'], $anchor['date'], array( ReservationStatus::CONFIRMED ), 2 );
+
+	Assert::same( 1, count( $confirmed ), 'the match is older than the two newest rows' );
+	Assert::same( $ids[0], (int) $confirmed[0]['id'] );
+
+	$none = ReservationRepository::range( $anchor['date'], $anchor['date'], array( 'no_such_status' ), 2 );
+
+	Assert::same( array(), $none );
 } );
 
 test( 'Phase 5: cancelled and no-show reservations release their table', function () {
@@ -654,6 +796,34 @@ test( 'Phase 5: the slot lock is released, so the next guest is not blocked', fu
 	Assert::same( array(), array_values( $locks ), 'no lock is left behind' );
 } );
 
+test( 'Phase 5: the rate-limit window is measured in UTC, like the rows it reads', function () {
+	cafecore_res_setup( array( 'form_rate_limit' => 5, 'min_notice_minutes' => 0, 'daily_capacity' => 0 ) );
+	cafecore_res_tables( array( 2 ) );
+
+	$anchor = cafecore_res_anchor();
+	$now    = $anchor['now'];
+
+	$made = Bookings::create(
+		array( 'name' => 'Sara', 'phone' => '09120000031', 'party_size' => 2, 'date' => $anchor['date'], 'time' => '18:00' ),
+		false,
+		$now
+	);
+
+	Assert::true( $made['ok'], $made['message'] );
+
+	cafecore_res_pin_created( array( (int) $made['id'] ), $now );
+
+	// A site three and a half hours ahead of UTC. The row was written in UTC, so
+	// the bound has to be too: with the site's clock the window would start in
+	// the row's future and the booking would not count at all.
+	$GLOBALS['cafecore_test_timezone'] = 'Asia/Tehran';
+
+	Assert::same( 1, count( ReservationRepository::for_phone( '09120000031', $now - HOUR_IN_SECONDS ) ) );
+	Assert::same( 0, count( ReservationRepository::for_phone( '09120000031', $now + HOUR_IN_SECONDS ) ), 'a window that starts later holds nothing' );
+
+	unset( $GLOBALS['cafecore_test_timezone'] );
+} );
+
 test( 'Phase 5: the rate limit stops a phone number after form_rate_limit bookings', function () {
 	cafecore_res_setup( array( 'form_rate_limit' => 2, 'min_notice_minutes' => 0, 'daily_capacity' => 0 ) );
 	cafecore_res_tables( array( 2, 2, 2, 2 ) );
@@ -671,6 +841,11 @@ test( 'Phase 5: the rate limit stops a phone number after form_rate_limit bookin
 		false,
 		$anchor['now']
 	);
+
+	// The window is "the last hour", and a row's `created_at` is the clock at the
+	// moment it was written, not the time reference the rules were given. Pin the
+	// two rows to the reference so the window is what the test says it is.
+	cafecore_res_pin_created( array( (int) $first['id'], (int) $second['id'] ), $anchor['now'] );
 
 	$third = Bookings::create(
 		array( 'name' => 'Bot', 'phone' => '09120000009', 'party_size' => 2, 'date' => $anchor['date'], 'time' => '14:00' ),
@@ -822,6 +997,142 @@ test( 'Phase 5: a cancelled booking frees its table for the next guest', functio
 	Assert::true( $second['ok'], $second['message'] );
 } );
 
+test( 'Phase 5: a cancelled booking lets go of its table, a no-show keeps it', function () {
+	cafecore_res_setup( array( 'daily_capacity' => 0, 'min_notice_minutes' => 0 ) );
+	$ids    = cafecore_res_tables( array( 2, 2 ) );
+	$anchor = cafecore_res_anchor();
+
+	$first = Bookings::create(
+		array( 'name' => 'First', 'phone' => '09120000041', 'party_size' => 2, 'date' => $anchor['date'], 'time' => '18:00' ),
+		false,
+		$anchor['now']
+	);
+
+	Assert::true( $first['ok'], $first['message'] );
+	Assert::true( Bookings::set_status( (int) $first['id'], ReservationStatus::CANCELLED )['ok'] );
+
+	$row = ReservationRepository::find( (int) $first['id'] );
+
+	Assert::same( 0, (int) $row['table_id'], 'the cancelled row holds no table, so the unique key cannot lock it' );
+
+	// Moving another booking onto that table at that time works.
+	$second = Bookings::create(
+		array( 'name' => 'Second', 'phone' => '09120000042', 'party_size' => 2, 'date' => $anchor['date'], 'time' => '18:00', 'table_id' => $ids[0] ),
+		true,
+		$anchor['now']
+	);
+
+	Assert::true( $second['ok'], $second['message'] );
+	Assert::same( $ids[0], (int) $second['table_id'] );
+
+	// A no-show keeps its table: that guest may still walk in.
+	$third = Bookings::create(
+		array( 'name' => 'Third', 'phone' => '09120000043', 'party_size' => 2, 'date' => $anchor['date'], 'time' => '18:00', 'table_id' => $ids[1] ),
+		true,
+		$anchor['now']
+	);
+
+	Assert::true( $third['ok'], $third['message'] );
+	Assert::true( Bookings::set_status( (int) $third['id'], ReservationStatus::NO_SHOW )['ok'] );
+	Assert::true( Bookings::set_status( (int) $third['id'], ReservationStatus::SEATED )['ok'] );
+
+	$seated = ReservationRepository::find( (int) $third['id'] );
+
+	Assert::same( $ids[1], (int) $seated['table_id'], 'and is seated at it' );
+} );
+
+test( 'Phase 5: a table the database refuses is reported as taken, not as an error', function () {
+	cafecore_res_setup( array( 'daily_capacity' => 0, 'min_notice_minutes' => 0 ) );
+	$ids    = cafecore_res_tables( array( 2 ) );
+	$anchor = cafecore_res_anchor();
+
+	// A no-show holds the table without blocking the calendar, so the rules say
+	// yes and only the unique key on (reserved_for, table_id) says no.
+	ReservationRepository::create(
+		array(
+			'name'       => 'Absent',
+			'phone'      => '09120000031',
+			'party_size' => 2,
+			'date'       => $anchor['date'],
+			'minute'     => 18 * 60,
+			'table_id'   => $ids[0],
+			'status'     => ReservationStatus::NO_SHOW,
+		)
+	);
+
+	$second = Bookings::create(
+		array( 'name' => 'Second', 'phone' => '09120000032', 'party_size' => 2, 'date' => $anchor['date'], 'time' => '18:00', 'table_id' => $ids[0] ),
+		true,
+		$anchor['now']
+	);
+
+	Assert::false( $second['ok'] );
+	Assert::same( 'table_taken', $second['code'] );
+	Assert::same( 1, count( ReservationRepository::for_date( $anchor['date'] ) ), 'nothing was written' );
+} );
+
+test( 'Phase 5: the 1.1.1 migration frees the tables of bookings cancelled before it', function () {
+	cafecore_res_setup();
+	$ids = cafecore_res_tables( array( 2, 2 ) );
+
+	$kept = ReservationRepository::create(
+		array( 'name' => 'Kept', 'phone' => '09120000051', 'party_size' => 2, 'date' => '2026-12-10', 'minute' => 1080, 'table_id' => $ids[0], 'status' => ReservationStatus::CONFIRMED )
+	);
+	$old  = ReservationRepository::create(
+		array( 'name' => 'Old', 'phone' => '09120000052', 'party_size' => 2, 'date' => '2026-12-10', 'minute' => 1080, 'table_id' => $ids[1], 'status' => ReservationStatus::CANCELLED )
+	);
+
+	Migrator::step_1_1_1();
+
+	Assert::same( 0, (int) ReservationRepository::find( $old )['table_id'] );
+	Assert::same( $ids[0], (int) ReservationRepository::find( $kept )['table_id'] );
+
+	// Running it again changes nothing.
+	Migrator::step_1_1_1();
+
+	Assert::same( $ids[0], (int) ReservationRepository::find( $kept )['table_id'] );
+} );
+
+test( 'Phase 5: a moved booking keeps its table or is refused, never re-seated', function () {
+	cafecore_res_setup( array( 'min_notice_minutes' => 0, 'daily_capacity' => 0, 'turn_minutes' => 30 ) );
+	$ids    = cafecore_res_tables( array( 2, 4 ) );
+	$anchor = cafecore_res_anchor();
+
+	$window = Bookings::create(
+		array( 'name' => 'Window', 'phone' => '09120000021', 'party_size' => 2, 'date' => $anchor['date'], 'time' => '18:00', 'table_id' => $ids[0] ),
+		true,
+		$anchor['now']
+	);
+	$early = Bookings::create(
+		array( 'name' => 'Early', 'phone' => '09120000022', 'party_size' => 2, 'date' => $anchor['date'], 'time' => '15:00', 'table_id' => $ids[1] ),
+		true,
+		$anchor['now']
+	);
+	$later = Bookings::create(
+		array( 'name' => 'Later', 'phone' => '09120000023', 'party_size' => 4, 'date' => $anchor['date'], 'time' => '16:00', 'table_id' => $ids[1] ),
+		true,
+		$anchor['now']
+	);
+
+	Assert::true( $window['ok'] && $early['ok'] && $later['ok'], 'the fixture books' );
+
+	// A free time: the booking moves and keeps the table it had.
+	$free = Bookings::reschedule( (int) $window['id'], $anchor['date'], '15:00', $anchor['now'], true );
+	Assert::true( $free['ok'], $free['message'] );
+	Assert::same( (int) $ids[0], (int) $free['table_id'] );
+
+	// A time when its own table is taken: refused, and nothing changes. It must
+	// not be re-seated somewhere else without anyone being told.
+	$blocked = Bookings::reschedule( (int) $early['id'], $anchor['date'], '16:00', $anchor['now'], true );
+	Assert::false( $blocked['ok'] );
+	Assert::same( 'table_taken', $blocked['code'] );
+
+	$row = ReservationRepository::find( (int) $early['id'] );
+	Assert::notNull( $row );
+	Assert::same( 900, (int) $row['slot_minute'], 'the booking stayed where it was' );
+	Assert::same( (int) $ids[1], (int) $row['table_id'], 'and kept its table' );
+} );
+
 test( 'Phase 5: the owner reschedules a booking to another time', function () {
 	cafecore_res_setup( array( 'min_notice_minutes' => 0, 'daily_capacity' => 0 ) );
 	cafecore_res_tables( array( 2 ) );
@@ -970,6 +1281,56 @@ test( 'Phase 5: the form renders the slots, the policy text and a nonce', functi
 	Assert::true( strpos( $html, '_wpnonce' ) !== false );
 } );
 
+test( 'Phase 5: the seat counts travel with the form even when no table can be chosen', function () {
+	cafecore_res_setup( array( 'min_notice_minutes' => 0, 'allow_table_choice' => false ) );
+
+	$ids = cafecore_res_tables( array( 2, 4 ) );
+
+	$data = ( new FrontendReservations() )->template_data();
+	$html = ( new FrontendReservations() )->render();
+
+	Assert::false( $data['table_choice'], 'the picker is not offered' );
+	Assert::same( array( $ids[0] => 2, $ids[1] => 4 ), $data['capacities'] );
+
+	// Without this the script has nothing to compare a party size against and
+	// marks every slot "too small".
+	Assert::true(
+		false !== strpos( $html, 'data-cafecore-capacities="' . esc_attr( (string) wp_json_encode( array( $ids[0] => 2, $ids[1] => 4 ) ) ) . '"' ),
+		'the capacities are on the root element'
+	);
+	Assert::false( false !== strpos( $html, 'data-cafecore-table' ), 'and there is no picker to read them from' );
+} );
+
+test( 'Phase 5: the booking form starts on the table the guest scanned', function () {
+	cafecore_res_setup( array( 'min_notice_minutes' => 0, 'allow_table_choice' => true ) );
+
+	$ids = cafecore_res_tables( array( 2, 4 ) );
+
+	$_GET['table'] = 't2';
+
+	$data = ( new FrontendReservations() )->template_data();
+	$html = ( new FrontendReservations() )->render();
+
+	Assert::same( $ids[1], $data['table_id'] );
+	Assert::contains( 'value="' . $ids[1] . '" data-capacity="4" selected', $html );
+
+	// The owner does not let guests choose: the sticker does not choose for them.
+	cafecore_res_setup( array( 'min_notice_minutes' => 0, 'allow_table_choice' => false ) );
+	cafecore_res_tables( array( 2, 4 ) );
+
+	$_GET['table'] = 't2';
+
+	Assert::same( 0, ( new FrontendReservations() )->template_data()['table_id'] );
+
+	// A code that is not a table picks nothing.
+	cafecore_res_setup( array( 'min_notice_minutes' => 0, 'allow_table_choice' => true ) );
+	cafecore_res_tables( array( 2, 4 ) );
+
+	$_GET['table'] = 'no-such-table';
+
+	Assert::same( 0, ( new FrontendReservations() )->template_data()['table_id'] );
+} );
+
 test( 'Phase 5: a disabled feature renders an explanation, never a form', function () {
 	cafecore_res_setup( array( 'enabled' => false ) );
 
@@ -1000,8 +1361,14 @@ test( 'Phase 5: the day sheet labels a time a human can read', function () {
 	cafecore_res_setup();
 
 	Assert::same( '18:30', Rules::time_label( 1110 ) );
-	Assert::same( 'Thu 10 Dec 2026', Rules::date_label( '2026-12-10' ) );
+	Assert::same( 'Thursday 19 Azar 1405', Rules::date_label( '2026-12-10' ), 'the Jalali calendar is the default' );
+	Assert::same( '19 Azar', Rules::short_date( '2026-12-10' ) );
 	Assert::same( 'not-a-date', Rules::date_label( 'not-a-date' ), 'a broken date is shown as it is, never blank' );
+
+	Settings::update( array( 'general' => array( 'date_format' => 'gregorian' ) ) );
+
+	Assert::same( 'Thu 10 Dec 2026', Rules::date_label( '2026-12-10' ) );
+	Assert::same( '10 Dec', Rules::short_date( '2026-12-10' ) );
 } );
 
 test( 'Phase 5: reservations tables are created by the migrator', function () {

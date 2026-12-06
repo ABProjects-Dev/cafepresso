@@ -512,13 +512,27 @@ test( 'CheckoutRequest: long input is truncated at the documented limits', funct
 
 	$result = CheckoutRequest::validate(
 		array(
-			'name'  => str_repeat( 'a', 500 ),
-			'phone' => '09123456789',
+			'name'    => str_repeat( 'a', 500 ),
+			'phone'   => '09123456789',
+			'address' => str_repeat( 'b', 500 ),
+			'note'    => str_repeat( 'c', 900 ),
+			'table'   => str_repeat( '7', 40 ),
 		),
-		ServiceType::PICKUP
+		ServiceType::DINE_IN
 	);
 
-	Assert::true( mb_strlen( $result['data']['name'], 'UTF-8' ) <= CheckoutRequest::MAX_NAME + 1 );
+	// Exactly at the limit, and not a character more: these are stored values,
+	// so nothing is appended to say "this was cut".
+	Assert::same( CheckoutRequest::MAX_NAME, mb_strlen( $result['data']['name'], 'UTF-8' ) );
+	Assert::same( CheckoutRequest::MAX_ADDRESS, mb_strlen( $result['data']['address'], 'UTF-8' ) );
+	Assert::same( CheckoutRequest::MAX_NOTE, mb_strlen( $result['data']['note'], 'UTF-8' ) );
+	Assert::same( 20, mb_strlen( $result['data']['table'], 'UTF-8' ) );
+	Assert::false( false !== strpos( $result['data']['table'], '…' ), 'a table code stays a table code' );
+
+	// Short input is left alone.
+	$short = CheckoutRequest::validate( array( 'name' => 'Sara', 'phone' => '09123456789' ), ServiceType::PICKUP );
+
+	Assert::same( 'Sara', $short['data']['name'] );
 } );
 
 test( 'CheckoutRequest: the destination line describes where the order goes', function () {
@@ -604,27 +618,6 @@ test( 'OrderSummary: the plain-text invoice is one printable block and never emp
 	Assert::false( false !== strpos( $text, "\n\nwhite" ), 'control characters are stripped from the item name' );
 	Assert::contains( 'Total: 59,000', $text );
 	Assert::same( "\n", substr( $text, -1 ) );
-} );
-
-test( 'OrderSummary: the WhatsApp link is empty without a number and encoded with one', function () {
-	$order = array(
-		'reference'   => '#7',
-		'created'     => '',
-		'service'     => ServiceType::PICKUP,
-		'destination' => 'At the counter',
-		'customer'    => 'Sara',
-		'phone'       => '',
-		'note'        => '',
-		'rows'        => array( array( 'name' => 'Espresso', 'options' => '', 'quantity' => 1, 'total' => 30000.0 ) ),
-		'totals'      => array( array( 'label' => 'Total', 'value' => '30,000' ) ),
-	);
-
-	Assert::same( '', OrderSummary::whatsapp_link( $order, '' ) );
-
-	$link = OrderSummary::whatsapp_link( $order, '+98 912 345 6789' );
-
-	Assert::true( 0 === strpos( $link, 'https://wa.me/989123456789?text=' ), 'the number is in international form' );
-	Assert::contains( '%237', $link, 'the reference is URL encoded' );
 } );
 
 /* -------------------------------------------------------------------------
@@ -824,6 +817,94 @@ test( 'Endpoint: a sold-out item comes back as an error message, not an exceptio
 	cafecore_reset_cart();
 
 	$product = cafecore_orderable_product( array( ProductMeta::STOCK => ProductMeta::STOCK_OUT ) );
+
+	$GLOBALS['cafecore_test_referer'] = 'https://example.test/menu/';
+
+	cafecore_order_post(
+		array(
+			'_wpnonce'             => 'test-nonce',
+			'action'               => \CafePresso\CafeCore\Orders\CartEndpoint::ACTION_ADD,
+			'cafecore_add_product' => (string) $product,
+		)
+	);
+
+	$location = cafecore_run_order_handler( array( new \CafePresso\CafeCore\Orders\CartEndpoint(), 'handle_add' ) );
+
+	Assert::contains( 'cafecore_error=', $location );
+	Assert::same( 0, count( Cart::lines() ) );
+} );
+
+test( 'Endpoint: the checkout line form changes a quantity and removes a line', function () {
+	cafecore_test_reset();
+	cafecore_reset_cart();
+
+	$product = cafecore_orderable_product();
+
+	Cart::add( $product, array(), 2 );
+
+	$signature = (string) Cart::lines()[0]['signature'];
+
+	Assert::true( '' !== $signature, 'a line has a signature the form can post' );
+
+	$GLOBALS['cafecore_test_referer'] = 'https://example.test/checkout/';
+
+	cafecore_order_post(
+		array(
+			'_wpnonce'          => 'test-nonce',
+			'action'            => \CafePresso\CafeCore\Orders\CartEndpoint::ACTION_UPDATE,
+			'cafecore_line'     => $signature,
+			'cafecore_quantity' => '5',
+		)
+	);
+
+	$location = cafecore_run_order_handler( array( new \CafePresso\CafeCore\Orders\CartEndpoint(), 'handle_update' ) );
+
+	Assert::contains( 'cafecore_saved=1', $location );
+	Assert::same( 5, Cart::totals()['quantity'], 'the quantity changed' );
+	Assert::same( 1, count( Cart::lines() ) );
+
+	// A line that is not in the order is refused rather than invented.
+	cafecore_order_post(
+		array(
+			'_wpnonce'          => 'test-nonce',
+			'action'            => \CafePresso\CafeCore\Orders\CartEndpoint::ACTION_UPDATE,
+			'cafecore_line'     => 'deadbeef',
+			'cafecore_quantity' => '5',
+		)
+	);
+
+	$location = cafecore_run_order_handler( array( new \CafePresso\CafeCore\Orders\CartEndpoint(), 'handle_update' ) );
+
+	Assert::contains( 'cafecore_error=', $location );
+	Assert::same( 5, Cart::totals()['quantity'] );
+
+	cafecore_order_post(
+		array(
+			'_wpnonce'      => 'test-nonce',
+			'action'        => \CafePresso\CafeCore\Orders\CartEndpoint::ACTION_UPDATE,
+			'cafecore_line' => $signature,
+			'cafecore_remove' => '1',
+		)
+	);
+
+	$location = cafecore_run_order_handler( array( new \CafePresso\CafeCore\Orders\CartEndpoint(), 'handle_update' ) );
+
+	Assert::contains( 'cafecore_saved=1', $location );
+	Assert::same( 0, count( Cart::lines() ) );
+} );
+
+test( 'Endpoint: a posted form cannot fill a cart while ordering is switched off', function () {
+	cafecore_test_reset();
+	cafecore_reset_cart();
+
+	$product = cafecore_orderable_product();
+
+	\CafePresso\CafeCore\Core\Settings::update( array( 'orders' => array( 'enabled' => false ) ) );
+
+	$direct = Cart::add( $product, array(), 1 );
+
+	Assert::false( $direct['ok'] );
+	Assert::same( 'ordering_disabled', $direct['code'] );
 
 	$GLOBALS['cafecore_test_referer'] = 'https://example.test/menu/';
 

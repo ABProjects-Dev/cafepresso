@@ -20,7 +20,6 @@ declare(strict_types=1);
 namespace CafePresso\CafeCore\Orders;
 
 use CafePresso\CafeCore\Core\Requirements;
-use CafePresso\CafeCore\Products\PriceResolver;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -92,6 +91,19 @@ final class Cart {
 	 */
 	public static function add( $product_id, $options = array(), $quantity = 1 ): array {
 		$raw = self::read();
+
+		// The menu hides its "add" forms when ordering is closed, but this method
+		// is what the public endpoint calls: the switch has to be enforced here
+		// or a posted form still fills a cart nobody can check out.
+		if ( ! ServiceType::ordering_enabled() ) {
+			return array(
+				'ok'      => false,
+				'code'    => 'ordering_disabled',
+				'message' => __( 'Ordering is currently closed.', 'cafepresso' ),
+				'line'    => array(),
+				'count'   => count( $raw['lines'] ),
+			);
+		}
 
 		$line = CartLine::resolve(
 			$product_id,

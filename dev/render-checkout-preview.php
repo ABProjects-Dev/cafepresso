@@ -45,7 +45,6 @@ Settings::update(
 			'thank_you_note'   => 'We will see you soon.',
 			'invoice_footer'   => 'Thank you — tax included.',
 		),
-		'contact' => array( 'whatsapp' => '+98 912 345 6789' ),
 		'general' => array( 'business_name' => 'Kafé Neshiman' ),
 	)
 );

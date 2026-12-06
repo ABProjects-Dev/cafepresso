@@ -34,8 +34,6 @@ final class PostTypeCaps {
 		$map = array(
 			'cp_menu_item'    => Capabilities::MANAGE_MENU,
 			'cp_option_group' => Capabilities::MANAGE_MENU,
-			'cp_gallery_item' => Capabilities::MANAGE_MENU,
-			'cp_message'      => Capabilities::MANAGE_SETTINGS,
 		);
 
 		/**

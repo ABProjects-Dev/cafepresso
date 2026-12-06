@@ -2,7 +2,7 @@
 /**
  * Required page provisioning.
  *
- * Creates the pages the product needs (menu, reservations, gallery, contact,
+ * Creates the pages the product needs (menu, reservations, checkout, contact,
  * order tracking) once. Never overwrites an existing page: if a page with the
  * target slug already exists it is adopted instead of duplicated.
  *
@@ -58,14 +58,6 @@ final class Pages {
 				'title'    => __( 'Your order', 'cafepresso' ),
 				'content'  => '[cafecore_checkout]',
 				'template' => 'templates/page-checkout.php',
-			),
-			'gallery'      => array(
-				'ready'    => true,
-				'slug'     => 'gallery',
-				'option'   => 'cafecore_page_gallery',
-				'title'    => __( 'Gallery', 'cafepresso' ),
-				'content'  => '[cafecore_gallery]',
-				'template' => '',
 			),
 			'contact'      => array(
 				'ready'    => true,

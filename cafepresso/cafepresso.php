@@ -3,7 +3,7 @@
  * Plugin Name:       CafePresso
  * Plugin URI:        https://cafepresso.example/
  * Description:       Independent cafe management: digital menu, QR codes, reservations, ordering, notifications and Elementor widgets.
- * Version:           2.0.0
+ * Version:           2.0.1
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Requires Plugins:  woocommerce
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'CAFECORE_VERSION', '2.0.0' );
+define( 'CAFECORE_VERSION', '2.0.1' );
 define( 'CAFECORE_FILE', __FILE__ );
 define( 'CAFECORE_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CAFECORE_URL', plugin_dir_url( __FILE__ ) );

@@ -53,7 +53,7 @@ final class Event {
 	/** @var array<string,string> Links the message may include. */
 	private $links;
 
-	/** @var array<string,string> Recipient data: name, email, phone, whatsapp. */
+	/** @var array<string,string> Recipient data: name, email, phone. */
 	private $recipient;
 
 	/** @var array<string,mixed> Structured facts, for the log and for tests. */

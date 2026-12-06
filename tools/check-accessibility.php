@@ -96,13 +96,7 @@ function cpa_render_screens( string $root ): array {
 			),
 			'report'       => array(),
 			'completeness' => array(),
-			'settings'     => array(
-				'ordering'     => true,
-				'reservations' => true,
-				'wizard'       => true,
-			),
 			'urls'         => array(
-				'wizard'     => 'http://example.test/wp-admin/admin.php?page=cafecore-wizard',
 				'settings'   => 'http://example.test/wp-admin/admin.php?page=cafecore-settings',
 				'business'   => 'http://example.test/wp-admin/admin.php?page=cafecore-business',
 				'products'   => 'http://example.test/wp-admin/edit.php?post_type=cp_menu_item',
@@ -166,6 +160,7 @@ function cpa_render_screens( string $root ): array {
 				array( 'id' => 2, 'name' => 'Terrace', 'capacity' => 6 ),
 			),
 			'table_choice'      => true,
+			'capacities'        => array( 1 => 4, 2 => 6 ),
 			'days'              => $days,
 			'max_party'         => 8,
 			'min_notice'        => 30,
@@ -174,7 +169,6 @@ function cpa_render_screens( string $root ): array {
 			'action'            => 'http://example.test/wp-admin/admin-post.php',
 			'nonce_action'      => 'cafecore_reserve',
 			'phone'             => '09120000000',
-			'whatsapp'          => 'http://example.test/wa',
 			'lookup'            => array(
 				'id'             => 12,
 				'customer_name'  => 'Sara',
@@ -207,15 +201,6 @@ function cpa_render_screens( string $root ): array {
 			'nonce'   => 'abc',
 			'action'  => '',
 			'business' => array(),
-		)
-	);
-
-	$screens['frontend/gallery'] = View::render(
-		'gallery.php',
-		array(
-			'items'    => array(),
-			'categories' => array(),
-			'heading'  => 'Gallery',
 		)
 	);
 

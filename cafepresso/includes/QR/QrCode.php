@@ -19,6 +19,7 @@ use CafePresso\CafeCore\Database\Tables;
 use CafePresso\CafeCore\Helpers\Pages;
 use CafePresso\CafeCore\Helpers\Sanitizer;
 use CafePresso\CafeCore\Helpers\Str;
+use CafePresso\CafeCore\Reservations\TableRepository;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -188,6 +189,7 @@ final class QrCode {
 
 		$row['token']      = self::new_token();
 		$row['downloads']  = 0;
+		$row['scans']      = 0;
 		$row['created_at'] = $row['updated_at'];
 
 		$inserted = $wpdb->insert( Tables::name( Tables::QR_CODES ), $row );
@@ -235,6 +237,29 @@ final class QrCode {
 	}
 
 	/**
+	 * Counts one scan of a printed code.
+	 *
+	 * Only the redirect handler calls this, and only for a token that resolved:
+	 * a 404 is not a scan, and counting the owner opening their own preview
+	 * would be a lie in the other direction.
+	 *
+	 * @param int $id Row id.
+	 * @return void
+	 */
+	public static function count_scan( int $id ): void {
+		global $wpdb;
+
+		if ( $id <= 0 ) {
+			return;
+		}
+
+		$table = Tables::name( Tables::QR_CODES );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
+		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET scans = scans + 1 WHERE id = %d", $id ) );
+	}
+
+	/**
 	 * A token that is not in use yet.
 	 *
 	 * The UNIQUE index is the real guarantee; this loop only turns the
@@ -275,17 +300,25 @@ final class QrCode {
 		$ref  = isset( $row['target_ref'] ) ? (string) $row['target_ref'] : '';
 
 		if ( self::TARGET_TABLE === $type ) {
-			/**
-			 * Filters the URL a table QR lands on. Reservations ship in Phase 5;
-			 * until then a table code opens the menu with the table remembered.
-			 *
-			 * @param string $url      Resolved URL.
-			 * @param string $code     Table code.
-			 * @param array  $row      Stored QR row.
-			 */
-			$url = (string) apply_filters( 'cafecore/qr/table_url', add_query_arg( 'table', $ref, Pages::url( 'menu' ) ), $ref, $row );
+			// The `table` argument is read by the menu, the checkout and the
+			// booking form, but only for a table that exists: a code left over
+			// from a table the owner deleted opens the menu with nothing
+			// remembered rather than a table nobody can identify.
+			$table = TableRepository::by_code( $ref, true );
+			$url   = Pages::url( 'menu' );
 
-			return $url;
+			if ( null !== $table ) {
+				$url = add_query_arg( 'table', rawurlencode( (string) $table['code'] ), $url );
+			}
+
+			/**
+			 * Filters the URL a table QR lands on.
+			 *
+			 * @param string $url  Resolved URL.
+			 * @param string $code Table code.
+			 * @param array  $row  Stored QR row.
+			 */
+			return (string) apply_filters( 'cafecore/qr/table_url', $url, $ref, $row );
 		}
 
 		if ( self::TARGET_CUSTOM === $type ) {
@@ -296,16 +329,18 @@ final class QrCode {
 	}
 
 	/**
-	 * Resolves a code for the redirect handler and counts the hit.
+	 * Resolves a code for the redirect handler: the stored row and where it
+	 * points now. Counting the scan is the caller's decision, because only the
+	 * redirect handler knows that this request was a scan.
 	 *
 	 * @param string $token Token from the query string.
-	 * @return string URL, '' when the token is unknown.
+	 * @return array{row:array<string,mixed>,url:string}|null Null when the token is unknown.
 	 */
-	public static function resolve( string $token ): string {
+	public static function resolve_row( string $token ): ?array {
 		$row = self::by_token( $token );
 
 		if ( null === $row ) {
-			return '';
+			return null;
 		}
 
 		$url = self::target_url( $row );
@@ -314,11 +349,26 @@ final class QrCode {
 		 * Filters the destination of a scanned QR code.
 		 *
 		 * @param string              $url Destination.
-		 * @param array<string,mixed> $row Stored row.
+		 * @param array<string,mixed> $row Stored QR row.
 		 */
 		$url = (string) apply_filters( 'cafecore/qr/redirect', $url, $row );
 
-		return $url;
+		return array(
+			'row' => $row,
+			'url' => $url,
+		);
+	}
+
+	/**
+	 * Where a code points, '' when the token is unknown.
+	 *
+	 * @param string $token Token from the query string.
+	 * @return string URL, '' when the token is unknown.
+	 */
+	public static function resolve( string $token ): string {
+		$resolved = self::resolve_row( $token );
+
+		return null === $resolved ? '' : $resolved['url'];
 	}
 
 	/**

@@ -132,31 +132,6 @@ final class Sanitizer {
 	}
 
 	/**
-	 * WhatsApp number: like phone(), but keeps an international form suitable for
-	 * wa.me links (no leading zero, country code present).
-	 *
-	 * @param mixed  $value       Raw value.
-	 * @param string $default_cc  Country calling code used when the number is national.
-	 * @return string Digits only, or empty string.
-	 */
-	public static function whatsapp( $value, string $default_cc = '98' ): string {
-		$phone = self::phone( $value );
-		if ( '' === $phone ) {
-			return '';
-		}
-
-		if ( 0 === strpos( $phone, '00' ) ) {
-			return substr( $phone, 2 );
-		}
-
-		if ( 0 === strpos( $phone, '0' ) ) {
-			return $default_cc . substr( $phone, 1 );
-		}
-
-		return $phone;
-	}
-
-	/**
 	 * Hex colour (#rgb or #rrggbb). Returns the default when invalid.
 	 *
 	 * @param mixed  $value   Raw value.

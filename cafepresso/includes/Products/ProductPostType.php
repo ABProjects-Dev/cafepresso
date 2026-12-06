@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace CafePresso\CafeCore\Products;
 
-use CafePresso\CafeCore\Core\PostTypeCaps;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;

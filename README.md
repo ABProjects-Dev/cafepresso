@@ -5,22 +5,22 @@
 ## Install
 
 1. Install and activate **WooCommerce** (required).
-2. Install `release/cafepresso-2.0.0.zip` from **Plugins → Add New → Upload Plugin**.
-3. Optionally install **Elementor** (3.5+) to use the 18 CafePresso widgets, then use Hello Elementor or another theme to design the site.
-4. Run the CafePresso setup wizard and add menu products, hours, tables, and business details.
+2. Install `release/cafepresso-2.0.1.zip` from **Plugins → Add New → Upload Plugin**.
+3. Optionally install **Elementor** (3.5+) to use the 17 CafePresso widgets, then use Hello Elementor or another theme to design the site.
+4. Add business details, opening hours, menu products and tables under **CafePresso** in the admin sidebar. There is no setup wizard and no demo content: the plugin starts empty and the menu, reservation and checkout pages are created for you.
 
-See [`docs/installation.md`](docs/installation.md) for updates and migration from Cafe Core 1.x.
+See [`docs/installation.md`](docs/installation.md) for updates and migration from Cafe Core 1.x, and [`CHANGELOG.md`](CHANGELOG.md) for what 2.0.1 changes.
 
 ## What the plugin does
 
-- **Menu management:** menu products, categories, tags, prices, stock, option groups, allergens, dietary details, featured items, and gallery.
+- **Menu management:** menu products, categories, tags, prices, stock, option groups, allergens, dietary details, featured items, and additional images.
 - **Digital menu:** server-rendered responsive menu with search, filters, sorting, item details, and progressive JavaScript.
 - **QR codes:** stable menu/table URLs, downloadable PNG/SVG codes, and scan counts.
 - **Reservations:** availability rules, capacity and table assignment, guest booking links, approval, cancellation, rescheduling, and an admin day sheet.
 - **Ordering:** a server-priced cart, dine-in/pickup/delivery rules, checkout, café order statuses, kitchen screen, and printable invoice.
 - **WooCommerce products:** selectively link each CafePresso menu entry to a published simple product. WooCommerce supplies its name, description, price, stock, and image; CafePresso retains menu categories, options, and allergens.
-- **Notifications:** admin and email channels, SMS adapters, and a WhatsApp link/API adapter. Real external delivery requires provider setup and credentials.
-- **Elementor:** 18 plugin-owned widgets and dynamic tags when Elementor is installed; shortcodes work without Elementor.
+- **Notifications:** admin and email channels and SMS adapters, with a log of every send and a retry queue. Real external delivery requires provider setup and credentials.
+- **Elementor:** 17 plugin-owned widgets and 10 dynamic tags when Elementor is installed; shortcodes work without Elementor.
 
 ## Theme independence
 
@@ -50,7 +50,7 @@ The plugin's persisted WordPress options, tables, CPTs, and capability identifie
 
 ## Upgrade from Cafe Core 1.x
 
-Back up the site, keep WooCommerce active, deactivate the old Cafe Core plugin, install/activate CafePresso 2.0.0, and then choose Hello Elementor (or another theme). The plugin preserves the existing data identifiers; theme-specific appearance settings do not transfer. See the upgrade guide before deleting the old plugin.
+Back up the site, keep WooCommerce active, deactivate the old Cafe Core plugin, install/activate CafePresso 2.0.1, and then choose Hello Elementor (or another theme). The plugin preserves the existing data identifiers; theme-specific appearance settings do not transfer. See the upgrade guide before deleting the old plugin.
 
 ## License
 

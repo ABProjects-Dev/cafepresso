@@ -18,6 +18,7 @@ use CafePresso\CafeCore\QR\QrCode;
 use CafePresso\CafeCore\QR\QrTables;
 use CafePresso\CafeCore\QR\ReedSolomon;
 use CafePresso\CafeCore\QR\Svg;
+use CafePresso\CafeCore\Reservations\TableRepository;
 
 /**
  * @param array<int,array<int,bool>> $matrix Matrix.
@@ -292,10 +293,73 @@ test( 'QR codes: a table code opens the menu with the table remembered', functio
 	update_option( 'cafecore_page_menu', 424 );
 	$GLOBALS['cafecore_test_permalinks'][424] = 'https://example.test/menu/';
 
+	TableRepository::save( array( 'name' => 'Table 7', 'code' => 'table-7', 'capacity' => 4 ) );
+
 	$id  = QrCode::save( array( 'label' => 'Table 7', 'target_type' => 'table', 'target_ref' => 'table-7' ) );
 	$row = QrCode::find( $id );
 
 	Assert::same( 'https://example.test/menu/?table=table-7', QrCode::resolve( (string) $row['token'] ) );
+} );
+
+test( 'QR codes: a table code nobody can sit at opens the menu with nothing remembered', function () {
+	cafecore_test_reset();
+
+	update_option( 'cafecore_page_menu', 424 );
+	$GLOBALS['cafecore_test_permalinks'][424] = 'https://example.test/menu/';
+
+	// A code for a table that was never created, and one the owner switched off.
+	$gone = QrCode::save( array( 'label' => 'Gone', 'target_type' => 'table', 'target_ref' => 'table-9' ) );
+
+	$off_id = TableRepository::save( array( 'name' => 'Old', 'code' => 'table-8', 'capacity' => 2 ) );
+	TableRepository::save( array( 'id' => $off_id, 'name' => 'Old', 'code' => 'table-8', 'capacity' => 2, 'is_active' => false ) );
+	$off = QrCode::save( array( 'label' => 'Old', 'target_type' => 'table', 'target_ref' => 'table-8' ) );
+
+	// The menu is still where the guest lands: a sticker on a table the system
+	// forgot is a stale code, not a dead one.
+	Assert::same( 'https://example.test/menu/', QrCode::resolve( (string) QrCode::find( $gone )['token'] ) );
+	Assert::same( 'https://example.test/menu/', QrCode::resolve( (string) QrCode::find( $off )['token'] ) );
+} );
+
+test( 'QR codes: a scan is counted, and a download is counted separately', function () {
+	cafecore_test_reset();
+
+	update_option( 'cafecore_page_menu', 424 );
+	$GLOBALS['cafecore_test_permalinks'][424] = 'https://example.test/';
+
+	$id  = QrCode::save( array( 'label' => 'Menu', 'target_type' => 'menu', 'target_ref' => '' ) );
+	$row = QrCode::find( $id );
+
+	Assert::same( 0, (int) $row['scans'], 'a new code has never been scanned' );
+
+	$handler = new \CafePresso\CafeCore\QR\Redirect();
+
+	$_GET[ QrCode::QUERY_VAR ] = (string) $row['token'];
+
+	for ( $scan = 0; $scan < 3; $scan++ ) {
+		try {
+			$handler->maybe_redirect();
+		} catch ( \CafePresso\CafeCore\Core\RedirectSignal $signal ) {
+			// The browser leaves; the count is what this test is about.
+		}
+	}
+
+	QrCode::count_download( $id );
+
+	$after = QrCode::find( $id );
+
+	Assert::same( 3, (int) $after['scans'] );
+	Assert::same( 1, (int) $after['downloads'], 'fetching the image is not a scan' );
+
+	// A token that does not exist is a 404, not a scan of anything.
+	$_GET[ QrCode::QUERY_VAR ] = 'abcdefgh12345678';
+
+	try {
+		$handler->maybe_redirect();
+	} catch ( \CafePresso\CafeCore\Core\RedirectSignal $signal ) {
+		// Expected.
+	}
+
+	Assert::same( 3, (int) QrCode::find( $id )['scans'] );
 } );
 
 test( 'QR codes: deleting a code stops the redirect', function () {

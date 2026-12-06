@@ -38,6 +38,13 @@ final class ProductMeta {
 	const OPTION_GROUPS   = '_cp_option_groups';
 	const WC_PRODUCT_ID   = '_cp_wc_product_id';
 	const SORT_ORDER      = '_cp_sort_order';
+
+	/**
+	 * Shop products already read this request, by id.
+	 *
+	 * @var array<int,mixed>
+	 */
+	private static $shop_products = array();
 	const CUSTOMIZABLE    = '_cp_customizable';
 
 	/**
@@ -202,7 +209,13 @@ final class ProductMeta {
 
 	/**
 	 * Accepts "YYYY-MM-DD HH:MM", "YYYY-MM-DDTHH:MM" or a Unix timestamp and
-	 * returns a UTC "Y-m-d H:i:s" string, or '' when the value is not a date.
+	 * returns that *same wall-clock reading* as "Y-m-d H:i:s", or '' when the
+	 * value is not a date.
+	 *
+	 * No timezone is applied: a string in is the same string out. Callers that
+	 * store the value as an instant must convert it — `local_to_utc()` for what
+	 * an owner typed into a `datetime-local` field, which is always the site's
+	 * wall clock.
 	 *
 	 * @param mixed $value Raw value.
 	 * @return string
@@ -242,6 +255,27 @@ final class ProductMeta {
 		}
 
 		return $raw;
+	}
+
+	/**
+	 * A `datetime-local` value from the admin form, in the site's wall clock, as
+	 * the UTC string that is stored.
+	 *
+	 * The input shows the site's clock (`to_input_datetime()` converts on the way
+	 * out), so it has to be converted on the way back in. Without this a sale
+	 * typed as 09:00 in Tehran was stored as 09:00 UTC and started at 12:30.
+	 *
+	 * @param mixed $value Raw value, as typed.
+	 * @return string "Y-m-d H:i:s" in UTC, or ''.
+	 */
+	public static function local_to_utc( $value ): string {
+		$local = self::sanitize_datetime( $value );
+
+		if ( '' === $local || ! function_exists( 'get_gmt_from_date' ) ) {
+			return $local;
+		}
+
+		return (string) get_gmt_from_date( $local, 'Y-m-d H:i:s' );
 	}
 
 	/**
@@ -338,6 +372,55 @@ final class ProductMeta {
 	}
 
 	/**
+	 * `wc_get_product()`, once per product per request.
+	 *
+	 * The menu asks three questions about every item — is the link external, is
+	 * it usable, what does it cost — and each of them used to load the product
+	 * again, so a menu of thirty linked dishes made a hundred shop lookups.
+	 *
+	 * @param int $product_id WooCommerce product id.
+	 * @return object|null
+	 */
+	private static function shop_product( int $product_id ) {
+		if ( ! array_key_exists( $product_id, self::$shop_products ) ) {
+			self::$shop_products[ $product_id ] = function_exists( 'wc_get_product' ) ? wc_get_product( $product_id ) : null;
+		}
+
+		return is_object( self::$shop_products[ $product_id ] ) ? self::$shop_products[ $product_id ] : null;
+	}
+
+	/**
+	 * Forgets the shop products read so far.
+	 *
+	 * For the code that has just changed one: a product saved or unpublished in
+	 * this request must not be answered from what was read before the save.
+	 *
+	 * @return void
+	 */
+	public static function flush_shop_cache(): void {
+		self::$shop_products = array();
+	}
+
+	/**
+	 * Whether a loaded WooCommerce product may be linked to a menu item.
+	 *
+	 * @param object $product WooCommerce product.
+	 * @return bool
+	 */
+	public static function is_linkable_product( $product ): bool {
+		if ( ! is_object( $product ) || ! method_exists( $product, 'get_type' ) || 'simple' !== $product->get_type() ) {
+			return false;
+		}
+
+		if ( method_exists( $product, 'get_status' ) && 'publish' !== $product->get_status() ) {
+			return false;
+		}
+
+		// A mirror points back at a menu item; linking to one would be circular.
+		return ! ( method_exists( $product, 'get_meta' ) && (int) $product->get_meta( '_cp_menu_item_id', true ) > 0 );
+	}
+
+	/**
 	 * Whether the menu item points to an external WooCommerce product, rather
 	 * than the hidden mirror CafePresso created for its own checkout.
 	 *
@@ -351,12 +434,10 @@ final class ProductMeta {
 			return false;
 		}
 
-		if ( function_exists( 'wc_get_product' ) ) {
-			$product = wc_get_product( $product_id );
+		$product = self::shop_product( $product_id );
 
-			if ( is_object( $product ) && method_exists( $product, 'get_meta' ) && (int) $product->get_meta( '_cp_menu_item_id', true ) === $post_id ) {
-				return false;
-			}
+		if ( null !== $product && method_exists( $product, 'get_meta' ) && (int) $product->get_meta( '_cp_menu_item_id', true ) === $post_id ) {
+			return false;
 		}
 
 		return true;
@@ -369,25 +450,13 @@ final class ProductMeta {
 	 * @return object|null
 	 */
 	public static function woocommerce_product_by_id( int $product_id ) {
-		if ( $product_id <= 0 || ! function_exists( 'wc_get_product' ) ) {
+		if ( $product_id <= 0 ) {
 			return null;
 		}
 
-		$product = wc_get_product( $product_id );
+		$product = self::shop_product( $product_id );
 
-		if ( ! is_object( $product ) || ! method_exists( $product, 'get_type' ) || 'simple' !== $product->get_type() ) {
-			return null;
-		}
-
-		if ( method_exists( $product, 'get_status' ) && 'publish' !== $product->get_status() ) {
-			return null;
-		}
-
-		if ( method_exists( $product, 'get_meta' ) && (int) $product->get_meta( '_cp_menu_item_id', true ) > 0 ) {
-			return null;
-		}
-
-		return $product;
+		return self::is_linkable_product( $product ) ? $product : null;
 	}
 
 	/**

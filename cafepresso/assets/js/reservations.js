@@ -36,12 +36,32 @@
 	}
 
 	/**
-	 * Capacity of each table, from the table picker the server rendered.
+	 * Capacity of each table, id → seats.
+	 *
+	 * The markup carries this as JSON on the root element: the table picker is
+	 * only rendered when the owner lets guests choose a table, and reading the
+	 * capacities from it left every slot "too small" on every other site. The
+	 * picker remains the fallback for markup a filter or a theme rewrote.
 	 *
 	 * @return {Object} id → seats.
 	 */
 	function tableCapacities() {
 		var map = {};
+		var raw = root.getAttribute('data-cafecore-capacities');
+
+		if (raw) {
+			try {
+				var parsed = JSON.parse(raw);
+
+				Object.keys(parsed).forEach(function (id) {
+					map[String(id)] = parseInt(parsed[id], 10) || 0;
+				});
+
+				return map;
+			} catch (error) {
+				// Not JSON (a cache or a minifier mangled it): fall back to the picker.
+			}
+		}
 
 		if (!tableSelect) {
 			return map;
@@ -82,7 +102,11 @@
 
 		return candidates.some(function (id) {
 			var seats = capacities[id];
-			return typeof seats === 'number' && seats >= party;
+
+			// An id the markup did not describe is not evidence that the slot is
+			// too small: leave it as the server rendered it and let the server
+			// decide on submit.
+			return typeof seats !== 'number' || seats >= party;
 		});
 	}
 

@@ -294,11 +294,14 @@ final class Availability {
 	 * @return bool
 	 */
 	public static function overlaps( array $row, int $minute ): bool {
-		$start = isset( $row['slot_minute'] ) ? (int) $row['slot_minute'] : 0;
-
-		if ( $start <= 0 ) {
+		// A row without a minute is not a booking at a time. Minute 0 is: a cafe
+		// that takes a midnight table on New Year's Eve takes it, and `0` used to
+		// be read as "no start", so that booking held no seats at all.
+		if ( ! isset( $row['slot_minute'] ) ) {
 			return false;
 		}
+
+		$start = (int) $row['slot_minute'];
 
 		$turn = max( 1, Rules::turn_minutes() );
 

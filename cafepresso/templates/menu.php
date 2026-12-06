@@ -26,7 +26,7 @@
  * @var bool                           $ordering         Ordering available.
  * @var string                         $order_action     admin-post.php URL, '' when ordering is off.
  * @var int                            $cart_count       Items currently in the order.
- * @var bool                           $whatsapp         WhatsApp button enabled.
+ * @var string                         $checkout_url     Checkout URL, carrying the scanned table when there is one.
  * @var string                         $empty_message    Empty state text.
  */
 
@@ -78,9 +78,17 @@ $cart_count         = isset( $cart_count ) ? (int) $cart_count : 0;
 			</nav>
 		<?php endif; ?>
 
-		<?php if ( $ordering && $cart_count > 0 ) : ?>
-			<p class="cafecore-menu__cart">
-				<a class="cafecore-button" href="<?php echo esc_url( \CafePresso\CafeCore\Frontend\Checkout::page_url() ); ?>">
+		<?php if ( $ordering ) : ?>
+			<?php
+			/*
+			 * Always in the markup, hidden while the order is empty: the script
+			 * counts what was added without a page load, and an element that is
+			 * not rendered cannot be updated. `hidden` keeps an empty order from
+			 * taking up a line until something is actually in it.
+			 */
+			?>
+			<p class="cafecore-menu__cart" data-cafecore-cart-count="<?php echo esc_attr( (string) (int) $cart_count ); ?>"<?php echo $cart_count > 0 ? '' : ' hidden'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- literal attribute. ?>>
+				<a class="cafecore-button" href="<?php echo esc_url( isset( $checkout_url ) && '' !== $checkout_url ? $checkout_url : \CafePresso\CafeCore\Frontend\Checkout::page_url() ); ?>">
 					<?php
 					printf(
 						/* translators: %d: number of items. */
@@ -275,16 +283,7 @@ $cart_count         = isset( $cart_count ) ? (int) $cart_count : 0;
 									</form>
 								<?php endif; ?>
 
-								<?php $cafecore_wa = (string) call_user_func( $whatsapp_link, $cafecore_item['name'] ); ?>
-								<?php if ( $whatsapp && '' !== $cafecore_wa ) : ?>
-									<a class="cafecore-button"
-										href="<?php echo esc_url( $cafecore_wa ); ?>"
-										rel="nofollow noopener"
-										target="_blank">
-										<?php esc_html_e( 'Ask about this', 'cafepresso' ); ?>
-									</a>
-								<?php endif; ?>
-							</div>
+															</div>
 						</div>
 					</article>
 

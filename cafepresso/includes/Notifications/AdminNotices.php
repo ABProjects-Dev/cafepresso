@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace CafePresso\CafeCore\Notifications;
 
+use CafePresso\CafeCore\Core\Capabilities;
 use CafePresso\CafeCore\Notifications\Channels\AdminChannel;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -26,7 +27,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Two rules govern when a notice is drawn:
  *
  *  - **Only for someone who can act on it.** An order notice is useless to a
- *    subscriber who happens to be in wp-admin.
+ *    subscriber who happens to be in wp-admin — and it carries the guest's
+ *    name, phone number and what they ordered, so an editor or an author who
+ *    has nothing to do with the cafe must not be shown it either. The two
+ *    capabilities that can do something about a notice are the ones that see it.
  *  - **Not on the notifications screen.** That page already lists every pending
  *    notice; repeating them as site-wide banners is noise on the one screen where
  *    the owner is specifically looking for them.
@@ -95,7 +99,7 @@ final class AdminNotices {
 	 * @return bool
 	 */
 	private function current_user_can_act(): bool {
-		return current_user_can( 'edit_posts' ) || current_user_can( \CafePresso\CafeCore\Core\Capabilities::MANAGE_ORDERS );
+		return current_user_can( Capabilities::MANAGE_ORDERS ) || current_user_can( Capabilities::MANAGE_RESERVATIONS );
 	}
 
 	/**

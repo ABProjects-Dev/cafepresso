@@ -112,10 +112,21 @@
 
 				report(form, i18n.added || 'Added to the order', false);
 
+				// The "Your order (n)" link is rendered hidden while the order is
+				// empty. Count what the server just added — the quantity, not one
+				// per click — and show the link.
 				var cart = document.querySelector('[data-cafecore-cart-count]');
 				if (cart) {
 					var current = parseInt(cart.getAttribute('data-cafecore-cart-count'), 10);
-					cart.setAttribute('data-cafecore-cart-count', String((isNaN(current) ? 0 : current) + 1));
+					var next = (isNaN(current) ? 0 : current) + (parseInt(quantity ? quantity.value : '1', 10) || 1);
+
+					cart.setAttribute('data-cafecore-cart-count', String(next));
+					cart.hidden = false;
+
+					var link = cart.querySelector('a');
+					if (link) {
+						link.textContent = link.textContent.replace(/\(\d+\)/, '(' + next + ')');
+					}
 				}
 			}).catch(function () {
 				button.disabled = false;

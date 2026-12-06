@@ -142,7 +142,7 @@ $cafecore_event_labels = array(
 				value="<?php echo esc_attr( (string) get_option( 'admin_email', '' ) ); ?>" />
 		</p>
 		<p class="description">
-			<?php esc_html_e( 'Every channel that is on gets one message. The admin notice appears at the top of this page; email goes through your site mail; SMS and WhatsApp only work when they have a provider and a key.', 'cafepresso' ); ?>
+			<?php esc_html_e( 'Every channel that is on gets one message. The admin notice appears at the top of this page; email goes through your site mail; SMS only works when it has a provider and a key.', 'cafepresso' ); ?>
 		</p>
 		<p><button type="submit" class="button button-primary"><?php esc_html_e( 'Send test', 'cafepresso' ); ?></button></p>
 	</form>

@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace CafePresso\CafeCore\Reservations;
 
 use CafePresso\CafeCore\Core\Settings;
+use CafePresso\CafeCore\Helpers\Jalali;
 use CafePresso\CafeCore\Helpers\Numbers;
 use CafePresso\CafeCore\Options\OpeningHours;
 
@@ -187,7 +188,10 @@ final class Rules {
 			return false;
 		}
 
-		$day = (int) floor( ( $timestamp - $today ) / DAY_IN_SECONDS );
+		// Midnights are 23 or 25 hours apart on a daylight-saving change, so the
+		// difference is rounded rather than floored: flooring made the last day
+		// of the window unreachable every spring.
+		$day = (int) round( ( $timestamp - $today ) / DAY_IN_SECONDS );
 
 		return $day >= 0 && $day <= self::max_days_ahead();
 	}
@@ -319,9 +323,24 @@ final class Rules {
 	 * @return int|null
 	 */
 	public static function timestamp( string $date, int $minute ): ?int {
-		$midnight = OpeningHours::date_to_timestamp( $date );
+		if ( null === OpeningHours::date_to_timestamp( $date ) ) {
+			return null;
+		}
 
-		return null === $midnight ? null : $midnight + ( $minute * self::MINUTE );
+		$time = OpeningHours::from_minutes( $minute );
+
+		// The wall clock, not "midnight plus N minutes": on a daylight-saving
+		// change the two differ by an hour, and the booking would be stored an
+		// hour away from the time the guest picked.
+		$local = \DateTime::createFromFormat( 'Y-m-d H:i:s', $date . ' ' . $time . ':00', wp_timezone() );
+
+		if ( ! $local instanceof \DateTime ) {
+			return null;
+		}
+
+		// A time that does not exist on this date (the hour the clocks skip) is
+		// not a slot: PHP would quietly move it an hour forward.
+		return $local->format( 'H:i' ) === $time ? (int) $local->getTimestamp() : null;
 	}
 
 	/**
@@ -333,7 +352,7 @@ final class Rules {
 	public static function date_label( string $date ): string {
 		$timestamp = OpeningHours::date_to_timestamp( $date );
 
-		return null === $timestamp ? $date : (string) wp_date( 'D j M Y', $timestamp );
+		return null === $timestamp ? $date : Jalali::display( $timestamp, 'D j M Y' );
 	}
 
 	/**
@@ -345,7 +364,7 @@ final class Rules {
 	public static function short_date( string $date ): string {
 		$timestamp = OpeningHours::date_to_timestamp( $date );
 
-		return null === $timestamp ? $date : (string) wp_date( 'j M', $timestamp );
+		return null === $timestamp ? $date : Jalali::display( $timestamp, 'j M' );
 	}
 
 	/**

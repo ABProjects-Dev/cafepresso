@@ -71,6 +71,37 @@
 	}
 
 	/**
+	 * The key a guest's search term and the owner's text are compared by.
+	 *
+	 * Mirrors `Str::search_key()` in PHP, which produces the `data-search`
+	 * attribute: one word, two keyboards. Arabic ي and ك where Persian writes ی
+	 * and ک, a zero-width non-joiner where the other writer typed a space, and
+	 * Persian or Arabic-Indic digits where the menu shows Latin ones.
+	 *
+	 * @param {string} value Raw value.
+	 * @return {string}
+	 */
+	function searchKey(value) {
+		return String(value === null || value === undefined ? '' : value)
+			.toLowerCase()
+			.replace(/[\u064a\u0649\u0626]/g, '\u06cc')
+			.replace(/\u0643/g, '\u06a9')
+			.replace(/[\u0629\u06c0]/g, '\u0647')
+			.replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+			.replace(/\u0624/g, '\u0648')
+			.replace(/[\u064b-\u065f\u0670\u0640]/g, '')
+			.replace(/[\u200c\u200d\u200e\u200f\ufeff]/g, ' ')
+			.replace(/[\u06f0-\u06f9]/g, function (digit) {
+				return String(digit.charCodeAt(0) - 0x06f0);
+			})
+			.replace(/[\u0660-\u0669]/g, function (digit) {
+				return String(digit.charCodeAt(0) - 0x0660);
+			})
+			.replace(/\s+/g, ' ')
+			.trim();
+	}
+
+	/**
 	 * Debounce for search inputs.
 	 *
 	 * @param {Function} fn    Callback.
@@ -94,7 +125,8 @@
 		escapeHtml: escapeHtml,
 		formatMoney: formatMoney,
 		debounce: debounce,
-		cssEscape: cssEscape
+		cssEscape: cssEscape,
+		searchKey: searchKey
 	};
 	window.cafecore.i18n = i18n;
 	window.cafecore.apps = window.cafecore.apps || {};

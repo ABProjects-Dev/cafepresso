@@ -25,7 +25,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $cafecore_digits = \CafePresso\CafeCore\Helpers\Sanitizer::phone( (string) $business['phone'] );
-$cafecore_wa     = \CafePresso\CafeCore\Helpers\Sanitizer::whatsapp( (string) $business['whatsapp'] );
 ?>
 <section class="cafecore cafecore-contact-page">
 	<?php if ( '' !== (string) $heading ) : ?>
@@ -59,13 +58,6 @@ $cafecore_wa     = \CafePresso\CafeCore\Helpers\Sanitizer::whatsapp( (string) $b
 					</li>
 				<?php endif; ?>
 
-				<?php if ( '' !== $cafecore_wa ) : ?>
-					<li>
-						<a href="https://wa.me/<?php echo esc_attr( $cafecore_wa ); ?>" rel="noopener nofollow" target="_blank">
-							<?php esc_html_e( 'Message us on WhatsApp', 'cafepresso' ); ?>
-						</a>
-					</li>
-				<?php endif; ?>
 			</ul>
 
 			<?php if ( $social ) : ?>

@@ -35,6 +35,18 @@ test( 'Numbers: to_float accepts Persian input and rejects junk', function () {
 	Assert::same( 1500.0, Numbers::to_float( '۱۵۰۰' ) );
 	Assert::same( 1500.5, Numbers::to_float( '1,500.5' ) );
 	Assert::same( 1250000.0, Numbers::to_float( '1,250,000' ) );
+	Assert::same( 50000.0, Numbers::to_float( '50,000' ) );
+	Assert::same( 50000.0, Numbers::to_float( '۵۰٬۰۰۰' ) );
+
+	// A comma that does not group three digits is a decimal point: "1,5" is one
+	// and a half, not fifteen.
+	Assert::same( 1.5, Numbers::to_float( '1,5' ) );
+	Assert::same( 12.75, Numbers::to_float( '12,75' ) );
+	Assert::same( 1.5, Numbers::to_float( '۱٫۵' ) );
+
+	// And a grouping that cannot be either is not a number.
+	Assert::same( null, Numbers::to_float( '1,234,56' ) );
+	Assert::same( null, Numbers::to_float( '1,2,3' ) );
 	Assert::same( null, Numbers::to_float( 'free' ) );
 	Assert::same( null, Numbers::to_float( '' ) );
 	Assert::same( null, Numbers::to_float( array( 1 ) ) );

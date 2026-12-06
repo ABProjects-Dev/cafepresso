@@ -94,7 +94,10 @@ final class ReservationsPage {
 	}
 
 	/**
-	 * Moves an existing booking to another time.
+	 * Moves an existing booking to another day, time or table.
+	 *
+	 * The booking keeps its table unless the owner picks another one here; a
+	 * time when the table is taken is refused with the reason.
 	 *
 	 * @return void
 	 */
@@ -102,14 +105,17 @@ final class ReservationsPage {
 		Admin::guard( Capabilities::MANAGE_RESERVATIONS );
 		check_admin_referer( self::NONCE );
 
-		$date = Input::post_key( 'reservation_date', '' );
+		$date     = Input::post_key( 'reservation_date', '' );
+		$move_to  = Input::post_key( 'move_date', '' );
+		$new_date = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $move_to ) ? $move_to : $date;
 
 		$result = Bookings::reschedule(
 			Input::post_int( 'reservation_id', 0, PHP_INT_MAX, 0 ),
-			$date,
+			$new_date,
 			Input::post_string( 'reservation_time' ),
 			null,
-			true
+			true,
+			Input::post_int( 'table_id', 0, PHP_INT_MAX, 0 )
 		);
 
 		$this->finish( $date, $result['ok'], $result['ok'] ? __( 'Reservation moved.', 'cafepresso' ) : (string) $result['message'] );

@@ -62,6 +62,9 @@ final class ProductBridge {
 			'meta_input'   => array(
 				self::META_MENU_ITEM => isset( $item['id'] ) ? (int) $item['id'] : 0,
 				'_regular_price'     => self::amount( $regular ),
+				// Without _sale_price WooCommerce shows the reduced price as the
+				// only price: no strike-through, no "on sale" report.
+				'_sale_price'        => $price < $regular ? self::amount( $price ) : '',
 				'_price'             => self::amount( $price ),
 				'_virtual'           => 'yes',
 				'_sold_individually' => 'no',
@@ -91,11 +94,13 @@ final class ProductBridge {
 	/**
 	 * Whether the shop product is out of date and needs a re-sync.
 	 *
-	 * Compares the *money* and the *name*, not a timestamp: a changed title or
-	 * price must reach the shop, while a changed description is cosmetic and does
-	 * not justify a write on every product save.
+	 * Compares what the shop *shows* — the name, the price, the stock, and, when
+	 * the caller supplies them, the image and the categories — not a timestamp: a
+	 * changed title or price must reach the shop, while a changed description is
+	 * cosmetic and does not justify a write on every product save.
 	 *
-	 * @param array<string,mixed> $current Current shop state: title, price, stock.
+	 * @param array<string,mixed> $current Current shop state: title, price, stock,
+	 *                                     optionally image_id and categories.
 	 * @param array<string,mixed> $item    Normalised menu item.
 	 * @return bool
 	 */
@@ -112,7 +117,29 @@ final class ProductBridge {
 			return true;
 		}
 
-		return $stock !== self::stock( isset( $item['stock'] ) ? (string) $item['stock'] : ProductMeta::STOCK_IN );
+		if ( $stock !== self::stock( isset( $item['stock'] ) ? (string) $item['stock'] : ProductMeta::STOCK_IN ) ) {
+			return true;
+		}
+
+		// The optional halves: a caller that cannot see them simply does not pass
+		// them, and the comparison stays the money-and-name check it always was.
+		if ( array_key_exists( 'image_id', $current ) && (int) $current['image_id'] !== (int) ( isset( $item['image_id'] ) ? $item['image_id'] : 0 ) ) {
+			return true;
+		}
+
+		if ( array_key_exists( 'categories', $current ) ) {
+			$have = array_values( array_unique( array_map( 'intval', (array) $current['categories'] ) ) );
+			$want = self::wc_category_ids( isset( $item['categories'] ) ? (array) $item['categories'] : array() );
+
+			sort( $have );
+			sort( $want );
+
+			if ( $have !== $want ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

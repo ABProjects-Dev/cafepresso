@@ -87,6 +87,100 @@ final class Diagnostics {
 	}
 
 	/**
+	 * Whether integration errors are written to the PHP error log.
+	 *
+	 * The General → Debug mode setting is what turns this on for an owner whose
+	 * site does not run with WP_DEBUG; a developer gets it from WP_DEBUG.
+	 *
+	 * @return bool
+	 */
+	public static function debug_enabled(): bool {
+		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+			return true;
+		}
+
+		return Settings::is_enabled( 'general.debug_mode' );
+	}
+
+	/**
+	 * Writes one line to the PHP error log, when the site asked for it.
+	 *
+	 * The errors this is for — a notification channel that throws, an order that
+	 * a payment gateway breaks — are caught on purpose so that a booking still
+	 * goes through. Without this the owner never learns they happened.
+	 *
+	 * Nothing written here carries a credential: {@see redact()} removes
+	 * anything that looks like one from the error's own message and location.
+	 *
+	 * @param string          $message What happened.
+	 * @param \Throwable|null $error   The error that caused it, if any.
+	 * @return void
+	 */
+	public static function log( string $message, ?\Throwable $error = null ): void {
+		if ( ! self::debug_enabled() ) {
+			return;
+		}
+
+		$line = self::one_line( $message );
+
+		if ( null !== $error ) {
+			$line .= ' ' . get_class( $error ) . ': ' . self::redact( $error->getMessage() )
+				. ' in ' . self::redact( $error->getFile() ) . ':' . (int) $error->getLine();
+		}
+
+		/**
+		 * Filters a line about to be written to the error log. Return '' to drop
+		 * it, or anything else to send diagnostics somewhere of your own.
+		 *
+		 * @param string $line The line, on one line.
+		 */
+		$line = (string) apply_filters( 'cafecore/diagnostics/log', $line );
+
+		if ( '' === $line ) {
+			return;
+		}
+
+		error_log( 'CafePresso: ' . $line ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+	}
+
+	/**
+	 * Removes anything that looks like a credential from a piece of text.
+	 *
+	 * An error message is written by code CafePresso does not control: an SMS
+	 * gateway or an SMTP library can echo back the key it was given. The log is
+	 * a file the owner is told is safe to share with support, so it is not.
+	 *
+	 * @param string $text Text.
+	 * @return string
+	 */
+	public static function redact( string $text ): string {
+		// "Bearer <token>" and "Basic <token>".
+		$text = (string) preg_replace( '/\b(Bearer|Basic)\s+\S+/i', '$1 [redacted]', $text );
+
+		// key=value, key: value and "key":"value" for anything that names a secret.
+		$text = (string) preg_replace(
+			'/\b(api[_-]?key|apikey|token|secret|password|passwd|pwd|authorization|auth[_-]?key)\b(\s*["\']?\s*[=:]\s*["\']?)(?!bearer\b|basic\b)([^\s"\',;]+)/i',
+			'$1$2[redacted]',
+			$text
+		);
+
+		// user:password@host inside a URL.
+		return (string) preg_replace( '#(://)[^\s/:@]+:[^\s/@]+@#', '$1[redacted]@', $text );
+	}
+
+	/**
+	 * Collapses a message to one line of bounded length.
+	 *
+	 * @param string $message Message.
+	 * @return string
+	 */
+	private static function one_line( string $message ): string {
+		$flat = trim( (string) preg_replace( '/\s+/', ' ', $message ) );
+
+		return strlen( $flat ) > 1000 ? substr( $flat, 0, 997 ) . '...' : $flat;
+	}
+
+	/**
 	 * Every stored problem, module => first-seen UTC timestamp.
 	 *
 	 * @return array<string,string>

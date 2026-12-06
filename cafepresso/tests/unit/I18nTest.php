@@ -73,7 +73,10 @@ test( 'i18n: the shipped catalogues are complete and carry the same placeholders
 	$result = i18n_check( $files, $cafecore_i18n_root, true );
 
 	Assert::same( 0, $result['problems'], 'every translated string keeps its format specifiers' );
-	Assert::true( $result['checked'] >= 1000, 'the plugin catalogue remains comprehensive' );
+	// A floor, not a snapshot: a broken extractor that silently drops strings
+	// must fail here. It was 1158 before 2.0.1 removed the gallery, the wizard,
+	// the demo installer and WhatsApp; it is 968 now.
+	Assert::true( $result['checked'] >= 900, 'the plugin catalogue remains comprehensive' );
 } );
 
 test( 'i18n: the plugin catalogue is named the way WordPress looks for it', function () use ( $cafecore_i18n_root ) {

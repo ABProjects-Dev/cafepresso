@@ -12,9 +12,6 @@ declare(strict_types=1);
 
 namespace CafePresso\CafeCore\Core;
 
-use CafePresso\CafeCore\Admin\Admin;
-use CafePresso\CafeCore\Frontend\Frontend;
-use CafePresso\CafeCore\Helpers\Input;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -133,7 +130,6 @@ final class Plugin {
 
 		add_action( 'plugins_loaded', array( $this, 'maybe_migrate' ), 6 );
 		add_action( 'init', array( $this, 'maybe_flush_rewrites' ), 99 );
-		add_action( 'admin_init', array( $this, 'maybe_redirect_to_wizard' ) );
 
 		$this->boot_modules();
 	}
@@ -263,34 +259,6 @@ final class Plugin {
 
 		delete_option( 'cafecore_flush_rewrite' );
 		flush_rewrite_rules( false );
-	}
-
-	/**
-	 * Sends the shop owner to the setup wizard right after activation.
-	 *
-	 * @return void
-	 */
-	public function maybe_redirect_to_wizard(): void {
-		if ( ! get_transient( 'cafecore_activation_redirect' ) ) {
-			return;
-		}
-
-		delete_transient( 'cafecore_activation_redirect' );
-
-		if ( wp_doing_ajax() || '1' === Input::get_key( 'activate-multi' ) ) {
-			return;
-		}
-
-		if ( ! Capabilities::current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
-			return;
-		}
-
-		if ( get_option( 'cafecore_wizard_completed' ) ) {
-			return;
-		}
-
-		wp_safe_redirect( admin_url( 'admin.php?page=cafecore-wizard' ) );
-		exit;
 	}
 
 	/**

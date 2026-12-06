@@ -198,15 +198,22 @@ final class Bookings {
 	/**
 	 * Moves an existing booking to another time.
 	 *
+	 * The table travels with the booking: a reservation that sits at the window
+	 * stays at the window, and a time when that table is taken is refused rather
+	 * than answered by quietly seating the party somewhere else. Only an owner
+	 * who names a table on the Move form moves the party to a different one, and
+	 * that is a choice they made rather than one the system made for them.
+	 *
 	 * @param int      $id      Reservation id.
 	 * @param string   $date    New date.
 	 * @param string   $time    New time.
 	 * @param int|null $now     Time reference.
 	 * @param bool     $is_admin Whether an owner is moving it (skips the notice rule
 	 *                           but never the double-booking rule).
+	 * @param int      $table_id Table the owner chose, 0 to keep the current one.
 	 * @return array{ok:bool,code:string,message:string,id:int,token:string,status:string,table_id:int}
 	 */
-	public static function reschedule( int $id, string $date, string $time, ?int $now = null, bool $is_admin = false ): array {
+	public static function reschedule( int $id, string $date, string $time, ?int $now = null, bool $is_admin = false, int $table_id = 0 ): array {
 		$row = ReservationRepository::find( $id );
 
 		if ( null === $row ) {
@@ -221,7 +228,7 @@ final class Bookings {
 			'date'       => $date,
 			'time'       => $time,
 			'party_size' => (int) $row['party_size'],
-			'table_id'   => (int) $row['table_id'],
+			'table_id'   => $is_admin && $table_id > 0 ? $table_id : (int) $row['table_id'],
 		);
 
 		$lock = self::lock( $date, $time, (int) $row['party_size'] );
@@ -240,15 +247,20 @@ final class Bookings {
 				)
 			);
 
-			$validation = Rules::validate( $request, $booked, TableRepository::all( true ), $now );
-
-			if ( empty( $validation['ok'] ) && 'table_taken' === $validation['code'] ) {
-				// The guest kept their table; only the time moved. Try again without it.
-				$request['table_id'] = 0;
-				$validation          = Rules::validate( $request, $booked, TableRepository::all( true ), $now );
-			}
+			$validation = Rules::validate( $request, $booked, TableRepository::all( true ), $now, $is_admin );
 
 			if ( empty( $validation['ok'] ) ) {
+				// The reservation keeps its table or it does not move. Re-running the
+				// check with "any table" used to move the party to a different table
+				// without telling anyone — the host reads the table from the row, and
+				// the guest was told their booking simply moved.
+				if ( 'table_taken' === $validation['code'] ) {
+					return self::fail(
+						'table_taken',
+						__( 'That table is already reserved at the new time. Pick a time when it is free, or move the other booking first.', 'cafepresso' )
+					);
+				}
+
 				return self::fail( (string) $validation['code'], (string) $validation['message'] );
 			}
 

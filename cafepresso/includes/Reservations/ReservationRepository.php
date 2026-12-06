@@ -116,7 +116,12 @@ final class ReservationRepository {
 	}
 
 	/**
-	 * Bookings in a date range, newest date first — the admin calendar and list.
+	 * Bookings in a date range, newest date first.
+	 *
+	 * No screen calls this yet: the admin day sheet reads one day with
+	 * for_date(). The status filter is applied in SQL, before the row cap, so a
+	 * caller that asks for a rare status in a busy month gets the rows it asked
+	 * for instead of the newest rows of any status.
 	 *
 	 * @param string   $from Y-m-d.
 	 * @param string   $to   Y-m-d.
@@ -136,35 +141,31 @@ final class ReservationRepository {
 
 		$table = Tables::name( Tables::RESERVATIONS );
 
+		// The status filter is part of the query, not something applied to its
+		// result: with the filter after LIMIT, the newest `limit` rows were read
+		// first and then thinned, so a page could come back short — or empty —
+		// while matching rows sat just beyond the window.
+		$statuses = array_values( array_filter( array_map( 'strval', $statuses ) ) );
+		$where    = 'reserved_for BETWEEN %s AND %s';
+		$args     = array( $from . ' 00:00:00', $to . ' 23:59:59' );
+
+		if ( $statuses ) {
+			$where .= ' AND status IN (' . implode( ', ', array_fill( 0, count( $statuses ), '%s' ) ) . ')';
+			$args   = array_merge( $args, $statuses );
+		}
+
+		$args[] = max( 1, min( 2000, $limit ) );
+
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT * FROM {$table} WHERE reserved_for BETWEEN %s AND %s ORDER BY reserved_for DESC, slot_minute DESC LIMIT %d",
-				$from . ' 00:00:00',
-				$to . ' 23:59:59',
-				max( 1, min( 2000, $limit ) )
+				"SELECT * FROM {$table} WHERE {$where} ORDER BY reserved_for DESC, slot_minute DESC LIMIT %d",
+				$args
 			),
 			ARRAY_A
 		);
 
-		if ( ! is_array( $rows ) ) {
-			return array();
-		}
-
-		$out = array_map( array( self::class, 'normalize_row' ), $rows );
-
-		if ( ! $statuses ) {
-			return $out;
-		}
-
-		return array_values(
-			array_filter(
-				$out,
-				static function ( array $row ) use ( $statuses ): bool {
-					return in_array( (string) $row['status'], $statuses, true );
-				}
-			)
-		);
+		return is_array( $rows ) ? array_map( array( self::class, 'normalize_row' ), $rows ) : array();
 	}
 
 	/**
@@ -185,7 +186,12 @@ final class ReservationRepository {
 		}
 
 		$table = Tables::name( Tables::RESERVATIONS );
-		$since = null === $since ? gmdate( 'Y-m-d H:i:s' ) : (string) wp_date( 'Y-m-d H:i:s', $since );
+
+		// `created_at` is written in UTC, so the bound has to be UTC too. With
+		// the site's clock here, a cafe three hours ahead asked for bookings
+		// "since three hours from now" and the rate limit counted none of the
+		// ones just made.
+		$since = null === $since ? gmdate( 'Y-m-d H:i:s' ) : gmdate( 'Y-m-d H:i:s', $since );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
 		$rows = $wpdb->get_results(
@@ -294,12 +300,23 @@ final class ReservationRepository {
 			return false;
 		}
 
+		$data = array(
+			'status'     => $status,
+			'updated_at' => current_time( 'mysql', true ),
+		);
+
+		// A cancelled booking holds no table. The unique key on
+		// (reserved_for, table_id) cannot see a status, so a cancelled row that
+		// kept its table kept the table locked for that time: the calendar showed
+		// it free, the next guest picked it, and the database refused the insert.
+		// A no-show keeps its table, because that guest may still walk in.
+		if ( ReservationStatus::CANCELLED === $status ) {
+			$data['table_id'] = null;
+		}
+
 		$updated = $wpdb->update(
 			Tables::name( Tables::RESERVATIONS ),
-			array(
-				'status'     => $status,
-				'updated_at' => current_time( 'mysql', true ),
-			),
+			$data,
 			array( 'id' => $id ),
 			null,
 			array( '%d' )

@@ -237,6 +237,10 @@ final class OptionGroup {
 			'min_selected' => Sanitizer::int_range( Arr::get( $raw, 'min_selected', 0 ), 0, self::MAX_OPTIONS_PER_GROUP, 0 ),
 			'max_selected' => Sanitizer::int_range( Arr::get( $raw, 'max_selected', 0 ), 0, self::MAX_OPTIONS_PER_GROUP, 0 ),
 			'options'      => array(),
+			// Which preset this group was copied from. It used to be dropped
+			// here, so after one save the editor offered every preset again and
+			// let the owner attach the same group twice.
+			'preset_id'    => Sanitizer::int_range( Arr::get( $raw, 'preset_id', 0 ), 0, PHP_INT_MAX, 0 ),
 		);
 
 		if ( '' === $group['id'] ) {
@@ -390,11 +394,10 @@ final class OptionGroup {
 		$ids = array();
 
 		foreach ( $groups as $group ) {
+			// The stored `preset_id` and nothing else. It used to be guessed from
+			// an id shaped like `grp-12`, which marked a hand-made group called
+			// "grp-12" as a copy of preset 12 and disabled the wrong preset.
 			$preset_id = isset( $group['preset_id'] ) ? absint( $group['preset_id'] ) : 0;
-
-			if ( 0 === $preset_id && isset( $group['id'] ) && 0 === strpos( (string) $group['id'], 'grp-' ) ) {
-				$preset_id = absint( substr( (string) $group['id'], 4 ) );
-			}
 
 			if ( $preset_id > 0 ) {
 				$ids[] = $preset_id;

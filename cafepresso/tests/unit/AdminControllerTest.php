@@ -16,7 +16,6 @@ use CafePresso\CafeCore\Admin\HoursPage;
 use CafePresso\CafeCore\Admin\OptionGroupsPage;
 use CafePresso\CafeCore\Core\Capabilities;
 use CafePresso\CafeCore\Core\Settings;
-use CafePresso\CafeCore\Database\Tables;
 use CafePresso\CafeCore\Options\OpeningHours;
 use CafePresso\CafeCore\Core\RedirectSignal;
 use CafePresso\CafeCore\Options\SpecialHours;
@@ -329,12 +328,62 @@ test( 'Menu: every sub-screen asks for the capability it belongs to', function (
 	}
 
 	Assert::same( Capabilities::MANAGE_SETTINGS, $by_slug['business'] );
-	Assert::same( Capabilities::MANAGE_MENU, $by_slug['demo'], 'demo content is a menu-owner tool' );
 	Assert::same( Capabilities::MANAGE_MENU, $by_slug['options'] );
+	Assert::same( Capabilities::MANAGE_MENU, $by_slug['qr'] );
 	Assert::same( Capabilities::MANAGE_ORDERS, $by_slug['orders'] );
 	Assert::same( Capabilities::MANAGE_RESERVATIONS, $by_slug['reservations'] );
 	Assert::same( Capabilities::MANAGE_TABLES, $by_slug['tables'] );
-	Assert::same( 15, count( $items ), 'the admin panel exposes 15 sub-screens' );
+	Assert::same( 13, count( $items ), 'the admin panel exposes 13 sub-screens' );
+
+	foreach ( array( 'gallery', 'demo', 'wizard' ) as $removed ) {
+		Assert::false( isset( $by_slug[ $removed ] ), $removed . ' is gone from the menu' );
+	}
+} );
+
+test( 'Admin assets: the media library loads only where there is an image picker', function () {
+	cafecore_test_reset();
+
+	$assets = new \CafePresso\CafeCore\Admin\Assets();
+
+	// The orders screen has no image field.
+	$_GET['page'] = 'cafecore-orders';
+	$assets->enqueue( 'cafecore-dashboard_page_cafecore-orders' );
+
+	Assert::same( 0, (int) $GLOBALS['cafecore_test_media'], 'no media library on the orders screen' );
+	Assert::true( in_array( 'cafecore-admin', (array) $GLOBALS['cafecore_test_scripts'], true ), 'but the admin script still loads' );
+
+	// The settings screens carry the logo.
+	foreach ( array( 'cafecore-settings', 'cafecore-business' ) as $page ) {
+		$GLOBALS['cafecore_test_media'] = 0;
+		$_GET['page']                   = $page;
+		$assets->enqueue( 'cafecore-dashboard_page_' . $page );
+
+		Assert::same( 1, (int) $GLOBALS['cafecore_test_media'], $page . ' has an image picker' );
+	}
+
+	// The product editor and the category form do too, whatever the page slug.
+	$_GET['page'] = '';
+
+	foreach ( array( 'cp_menu_item', 'edit-cp_menu_item', 'cp_menu_category', 'edit-cp_menu_category' ) as $screen_id ) {
+		$GLOBALS['cafecore_test_media'] = 0;
+		$GLOBALS['cafecore_test_screen'] = (object) array( 'id' => $screen_id );
+
+		$assets->enqueue( 'post.php' );
+
+		Assert::same( 1, (int) $GLOBALS['cafecore_test_media'], $screen_id . ' has an image picker' );
+	}
+
+	// A screen that is not ours loads nothing at all.
+	$GLOBALS['cafecore_test_media'] = 0;
+	$GLOBALS['cafecore_test_screen'] = (object) array( 'id' => 'edit-post' );
+	$GLOBALS['cafecore_test_scripts'] = array();
+
+	$assets->enqueue( 'edit.php' );
+
+	Assert::same( 0, (int) $GLOBALS['cafecore_test_media'] );
+	Assert::same( array(), (array) $GLOBALS['cafecore_test_scripts'] );
+
+	unset( $_GET['page'], $GLOBALS['cafecore_test_screen'] );
 } );
 
 test( 'Menu: registering the screens never duplicates a slug', function () {
@@ -347,35 +396,22 @@ test( 'Menu: registering the screens never duplicates a slug', function () {
 	// The parent menu and its first sub-menu both use cafecore-dashboard by design
 	// (so the label reads "Dashboard"), every other slug must be unique.
 	Assert::same( 1, count( $slugs ) - count( array_unique( $slugs ) ) );
-	Assert::same( 17, count( $slugs ), '15 sub-screens + the parent + the wizard' );
+	Assert::same( 14, count( $slugs ), '13 sub-screens + the parent' );
 	Assert::contains( 'cafecore-dashboard', implode( ',', $slugs ) );
-	Assert::contains( 'cafecore-wizard', implode( ',', $slugs ) );
 	Assert::contains( 'cafecore-hours', implode( ',', $slugs ) );
 	Assert::contains( 'cafecore-options', implode( ',', $slugs ) );
 } );
 
-test( 'Menu: a planned screen honours the capability of its own submenu', function () {
+test( 'Menu: every registered screen renders a real callback', function () {
 	cafecore_reset_request();
-	$GLOBALS['cafecore_test_caps'] = array( Capabilities::MANAGE_TABLES => true );
 
-	$menu    = new \CafePresso\CafeCore\Admin\Menu();
-	$allowed = true;
+	$menu = new \CafePresso\CafeCore\Admin\Menu();
 
-	try {
-		$menu->render_planned( Capabilities::MANAGE_TABLES );
-	} catch ( RuntimeException $exception ) {
-		$allowed = false;
+	foreach ( $menu->items() as $item ) {
+		Assert::true( is_callable( $item['callback'] ), $item['slug'] . ' has a callable screen' );
+		Assert::false(
+			is_array( $item['callback'] ) && 'render_planned' === $item['callback'][1],
+			$item['slug'] . ' is not a placeholder'
+		);
 	}
-
-	Assert::true( $allowed );
-
-	$denied = false;
-
-	try {
-		$menu->render_planned( Capabilities::MANAGE_SETTINGS );
-	} catch ( RuntimeException $exception ) {
-		$denied = true;
-	}
-
-	Assert::true( $denied, 'a table manager has no settings access' );
 } );

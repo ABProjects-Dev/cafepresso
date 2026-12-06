@@ -24,7 +24,7 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
  * @return void
  */
 function cafecore_uninstall_cleanup_bookkeeping(): void {
-	foreach ( array( 'cafecore_activation_redirect', 'cafecore_flush_rewrite', 'cafecore_notification_retry', 'cafecore_notification_test' ) as $option ) {
+	foreach ( array( 'cafecore_flush_rewrite', 'cafecore_notification_retry', 'cafecore_notification_test', 'cafecore_wizard_completed', 'cafecore_demo_report' ) as $option ) {
 		delete_option( $option );
 		delete_transient( $option );
 	}
@@ -48,8 +48,10 @@ function cafecore_uninstall_cleanup_bookkeeping(): void {
 function cafecore_uninstall_delete_data(): void {
 	global $wpdb;
 
-	// 1) Posts and their meta.
-	$post_types = array( 'cp_menu_item', 'cp_option_group', 'cp_gallery_item', 'cp_message', 'cp_qr_code' );
+	// 1) Posts and their meta. Only post types the plugin still registers: an
+	// entry for a type that never existed would be a query per uninstall for
+	// nothing.
+	$post_types = array( 'cp_menu_item', 'cp_option_group' );
 
 	foreach ( $post_types as $post_type ) {
 		$ids = get_posts(
@@ -68,7 +70,7 @@ function cafecore_uninstall_delete_data(): void {
 	}
 
 	// 2) Taxonomy terms.
-	foreach ( array( 'cp_menu_category', 'cp_menu_tag', 'cp_gallery_cat' ) as $taxonomy ) {
+	foreach ( array( 'cp_menu_category', 'cp_menu_tag' ) as $taxonomy ) {
 		if ( ! taxonomy_exists( $taxonomy ) ) {
 			continue;
 		}

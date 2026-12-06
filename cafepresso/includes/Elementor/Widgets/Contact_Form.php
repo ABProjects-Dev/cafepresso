@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Direct channels now, a message form once the handler exists.
+ * The contact page's message form, inside a widget.
  *
  * The widget checks whether the `cafecore_contact_message` handler is actually
  * registered before rendering a form. Shipping the form early would mean a widget
@@ -26,8 +26,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Contact_Form extends BaseWidget {
 
-	/** The admin-post action the message handler will register (Phase 8). */
+	/** The admin-post action the message handler registers. */
 	const ACTION = 'cafecore_contact_message';
+
+	/**
+	 * Nonce action the handler verifies.
+	 *
+	 * It is deliberately *not* self::ACTION: the handler has always verified
+	 * `cafecore_contact`, so a widget that signed its form with the action name
+	 * could only ever be rejected.
+	 */
+	const NONCE = \CafePresso\CafeCore\Frontend\Contact::NONCE;
 
 	/**
 	 * @return string
@@ -54,7 +63,7 @@ final class Contact_Form extends BaseWidget {
 	 * @return string[]
 	 */
 	public function get_keywords() {
-		return array( 'contact', 'form', 'message', 'whatsapp', 'phone' );
+		return array( 'contact', 'form', 'message', 'phone' );
 	}
 
 	/**
@@ -111,12 +120,11 @@ final class Contact_Form extends BaseWidget {
 				'form'      => ! isset( $settings['form'] ) || 'yes' === $settings['form'],
 				'available' => $available,
 				'action'    => $available ? admin_url( 'admin-post.php' ) : '',
-				'nonce'     => self::ACTION,
+				'nonce'     => self::NONCE,
 				'note'      => isset( $settings['note'] ) ? (string) $settings['note'] : '',
 				'labels'    => array(
-					'phone'    => __( 'Phone', 'cafepresso' ),
-					'whatsapp' => __( 'WhatsApp', 'cafepresso' ),
-					'email'    => __( 'Email', 'cafepresso' ),
+					'phone' => __( 'Phone', 'cafepresso' ),
+					'email' => __( 'Email', 'cafepresso' ),
 				),
 			)
 		);

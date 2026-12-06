@@ -48,12 +48,31 @@ final class Assets {
 			CAFECORE_VERSION
 		);
 
-		wp_enqueue_media();
+		// The media library is the largest thing an admin screen can load, and
+		// only three kinds of screen have an image picker: the product editor,
+		// the category form and the two settings screens that carry the logo.
+		// `admin.js` checks for `wp.media` and does nothing without it, so every
+		// other screen behaves the same without the library.
+		$page = \CafePresso\CafeCore\Helpers\Input::get_key( 'page' );
+
+		$needs_media = $is_product_screen || in_array( $page, array( 'cafecore-business', 'cafecore-settings' ), true );
+
+		/**
+		 * Filters whether the media library is loaded on this admin screen.
+		 *
+		 * @param bool   $needs_media Detected automatically.
+		 * @param string $hook        Current admin page hook.
+		 */
+		$needs_media = (bool) apply_filters( 'cafecore/admin/assets/needs_media', $needs_media, $hook );
+
+		if ( $needs_media ) {
+			wp_enqueue_media();
+		}
 
 		wp_enqueue_script(
 			self::HANDLE,
 			CAFECORE_URL . 'assets/js/admin.js',
-			array( 'media-editor' ),
+			$needs_media ? array( 'media-editor' ) : array(),
 			CAFECORE_VERSION,
 			true
 		);

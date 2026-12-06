@@ -133,6 +133,14 @@ $cafecore_label      = is_array( $editing ) ? (string) $editing['label'] : '';
 								<p class="description">
 									<?php
 									printf(
+										/* translators: %d: number of scans. */
+										esc_html__( 'Scanned %d times', 'cafepresso' ),
+										(int) $cafecore_code['scans']
+									);
+									?>
+									·
+									<?php
+									printf(
 										/* translators: %d: number of downloads. */
 										esc_html__( 'Downloaded %d times', 'cafepresso' ),
 										(int) $cafecore_code['downloads']

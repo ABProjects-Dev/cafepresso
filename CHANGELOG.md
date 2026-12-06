@@ -4,6 +4,98 @@ All notable changes to this project are documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning follows [Semantic Versioning](https://semver.org/).
 
+## [2.0.1] — 2026-12-06
+
+Audit fixes. Features that were never wired are removed, the two settings that
+promised something now do it, and the booking, ordering, notification, search
+and asset paths are hardened. No data is deleted on upgrade; database migration
+`1.1.1` runs by itself on the first admin page load.
+
+### Removed
+- Photo gallery: the `cp_gallery_item` post type and its taxonomy, the
+  `[cafecore_gallery]` shortcode, the Elementor gallery widget, its templates
+  and the lightbox. A product's additional images (`_cp_gallery`) are unchanged.
+- Setup wizard and demo content installer (`Admin\Wizard`, `Admin\DemoPage`,
+  `Demo\*`), their screens, templates and assets.
+- WhatsApp: the notification channel, the Elementor dynamic tag, the order
+  button and every WhatsApp setting.
+- `Helpers\Media`, which nothing used.
+
+### Added
+- Menu search understands Persian and Arabic spelling: `Str::search_key()` and
+  its mirror `utils.searchKey` fold Arabic yeh/kaf, alef variants, teh marbuta,
+  vowel marks, half-spaces and Persian/Arabic digits, on the server and in the
+  browser.
+- `Helpers\Throttle`: rate limits on placing an order, updating the cart and
+  sending the contact form, keyed by a salted hash of the address and the shop
+  session (or user id), so the transient table stores no address.
+- QR codes count scans (`cafecore_qr_codes.scans`, migration `1.1.0`), shown
+  next to downloads on the QR screen.
+- `Frontend\ScannedTable`: a table QR fills the table in on the order and
+  reservation forms.
+- `Diagnostics::log()`: General → Debug mode writes the errors CafePresso
+  contains on purpose to the PHP error log, with credentials redacted.
+- `Jalali::display()`: General → Date format now chooses the calendar guests
+  read; Jalali is the default.
+- `OpeningHours::shift_date()` for whole-day arithmetic in the site timezone.
+
+### Fixed
+- **Reservations**
+  - A cancelled booking releases its table, so the table can be booked again;
+    a no-show keeps it. Migration `1.1.1` releases rows cancelled before this.
+  - Table capacities in the booking form come from one root data attribute, so
+    the script no longer disables the wrong tables.
+  - A booking at minute 0 blocks its turn; a slot time that does not exist on a
+    daylight-saving change is not offered; the booking window rounds instead of
+    truncating.
+  - The status filter of `ReservationRepository::range()` is applied in SQL
+    before the limit; the phone rate limit uses a UTC window.
+  - The Move form takes a date and a table, and only an owner can change the
+    table; phone bookings have an email field.
+  - Table QR codes resolve only active tables; the day picker never repeats or
+    skips a date across a daylight-saving change.
+- **Ordering and WooCommerce**
+  - Fees, order meta, status sync and cart clearing apply only to orders that
+    contain CafePresso lines; lines are priced on the server.
+  - A half-made order is deleted when a hook or gateway throws, and a line the
+    shop refuses is reported instead of creating an empty order.
+  - Mirror products get a sale price, and a mirror whose name, price, stock,
+    image and categories are unchanged is not rewritten.
+  - `CheckoutRequest` caps name, address, note and table at their documented
+    lengths without appending an ellipsis, so a table code still matches its
+    sticker.
+- **Contact form** — a message that failed validation is no longer sent anyway.
+- **Notifications**
+  - Admin notices are shown only to users who can act on them.
+  - The send log pages with an offset in the query, counts the whole log, and
+    retries any queued row rather than only the newest 200.
+  - The retry queue is written under a lock and drops expired entries.
+- **Admin** — the dashboard's "today" uses the site timezone and paginated order
+  queries; product sale dates are converted to UTC; the media library loads only
+  on the screens that use it; the linked-product list reads each product once.
+- **Menu** — category ordering reads every term; a linked shop product is read
+  once per request; duplicating a product copies everything except the shop
+  link; option groups keep their preset id.
+- **Opening hours** — the weekday is looked up numerically, so a non-English
+  site no longer shows every day as closed; collapsed rows show short labels.
+- **Numbers** — `50,000` and `۵۰٬۰۰۰` are fifty thousand, `1,5` is one and a
+  half.
+- **Elementor** — a call-to-action with nothing to link to shows one
+  empty-state box that says why.
+- **Tooling** — `tools/check-standards.php` no longer reports back-references
+  as unescaped output, and its summary counts are computed; `tools/qa.sh` no
+  longer reports a false green under the WebAssembly PHP build, which exits 0
+  even when a gate fails.
+
+### Changed
+- The translation template is regenerated (968 strings, all translated in
+  `fa_IR`); the catalogue headers name the plugin version they belong to.
+- `Jalali::format()` reads the site timezone and returns the ISO weekday for
+  `N`, with `D`, `M` and time tokens added.
+- Front-end scripts and styles are registered on every public request and
+  enqueued only by the page that uses them; a page without CafePresso markup
+  loads nothing from the plugin.
+
 ## [2.0.0] — 2026-12-06
 
 CafePresso becomes a standalone café-management plugin; the CafePress theme is retired.

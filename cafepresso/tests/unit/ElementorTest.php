@@ -3,7 +3,7 @@
  * Phase 6: the Elementor integration.
  *
  * The integration has three jobs and one promise. The jobs are: register a category
- * and 18 widgets on the right hooks, render each widget's template with the data the
+ * and 17 widgets on the right hooks, render each widget's template with the data the
  * plugin owns, and offer the cafe's details as dynamic tags. The promise is that none
  * of it breaks a site without Elementor.
  *
@@ -91,7 +91,7 @@ test( 'Phase 6: the widget map points at files that exist, and every class is a 
 
 	$map = ElementorSupport::widget_map();
 
-	Assert::same( 18, count( $map ), '18 widgets in the panel' );
+	Assert::same( 17, count( $map ), '17 widgets in the panel' );
 
 	foreach ( $map as $short => $file ) {
 		Assert::same( $short, $file, 'the short name is the file name for ' . $short );
@@ -105,13 +105,13 @@ test( 'Phase 6: the widget map points at files that exist, and every class is a 
 	}
 } );
 
-test( 'Phase 6: registering widgets produces 18 unique widget names in the CafePresso category', function () {
+test( 'Phase 6: registering widgets produces 17 unique widget names in the CafePresso category', function () {
 	cafecore_test_reset();
 
 	$manager = cafecore_phase6_register();
 	$names   = array_keys( $manager->registered );
 
-	Assert::same( 18, count( $names ) );
+	Assert::same( 17, count( $names ) );
 	Assert::same( $names, array_values( array_unique( $names ) ), 'widget names must be unique' );
 
 	foreach ( $manager->registered as $name => $widget ) {
@@ -189,7 +189,7 @@ test( 'Phase 6: dynamic tags register in one group, with text and url categories
 	( new ElementorModule() )->register_dynamic_tags( $manager );
 
 	Assert::true( isset( $manager->groups['cafecore'] ), 'one group, so the picker is not scattered' );
-	Assert::same( 11, count( $manager->registered ) );
+	Assert::same( 10, count( $manager->registered ) );
 
 	foreach ( $manager->registered as $name => $tag ) {
 		Assert::true( 0 === strpos( $name, 'cafecore-' ), $name . ' must be prefixed' );
@@ -216,7 +216,7 @@ test( 'Phase 6: the module tolerates a dynamic-tags manager without register_gro
 
 	( new ElementorModule() )->register_dynamic_tags( $bare );
 
-	Assert::same( 11, count( $bare->registered ) );
+	Assert::same( 10, count( $bare->registered ) );
 } );
 
 test( 'Phase 6: each dynamic tag renders the value the plugin owns, escaped', function () {
@@ -259,11 +259,11 @@ test( 'Phase 6: an empty contact detail renders nothing rather than a dead link'
 
 	$phone = new CafePresso\CafeCore\Elementor\DynamicTags\PhoneUrlTag();
 	$mail  = new CafePresso\CafeCore\Elementor\DynamicTags\EmailUrlTag();
-	$wa    = new CafePresso\CafeCore\Elementor\DynamicTags\WhatsAppUrlTag();
+	$map   = new CafePresso\CafeCore\Elementor\DynamicTags\MapUrlTag();
 
 	Assert::same( '', $phone->get_content() );
 	Assert::same( '', $mail->get_content() );
-	Assert::same( '', $wa->get_content() );
+	Assert::same( '', $map->get_content() );
 } );
 
 test( 'Phase 6: BaseWidget lives in the Elementor branch and the stub is never used by the suite', function () {
@@ -428,40 +428,6 @@ test( 'Phase 6: the QR widget renders inline SVG from the plugin\'s own encoder'
 	Assert::true( false !== strpos( $with_url, 'https://example.test/menu' ), 'the target is shown on request, as proof' );
 } );
 
-test( 'Phase 6: the gallery degrades to plain links when no script is present', function () {
-	cafecore_phase6_site();
-
-	$GLOBALS['cafecore_test_attachments'] = array(
-		11 => 'https://example.test/latte.jpg',
-		12 => 'https://example.test/beans.jpg',
-	);
-
-	$html = cafecore_phase6_widget(
-		'Gallery',
-		array(
-			'gallery'  => array( array( 'id' => 11 ), array( 'id' => 12 ) ),
-			'lightbox' => 'yes',
-		)
-	)->render_to_string();
-
-	Assert::true( false !== strpos( $html, 'https://example.test/latte.jpg' ) );
-	Assert::true( false !== strpos( $html, 'data-cafecore-lightbox-item' ), 'the script can enhance it' );
-	Assert::true( false !== strpos( $html, 'href="https://example.test/latte.jpg"' ), 'and without the script the link still works' );
-	Assert::true( false !== strpos( $html, 'loading="lazy"' ) );
-} );
-
-test( 'Phase 6: an empty gallery says so to the owner and nothing to a guest', function () {
-	cafecore_test_reset();
-
-	$GLOBALS['cafecore_test_elementor_edit'] = true;
-	$html = cafecore_phase6_widget( 'Gallery' )->render_to_string();
-	Assert::true( false !== strpos( $html, 'Add photos' ) );
-
-	$GLOBALS['cafecore_test_elementor_edit'] = false;
-	$guest = cafecore_phase6_widget( 'Gallery' )->render_to_string();
-	Assert::false( false !== strpos( $guest, 'Add photos' ) );
-} );
-
 test( 'Phase 6: testimonials drop empty rows and escape their text', function () {
 	cafecore_test_reset();
 
@@ -558,6 +524,9 @@ test( 'Phase 6: the generic call-to-action refuses to print a dead button', func
 
 	Assert::false( false !== strpos( $html, 'cafecore-button' ), 'no phone configured, no tel: button' );
 	Assert::true( false !== strpos( $html, 'cafecore-widget__empty' ) );
+	Assert::same( 1, substr_count( $html, 'cafecore-widget__empty' ), 'one box, not two' );
+	Assert::contains( 'That contact detail is empty', $html, 'and it says what is actually missing' );
+	Assert::false( false !== strpos( $html, 'Set a label and a link' ), 'the label and the link are set' );
 
 	Settings::update_value( 'contact.phone', '+49 69 123456' );
 
@@ -699,8 +668,8 @@ test( 'Phase 6: the asset files the handles point at exist and are not empty', f
 
 	$js = (string) file_get_contents( CAFECORE_DIR . 'assets/js/elementor.js' );
 
-	Assert::true( false !== strpos( $js, 'data-cafecore-lightbox' ), 'the lightbox hook is wired' );
 	Assert::true( false !== strpos( $js, 'data-cafecore-dismiss' ), 'the dismiss hook is wired' );
+	Assert::false( false !== strpos( $js, 'cafecore-lightbox' ), 'no lightbox is shipped' );
 	Assert::false( false !== strpos( $js, 'window.jQuery(function' ), 'jQuery is optional, not required' );
 	Assert::true( false !== strpos( $js, "'use strict'" ) || false !== strpos( $js, '"use strict"' ) );
 } );

@@ -55,6 +55,33 @@ final class ProductDuplicator {
 			return;
 		}
 
+		$new_id = self::duplicate( $source );
+
+		if ( 0 === $new_id ) {
+			return;
+		}
+
+		/**
+		 * Fires after a product was duplicated.
+		 *
+		 * @param int $new_id    New product id.
+		 * @param int $source_id Source product id.
+		 */
+		do_action( 'cafecore/product/duplicated', $new_id, $source_id );
+
+		wp_safe_redirect( admin_url( 'post.php?post=' . $new_id . '&action=edit&cafecore_duplicated=1' ) );
+		exit;
+	}
+
+	/**
+	 * Copies a product into a new draft and returns its id, or 0 on failure.
+	 *
+	 * @param \WP_Post $source Product to copy.
+	 * @return int
+	 */
+	public static function duplicate( \WP_Post $source ): int {
+		$source_id = (int) $source->ID;
+
 		$new_id = wp_insert_post(
 			array(
 				'post_type'    => ProductPostType::POST_TYPE,
@@ -73,13 +100,21 @@ final class ProductDuplicator {
 		);
 
 		if ( is_wp_error( $new_id ) ) {
-			return;
+			return 0;
 		}
 
 		$new_id = (int) $new_id;
 
-		// Copy every registered field, sanitized through ProductMeta::save().
-		ProductMeta::save( $new_id, ProductMeta::all( $source_id ) );
+		// Copy every registered field, sanitized through ProductMeta::save(). The
+		// link to the hidden shop product is not a field of the dish: two menu
+		// items sharing one mirror made the next save of either one overwrite
+		// the other's title and price in the shop, and made the copy "sold out"
+		// whenever the original was. The copy is a draft, so its mirror is
+		// created when it is first published.
+		$fields = ProductMeta::all( $source_id );
+		unset( $fields[ ProductMeta::WC_PRODUCT_ID ] );
+
+		ProductMeta::save( $new_id, $fields );
 
 		$thumbnail = (int) get_post_thumbnail_id( $source_id );
 		if ( $thumbnail > 0 ) {
@@ -92,16 +127,7 @@ final class ProductDuplicator {
 			wp_set_object_terms( $new_id, array_map( 'intval', $terms ), array( 'cp_menu_category', 'cp_menu_tag' ) );
 		}
 
-		/**
-		 * Fires after a product was duplicated.
-		 *
-		 * @param int $new_id    New product id.
-		 * @param int $source_id Source product id.
-		 */
-		do_action( 'cafecore/product/duplicated', $new_id, $source_id );
-
-		wp_safe_redirect( admin_url( 'post.php?post=' . $new_id . '&action=edit&cafecore_duplicated=1' ) );
-		exit;
+		return $new_id;
 	}
 
 	/**

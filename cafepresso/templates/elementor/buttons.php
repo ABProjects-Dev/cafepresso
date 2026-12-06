@@ -13,6 +13,7 @@
  * @var array    $heading  Heading data.
  * @var string   $align    start|center|end.
  * @var string   $note     Small line under the buttons.
+ * @var string   $empty    Optional: what is missing, when that is not the label or the link.
  */
 
 declare(strict_types=1);
@@ -27,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php if ( ! $buttons ) : ?>
 		<?php
 		if ( isset( $widget ) && is_object( $widget ) && method_exists( $widget, 'render_empty' ) ) {
-			$widget->render_empty( __( 'Set a label and a link in the widget settings.', 'cafepresso' ) );
+			$widget->render_empty( isset( $empty ) && '' !== (string) $empty ? (string) $empty : __( 'Set a label and a link in the widget settings.', 'cafepresso' ) );
 		}
 		?>
 	<?php else : ?>

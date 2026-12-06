@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace CafePresso\CafeCore\Orders;
 
 use CafePresso\CafeCore\Helpers\Input;
+use CafePresso\CafeCore\Helpers\Throttle;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -92,8 +93,18 @@ final class CartEndpoint {
 	public function handle_update(): void {
 		check_admin_referer( self::NONCE );
 
-		$back     = wp_get_referer();
-		$back     = is_string( $back ) && '' !== $back ? $back : home_url( '/' );
+		$back = wp_get_referer();
+		$back = is_string( $back ) && '' !== $back ? $back : home_url( '/' );
+
+		// Same bucket as adding: both write to the session, so both are limited.
+		$throttle = $this->throttle();
+
+		if ( ! $throttle['ok'] ) {
+			$this->redirect( $back, array( 'cafecore_error' => urlencode( (string) $throttle['message'] ) ) );
+
+			return;
+		}
+
 		$signature = Input::post_key( 'cafecore_line' );
 
 		if ( Input::post_bool( 'cafecore_remove' ) ) {
@@ -114,17 +125,16 @@ final class CartEndpoint {
 	 * @return array{ok:bool,message:string}
 	 */
 	private function throttle(): array {
-		$key   = $this->throttle_key();
-		$count = (int) get_transient( $key );
+		$key = $this->throttle_key();
 
-		if ( $count >= self::THROTTLE_LIMIT ) {
+		if ( ! Throttle::allowed( $key, self::THROTTLE_LIMIT ) ) {
 			return array(
 				'ok'      => false,
 				'message' => __( 'Too many changes at once. Please wait a moment and try again.', 'cafepresso' ),
 			);
 		}
 
-		set_transient( $key, $count + 1, self::THROTTLE_WINDOW );
+		Throttle::hit( $key, self::THROTTLE_WINDOW );
 
 		return array(
 			'ok'      => true,
@@ -133,15 +143,13 @@ final class CartEndpoint {
 	}
 
 	/**
-	 * Throttle bucket: a hashed address, never the raw IP, so the transient table
-	 * carries no personal data.
+	 * Throttle bucket: a hash of the address and the shop session, never the raw
+	 * values, so the transient table carries no personal data.
 	 *
 	 * @return string
 	 */
 	private function throttle_key(): string {
-		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- hashed immediately below.
-
-		return 'cafecore_cart_' . substr( hash( 'sha256', $ip . wp_salt( 'nonce' ) ), 0, 24 );
+		return Throttle::key( 'cafecore_cart' );
 	}
 
 	/**

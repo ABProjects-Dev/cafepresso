@@ -159,21 +159,18 @@ final class Log {
 			return array();
 		}
 
-		$table = Tables::name( Tables::NOTIFICATIONS_LOG );
-		$limit = max( 1, min( 200, $limit ) );
+		$table  = Tables::name( Tables::NOTIFICATIONS_LOG );
+		$limit  = max( 1, min( 200, $limit ) );
 		$offset = max( 0, $offset );
 
+		// The offset is part of the query. Slicing the first `limit` rows in PHP
+		// afterwards meant every page after the first one came back empty, so
+		// the admin could never reach an entry older than the newest fifty.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
 		$rows = $wpdb->get_results(
-			$wpdb->prepare( "SELECT * FROM {$table} ORDER BY id DESC LIMIT %d", $limit ),
+			$wpdb->prepare( "SELECT * FROM {$table} ORDER BY id DESC LIMIT %d OFFSET %d", $limit, $offset ),
 			ARRAY_A
 		);
-
-		if ( $offset > 0 ) {
-			// The fake $wpdb in tests has no OFFSET; the slice keeps behaviour
-			// identical, and on MySQL the LIMIT above already caps the scan.
-			$rows = array_slice( is_array( $rows ) ? $rows : array(), $offset );
-		}
 
 		return array_map( array( self::class, 'normalize' ), is_array( $rows ) ? $rows : array() );
 	}
@@ -185,25 +182,31 @@ final class Log {
 	 * @return array<int,array<string,mixed>>
 	 */
 	public static function retryable( int $limit = 20 ): array {
-		$out = array();
+		global $wpdb;
 
-		foreach ( array_reverse( self::recent( 200 ) ) as $row ) {
-			if ( self::STATUS_QUEUED !== $row['status'] ) {
-				continue;
-			}
-
-			if ( $row['attempts'] >= self::MAX_ATTEMPTS ) {
-				continue;
-			}
-
-			$out[] = $row;
-
-			if ( count( $out ) >= $limit ) {
-				break;
-			}
+		if ( ! self::table_ready() ) {
+			return array();
 		}
 
-		return $out;
+		$table = Tables::name( Tables::NOTIFICATIONS_LOG );
+		$limit = max( 1, min( 200, $limit ) );
+
+		// Asked of the database, not of the newest 200 rows: a queued message
+		// older than those was never retried, so in a busy cafe the failures
+		// that mattered were forgotten while newer entries kept the window full.
+		// `status` is indexed; the log is pruned to 90 days by cron.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM {$table} WHERE status = %s AND attempts < %d ORDER BY id ASC LIMIT %d",
+				self::STATUS_QUEUED,
+				self::MAX_ATTEMPTS,
+				$limit
+			),
+			ARRAY_A
+		);
+
+		return array_map( array( self::class, 'normalize' ), is_array( $rows ) ? $rows : array() );
 	}
 
 	/**
@@ -258,15 +261,31 @@ final class Log {
 	 * @return array{sent:int,failed:int,queued:int}
 	 */
 	public static function counts(): array {
+		global $wpdb;
+
 		$counts = array(
 			'sent'   => 0,
 			'failed' => 0,
 			'queued' => 0,
 		);
 
-		foreach ( self::recent( 200 ) as $row ) {
-			if ( isset( $counts[ $row['status'] ] ) ) {
-				++$counts[ $row['status'] ];
+		if ( ! self::table_ready() ) {
+			return $counts;
+		}
+
+		$table = Tables::name( Tables::NOTIFICATIONS_LOG );
+
+		// Counted by the database over the whole log. Counting the newest 200
+		// rows in PHP told an owner with a busy cafe "37 sent" about a log that
+		// held thousands.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
+		$rows = $wpdb->get_results( "SELECT status, COUNT(*) AS total FROM {$table} GROUP BY status", ARRAY_A );
+
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$status = (string) ( isset( $row['status'] ) ? $row['status'] : '' );
+
+			if ( isset( $counts[ $status ] ) ) {
+				$counts[ $status ] = (int) ( isset( $row['total'] ) ? $row['total'] : 0 );
 			}
 		}
 
@@ -333,10 +352,6 @@ final class Log {
 	private static function recipient_for( Event $event, string $channel ): string {
 		if ( 'sms' === $channel ) {
 			return $event->phone();
-		}
-
-		if ( 'whatsapp' === $channel ) {
-			return '' !== $event->phone() ? $event->phone() : $event->email();
 		}
 
 		if ( 'email' === $channel ) {

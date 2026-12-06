@@ -40,6 +40,9 @@ final class Retry {
 	/** Most entries kept. */
 	const MAX_QUEUE = 25;
 
+	/** How long a write lock is honoured before it is treated as abandoned. */
+	const LOCK_TTL = 10;
+
 	/**
 	 * Queues a failed send.
 	 *
@@ -53,20 +56,29 @@ final class Retry {
 			return;
 		}
 
-		$queue = self::queue();
+		// Read-modify-write of one option: without a lock two requests that
+		// fail at the same moment each read the queue before the other wrote
+		// it, and one of the two messages was never retried.
+		$lock = self::lock();
 
-		$queue[ $log_id ] = array(
-			'log_id'   => $log_id,
-			'channel'  => $channel,
-			'event'    => self::export( $event ),
-			'added_at' => time(),
-		);
+		try {
+			$queue = self::prune( self::read() );
 
-		if ( count( $queue ) > self::MAX_QUEUE ) {
-			$queue = array_slice( $queue, -self::MAX_QUEUE, null, true );
+			$queue[ $log_id ] = array(
+				'log_id'   => $log_id,
+				'channel'  => $channel,
+				'event'    => self::export( $event ),
+				'added_at' => time(),
+			);
+
+			if ( count( $queue ) > self::MAX_QUEUE ) {
+				$queue = array_slice( $queue, -self::MAX_QUEUE, null, true );
+			}
+
+			update_option( self::OPTION, $queue, false );
+		} finally {
+			self::unlock( $lock );
 		}
-
-		update_option( self::OPTION, $queue, false );
 	}
 
 	/**
@@ -76,11 +88,17 @@ final class Retry {
 	 * @return void
 	 */
 	public static function forget( int $log_id ): void {
-		$queue = self::queue();
+		$lock = self::lock();
 
-		unset( $queue[ $log_id ] );
+		try {
+			$queue = self::prune( self::read() );
 
-		update_option( self::OPTION, $queue, false );
+			unset( $queue[ $log_id ] );
+
+			update_option( self::OPTION, $queue, false );
+		} finally {
+			self::unlock( $lock );
+		}
 	}
 
 	/**
@@ -89,12 +107,50 @@ final class Retry {
 	 * @return array<int,array<string,mixed>>
 	 */
 	public static function queue(): array {
-		$stored = get_option( self::OPTION, array() );
+		$stored = self::read();
+		$out    = self::prune( $stored );
 
-		if ( ! is_array( $stored ) ) {
-			return array();
+		if ( count( $out ) === count( $stored ) ) {
+			return $out;
 		}
 
+		// Something expired. An expired entry holds a guest's message, and
+		// nothing else would ever remove it once the failures stop — so the
+		// pruned queue is written back, under the lock.
+		$lock = self::lock();
+
+		try {
+			$stored = self::read();
+			$out    = self::prune( $stored );
+
+			if ( count( $out ) !== count( $stored ) ) {
+				update_option( self::OPTION, $out, false );
+			}
+		} finally {
+			self::unlock( $lock );
+		}
+
+		return $out;
+	}
+
+	/**
+	 * The stored queue as it is, expired entries and all.
+	 *
+	 * @return array<int|string,mixed>
+	 */
+	private static function read(): array {
+		$stored = get_option( self::OPTION, array() );
+
+		return is_array( $stored ) ? $stored : array();
+	}
+
+	/**
+	 * The stored queue without the entries that are too old to send.
+	 *
+	 * @param array<int|string,mixed> $stored Stored queue.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function prune( array $stored ): array {
 		$cutoff = time() - self::TTL;
 		$out    = array();
 
@@ -111,6 +167,52 @@ final class Retry {
 		}
 
 		return $out;
+	}
+
+	/**
+	 * Takes the write lock.
+	 *
+	 * `add_option()` is atomic in MySQL — the unique key on the option name
+	 * means the second caller gets false — which is exactly what a lock needs.
+	 *
+	 * @return string Lock key, '' when it could not be taken.
+	 */
+	private static function lock(): string {
+		if ( ! function_exists( 'add_option' ) ) {
+			return '';
+		}
+
+		$key = self::OPTION . '_lock';
+
+		if ( add_option( $key, time(), '', false ) ) {
+			return $key;
+		}
+
+		$since = (int) get_option( $key, 0 );
+
+		// A request that died holding the lock must not wedge the queue.
+		if ( $since > 0 && ( time() - $since ) > self::LOCK_TTL ) {
+			delete_option( $key );
+
+			return add_option( $key, time(), '', false ) ? $key : '';
+		}
+
+		return '';
+	}
+
+	/**
+	 * Releases the write lock.
+	 *
+	 * A caller that could not take the lock still writes: the queue is a
+	 * best-effort retry, and losing an entry is no worse than never queueing.
+	 *
+	 * @param string $key Lock key.
+	 * @return void
+	 */
+	private static function unlock( string $key ): void {
+		if ( '' !== $key && function_exists( 'delete_option' ) ) {
+			delete_option( $key );
+		}
 	}
 
 	/**

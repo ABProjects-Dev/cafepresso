@@ -30,7 +30,6 @@ final class Frontend {
 		( new Assets() )->register();
 		( new Menu() )->register();
 		( new Checkout() )->register();
-		( new Gallery() )->register();
 		( new Contact() )->register();
 		( new Tracking() )->register();
 		( new Redirect() )->register();

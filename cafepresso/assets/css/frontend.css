@@ -577,6 +577,26 @@
 	font-size: 0.8125rem;
 }
 
+.cafecore-checkout__line-form {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.cafecore-checkout__line-qty {
+	width: 5.5rem;
+	min-height: 44px;
+	padding: 6px 8px;
+}
+
+.cafecore-checkout__line-button {
+	min-height: 44px;
+	padding: 8px 14px;
+	font-size: 0.875rem;
+}
+
 .cafecore-checkout__totals {
 	width: 100%;
 	margin-block-start: var(--cp-gap);
@@ -648,10 +668,6 @@
 	font-size: 0.8125rem;
 	color: var(--cp-ink-muted);
 	margin-inline-start: 4px;
-}
-
-.cafecore-checkout__whatsapp {
-	margin-block-start: var(--cp-gap);
 }
 
 .cafecore-checkout__note {
@@ -928,65 +944,6 @@
 
 .cafecore-reservations-page--solo {
 	padding-inline: 16px;
-}
-
-/* ---------- Gallery page ---------- */
-.cafecore-gallery {
-	margin-block: var(--cp-space-5, 1.5rem);
-}
-
-.cafecore-gallery__list {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-	gap: var(--cp-space-4, 1rem);
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-/* The inline `--cp-gallery-columns` wins on wide screens; the fallback above is
-   what a phone gets, because one photo per row beats three tiny ones. */
-@media (min-width: 900px) {
-	.cafecore-gallery__list {
-		grid-template-columns: repeat(var(--cp-gallery-columns, 3), minmax(0, 1fr));
-	}
-}
-
-.cafecore-gallery__figure {
-	margin: 0;
-}
-
-.cafecore-gallery__link {
-	display: block;
-	border-radius: var(--cp-radius-card, 14px);
-	overflow: hidden;
-	background: var(--cp-color-surface-sunken, #f2ece4);
-}
-
-.cafecore-gallery__image {
-	display: block;
-	width: 100%;
-	height: auto;
-	aspect-ratio: var(--cp-gallery-ratio, 1 / 1);
-	object-fit: cover;
-	transition: transform 200ms ease;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-	.cafecore-gallery__link:hover .cafecore-gallery__image,
-	.cafecore-gallery__link:focus-visible .cafecore-gallery__image {
-		transform: scale(1.03);
-	}
-}
-
-.cafecore-gallery__caption {
-	margin-block-start: var(--cp-space-2, 0.5rem);
-	font-size: 0.875em;
-	color: var(--cp-color-ink-muted, #6b5d52);
-}
-
-.cafecore-gallery-page__empty {
-	color: var(--cp-color-ink-muted, #6b5d52);
 }
 
 /* ---------- Contact page ---------- */

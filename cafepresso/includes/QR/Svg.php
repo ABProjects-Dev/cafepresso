@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Svg {
 
-	/** @var string[] Allowed stroke-linecap values, kept for readability. */
+	/** @var int Pixels per module when the caller does not choose a scale. */
 	const DEFAULT_SCALE = 8;
 
 	/**

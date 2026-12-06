@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace CafePresso\CafeCore\Notifications;
 
-use CafePresso\CafeCore\Core\Settings;
+use CafePresso\CafeCore\Helpers\Jalali;
 use CafePresso\CafeCore\Helpers\Pages;
 use CafePresso\CafeCore\Integrations\WooCommerce;
 use CafePresso\CafeCore\Orders\OrderList;
@@ -32,8 +32,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *    Friday at 8, here is how to cancel it".
  *
  * Both are plain text with no markup, because the same string goes to email, SMS
- * and WhatsApp. Anything that needs a table or a button belongs on the page the
- * message links to.
+ * and the admin notice. Anything that needs a table or a button belongs on the
+ * page the message links to.
  *
  * Every handler is wired to a real plugin action in `register()`, so the
  * notification layer has no idea the booking code exists and the booking code has
@@ -489,7 +489,7 @@ final class Notifier {
 		// Formatted in the site's timezone; the stored value is UTC.
 		$format = (string) apply_filters( 'cafecore/notifications/date_format', 'l j F, H:i' );
 
-		return function_exists( 'wp_date' ) ? (string) wp_date( $format, $stamp ) : gmdate( $format, $stamp );
+		return Jalali::display( $stamp, $format );
 	}
 
 	/**

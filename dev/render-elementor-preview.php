@@ -62,11 +62,9 @@ Settings::update(
 			'business_name'  => 'Kafe Neshiman',
 			'tagline'        => 'Slow coffee, fast mornings',
 			'numeral_system' => 'latin',
-			'currency_mode'  => 'none',
 		),
 		'contact'      => array(
 			'phone'    => '+49 69 123456',
-			'whatsapp' => '+49 176 1234567',
 			'email'    => 'hi@example.test',
 			'address'  => 'Zeil 1, 60313 Frankfurt',
 			'social'   => array(
@@ -162,11 +160,6 @@ $settings = array(
 	'Booking_Button'   => array( 'note' => 'Tables of up to 8, booked online.' ),
 	'Order_Button'     => array( 'note' => 'Ordering opens with the shop.' ),
 	'Qr_Code'          => array( 'show_url' => 'yes' ),
-	'Gallery'          => array(
-		'show_heading' => 'yes',
-		'heading'      => 'The room',
-		'gallery'      => array( array( 'id' => 11 ), array( 'id' => 12 ), array( 'id' => 13 ) ),
-	),
 	'Testimonials'     => array(
 		'show_heading' => 'yes',
 		'heading'      => 'What guests say',

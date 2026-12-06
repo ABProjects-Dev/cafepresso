@@ -7,7 +7,7 @@
  * every field here carries a label and a help text.
  *
  * Field definition keys:
- *   type     string|text|html|int|float|bool|choice|multi|email|url|phone|whatsapp|color|time|attachment|map
+ *   type     string|text|html|int|float|bool|choice|multi|email|url|phone|color|time|attachment|map
  *   default  mixed
  *   label    translated label
  *   help     optional translated help text
@@ -23,7 +23,6 @@ declare(strict_types=1);
 
 namespace CafePresso\CafeCore\Core;
 
-use CafePresso\CafeCore\Helpers\Arr;
 use CafePresso\CafeCore\Helpers\Numbers;
 use CafePresso\CafeCore\Helpers\Sanitizer;
 
@@ -38,7 +37,6 @@ final class Schema {
 
 	const NUMERAL_SYSTEMS = array( 'latin', 'persian' );
 	const DATE_FORMATS    = array( 'jalali', 'gregorian' );
-	const CURRENCY_MODES  = array( 'auto', 'toman', 'rial' );
 
 	/**
 	 * The schema tree.
@@ -67,28 +65,6 @@ final class Schema {
 						'label'   => __( 'Logo', 'cafepresso' ),
 						'help'    => __( 'Used by the menu page and the QR codes. Leave empty to use the site logo.', 'cafepresso' ),
 					),
-					'favicon_id'              => array(
-						'type'    => 'attachment',
-						'default' => 0,
-						'label'   => __( 'Favicon', 'cafepresso' ),
-					),
-					'gallery'                 => array(
-						'type'    => 'string',
-						'default' => '',
-						'label'   => __( 'Gallery photos', 'cafepresso' ),
-						'help'    => __( 'Comma-separated image ids. The media picker fills this in; the gallery page shows whatever is here.', 'cafepresso' ),
-					),
-					'currency_mode'           => array(
-						'type'    => 'choice',
-						'default' => 'auto',
-						'label'   => __( 'Currency display', 'cafepresso' ),
-						'choices' => array(
-							'auto'   => __( 'Follow WooCommerce / site locale', 'cafepresso' ),
-							'toman'  => __( 'Toman (تومان)', 'cafepresso' ),
-							'rial'   => __( 'Rial (ریال)', 'cafepresso' ),
-						),
-						'help'    => __( 'Display only. Stored prices are never converted.', 'cafepresso' ),
-					),
 					'numeral_system'          => array(
 						'type'    => 'choice',
 						'default' => 'latin',
@@ -107,6 +83,7 @@ final class Schema {
 							'jalali'    => __( 'Jalali (Persian)', 'cafepresso' ),
 							'gregorian' => __( 'Gregorian', 'cafepresso' ),
 						),
+						'help'    => __( 'The dates guests read: the reservation form, booking confirmations and notifications.', 'cafepresso' ),
 					),
 					'admin_rtl'               => array(
 						'type'    => 'bool',
@@ -135,12 +112,6 @@ final class Schema {
 						'type'    => 'phone',
 						'default' => '',
 						'label'   => __( 'Phone', 'cafepresso' ),
-					),
-					'whatsapp'   => array(
-						'type'    => 'whatsapp',
-						'default' => '',
-						'label'   => __( 'WhatsApp number', 'cafepresso' ),
-						'help'    => __( 'International format is created automatically from a national Iranian number.', 'cafepresso' ),
 					),
 					'email'      => array(
 						'type'    => 'email',
@@ -181,11 +152,6 @@ final class Schema {
 								'type'    => 'url',
 								'default' => '',
 								'label'   => __( 'Telegram', 'cafepresso' ),
-							),
-							'whatsapp'    => array(
-								'type'    => 'url',
-								'default' => '',
-								'label'   => __( 'WhatsApp channel link', 'cafepresso' ),
 							),
 							'x'           => array(
 								'type'    => 'url',
@@ -296,11 +262,6 @@ final class Schema {
 						'label'   => __( 'Allow online ordering', 'cafepresso' ),
 						'help'    => __( 'Requires WooCommerce. Without it the buttons are hidden automatically.', 'cafepresso' ),
 					),
-					'enable_whatsapp'    => array(
-						'type'    => 'bool',
-						'default' => true,
-						'label'   => __( 'Enable WhatsApp ordering button', 'cafepresso' ),
-					),
 				),
 			),
 			'qr'            => array(
@@ -326,17 +287,6 @@ final class Schema {
 							'Q' => __( 'Quartile (25%)', 'cafepresso' ),
 							'H' => __( 'High (30%)', 'cafepresso' ),
 						),
-					),
-					'logo_in_qr'    => array(
-						'type'    => 'bool',
-						'default' => false,
-						'label'   => __( 'Place the logo in the middle', 'cafepresso' ),
-						'help'    => __( 'Requires the High error correction level to stay scannable.', 'cafepresso' ),
-					),
-					'caption'       => array(
-						'type'    => 'string',
-						'default' => '',
-						'label'   => __( 'Caption under the QR code', 'cafepresso' ),
 					),
 				),
 			),
@@ -449,13 +399,6 @@ final class Schema {
 						'step'    => 1000,
 						'label'   => __( 'Minimum order', 'cafepresso' ),
 					),
-					'prep_buffer'       => array(
-						'type'    => 'int',
-						'default' => 10,
-						'min'     => 0,
-						'max'     => 180,
-						'label'   => __( 'Extra preparation buffer (minutes)', 'cafepresso' ),
-					),
 					'invoice_footer'    => array(
 						'type'    => 'text',
 						'default' => '',
@@ -479,9 +422,8 @@ final class Schema {
 						'choices' => array(
 							'admin'    => __( 'Admin notice', 'cafepresso' ),
 							'email'    => __( 'Email', 'cafepresso' ),
-							'sms'      => __( 'SMS', 'cafepresso' ),
-							'whatsapp' => __( 'WhatsApp link', 'cafepresso' ),
-						),
+								'sms'      => __( 'SMS', 'cafepresso' ),
+							),
 					),
 					'events'            => array(
 						'type'    => 'multi',
@@ -535,22 +477,6 @@ final class Schema {
 						'default' => '',
 						'label'   => __( 'SMS sender line', 'cafepresso' ),
 					),
-					'whatsapp_auto'     => array(
-						'type'    => 'bool',
-						'default' => false,
-						'label'   => __( 'Send WhatsApp messages automatically', 'cafepresso' ),
-						'help'    => __( 'Requires a WhatsApp Business Cloud API token and an approved template. Disabled means link mode only.', 'cafepresso' ),
-					),
-					'whatsapp_token'    => array(
-						'type'    => 'secret',
-						'default' => '',
-						'label'   => __( 'WhatsApp API token', 'cafepresso' ),
-					),
-					'whatsapp_phone_id' => array(
-						'type'    => 'string',
-						'default' => '',
-						'label'   => __( 'WhatsApp phone number id', 'cafepresso' ),
-					),
 				),
 			),
 			'advanced'      => array(
@@ -561,23 +487,8 @@ final class Schema {
 						'default' => 20,
 						'min'     => 1,
 						'max'     => 200,
-						'label'   => __( 'Contact form submissions per hour per IP', 'cafepresso' ),
-					),
-					'recaptcha_site_key'  => array(
-						'type'    => 'string',
-						'default' => '',
-						'label'   => __( 'reCAPTCHA v3 site key', 'cafepresso' ),
-						'help'    => __( 'Optional. When empty, the built-in honeypot and time trap are used instead.', 'cafepresso' ),
-					),
-					'recaptcha_secret'    => array(
-						'type'    => 'secret',
-						'default' => '',
-						'label'   => __( 'reCAPTCHA v3 secret key', 'cafepresso' ),
-					),
-					'delete_orphans'      => array(
-						'type'    => 'bool',
-						'default' => false,
-						'label'   => __( 'Remove orphaned option groups on save', 'cafepresso' ),
+						'label'   => __( 'Contact form messages per hour per visitor', 'cafepresso' ),
+						'help'    => __( 'Counted per visitor, not per address, so a shared connection cannot use up everyone\'s allowance. Messages beyond the limit are dropped silently.', 'cafepresso' ),
 					),
 				),
 			),
@@ -678,9 +589,6 @@ final class Schema {
 
 			case 'phone':
 				return Sanitizer::phone( $value );
-
-			case 'whatsapp':
-				return Sanitizer::whatsapp( $value );
 
 			case 'color':
 				return Sanitizer::color( $value, isset( $definition['default'] ) ? (string) $definition['default'] : '' );

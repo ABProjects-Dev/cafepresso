@@ -172,6 +172,11 @@ async function checkMenu() {
 		const empty = win.document.querySelector('[data-menu-no-results]');
 		ok('a fruitless search shows the empty state', !!empty && !empty.hidden);
 
+		// The same Persian word, typed with the Arabic letters (ك and ي).
+		await type(win, search, 'كاپوچينو');
+		const persian = visible().length;
+		ok('the Arabic spelling of a Persian dish finds it', persian === 1, `visible=${persian}`);
+
 		await type(win, search, '');
 		ok('clearing the search restores the list', visible().length > 0);
 	} else {
@@ -317,6 +322,58 @@ async function checkBooking() {
 
 		const alert = win.document.querySelector('.cafecore-reservations__error[role="alert"]');
 		ok('submitting with no time offers a message, not a silent bounce', prevented && !!alert && alert.textContent.trim() !== '');
+	}
+
+	// The default installation does not offer a table picker. The script used to
+	// read the seat counts from that picker, so every slot came back "too small"
+	// and no booking could be made. The capacities now ride on the root element.
+	const noPicker = dom(html, ['frontend.js', 'reservations.js'], {
+		cafecore: { i18n: { tooSmall: 'Too small for your party' } },
+	});
+	const noPickerWin = noPicker.window;
+	const picker = noPickerWin.document.querySelector('[data-cafecore-table]');
+	if (picker) {
+		picker.parentNode.removeChild(picker);
+	}
+	const bareForm = noPickerWin.document.querySelector('[data-cafecore-booking-form]');
+	const bareRoot = noPickerWin.document.querySelector('[data-cafecore-reservations]');
+	const bareParty = bareForm && bareForm.querySelector('[data-cafecore-party]');
+	const bareSlots = bareForm ? Array.from(bareForm.querySelectorAll('[data-cafecore-slot]')) : [];
+
+	ok('the seat counts are on the markup, not only in the picker', !!bareRoot && bareRoot.hasAttribute('data-cafecore-capacities'));
+
+	if (bareParty && bareSlots.length) {
+		bareParty.value = '2';
+		bareParty.dispatchEvent(new noPickerWin.Event('change', { bubbles: true }));
+		const offered = bareSlots.filter((slot) => !slot.disabled).length;
+		ok('without a table picker a party of two is still offered times', offered > 0, `${offered} of ${bareSlots.length}`);
+		ok('and none of them is labelled too small', !bareSlots.some((slot) => {
+			const label = slot.closest('.cafecore-slot');
+			const note = label && label.querySelector('.cafecore-slot__note');
+			return !!note && /too small/i.test(note.textContent);
+		}));
+	}
+
+	// And if the attribute is missing altogether (a cache, a filter), the script
+	// must leave the server's answer alone rather than disabling everything.
+	const noData = dom(html, ['frontend.js', 'reservations.js'], {});
+	const noDataWin = noData.window;
+	const noDataRoot = noDataWin.document.querySelector('[data-cafecore-reservations]');
+	const noDataForm = noDataWin.document.querySelector('[data-cafecore-booking-form]');
+	if (noDataRoot) {
+		noDataRoot.removeAttribute('data-cafecore-capacities');
+	}
+	const noDataPicker = noDataForm && noDataForm.querySelector('[data-cafecore-table]');
+	if (noDataPicker) {
+		noDataPicker.parentNode.removeChild(noDataPicker);
+	}
+	const noDataSlots = noDataForm ? Array.from(noDataForm.querySelectorAll('[data-cafecore-slot]')) : [];
+	const noDataParty = noDataForm && noDataForm.querySelector('[data-cafecore-party]');
+	if (noDataParty && noDataSlots.length) {
+		noDataParty.value = '2';
+		noDataParty.dispatchEvent(new noDataWin.Event('change', { bubbles: true }));
+		const untouched = noDataSlots.filter((slot) => !slot.disabled).length;
+		ok('with no capacity data the server\'s slots are left enabled', untouched > 0, `${untouched} of ${noDataSlots.length}`);
 	}
 }
 

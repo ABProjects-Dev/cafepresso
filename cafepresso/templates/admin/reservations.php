@@ -215,8 +215,23 @@ $cafecore_rows  = isset( $calendar['rows'] ) ? (array) $calendar['rows'] : array
 										<input type="hidden" name="reservation_date" value="<?php echo esc_attr( (string) $date ); ?>">
 										<?php wp_nonce_field( (string) $nonce ); ?>
 										<label>
+											<span class="screen-reader-text"><?php esc_html_e( 'New date', 'cafepresso' ); ?></span>
+											<input type="date" name="move_date" value="<?php echo esc_attr( (string) $date ); ?>" required>
+										</label>
+										<label>
 											<span class="screen-reader-text"><?php esc_html_e( 'New time', 'cafepresso' ); ?></span>
 											<input type="time" name="reservation_time" value="<?php echo esc_attr( (string) $cafecore_res['time'] ); ?>" step="300" required>
+										</label>
+										<label>
+											<span class="screen-reader-text"><?php esc_html_e( 'Table', 'cafepresso' ); ?></span>
+											<select name="table_id">
+												<option value="0"><?php esc_html_e( 'Keep the same table', 'cafepresso' ); ?></option>
+												<?php foreach ( $tables as $cafecore_table ) : ?>
+													<option value="<?php echo esc_attr( (string) $cafecore_table['id'] ); ?>"<?php selected( (int) $cafecore_table['id'], (int) $cafecore_res['table_id'] ); ?>>
+														<?php echo esc_html( sprintf( '%1$s (%2$d)', (string) $cafecore_table['name'], (int) $cafecore_table['capacity'] ) ); ?>
+													</option>
+												<?php endforeach; ?>
+											</select>
 										</label>
 										<button type="submit" class="button button-small"><?php esc_html_e( 'Save', 'cafepresso' ); ?></button>
 									</form>
@@ -244,6 +259,10 @@ $cafecore_rows  = isset( $calendar['rows'] ) ? (array) $calendar['rows'] : array
 			<tr>
 				<th scope="row"><label for="cafecore-new-phone"><?php esc_html_e( 'Phone', 'cafepresso' ); ?></label></th>
 				<td><input class="regular-text" type="tel" id="cafecore-new-phone" name="customer_phone" required maxlength="32" dir="ltr"></td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="cafecore-new-email"><?php esc_html_e( 'Email', 'cafepresso' ); ?></label></th>
+				<td><input class="regular-text" type="email" id="cafecore-new-email" name="customer_email" maxlength="190" dir="ltr"></td>
 			</tr>
 			<tr>
 				<th scope="row"><label for="cafecore-new-time"><?php esc_html_e( 'Time', 'cafepresso' ); ?></label></th>

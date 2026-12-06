@@ -21,6 +21,6 @@ final class Assets {
 	/** Public stylesheet (also used by the shortcodes). */
 	const STYLE_HANDLE = 'cafecore-elementor';
 
-	/** Widget behaviour: the menu card's dialog and the gallery lightbox. */
+	/** Widget behaviour: the dismissible notice. */
 	const SCRIPT_HANDLE = 'cafecore-elementor';
 }

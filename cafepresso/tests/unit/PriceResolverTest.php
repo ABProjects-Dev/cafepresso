@@ -13,7 +13,6 @@
 declare(strict_types=1);
 
 use CafePresso\CafeCore\Products\PriceResolver;
-use CafePresso\CafeCore\Products\ProductMeta;
 
 /**
  * Size group: small free, medium +5, large +9.

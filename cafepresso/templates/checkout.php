@@ -25,10 +25,10 @@
  * @var string                         $payment_url WooCommerce checkout URL, '' without a shop.
  * @var string                         $nonce_action The order nonce action.
  * @var string                         $menu_url    Menu page URL.
- * @var string                         $whatsapp    WhatsApp order link, '' when none.
  * @var string                         $cart_url    WooCommerce cart URL.
  * @var string                         $thank_you   Thank-you note setting.
  * @var string                         $error       Error message from a redirect.
+ * @var string                         $table       Table the guest scanned, '' when there is none.
  */
 
 declare(strict_types=1);
@@ -77,6 +77,59 @@ $cafecore_empty = empty( $lines );
 							<?php if ( empty( $cafecore_line['ok'] ) && '' !== (string) $cafecore_line['message'] ) : ?>
 								<p class="cafecore-checkout__line-error"><?php echo esc_html( (string) $cafecore_line['message'] ); ?></p>
 							<?php endif; ?>
+						<?php
+							/*
+							 * A guest who added the wrong thing must be able to put it
+							 * right without starting again, and an item that went out
+							 * of stock must be removable or the whole order is stuck.
+							 * Plain forms, so it works with the script blocked.
+							 */
+						$cafecore_signature = isset( $cafecore_line['signature'] ) && '' !== (string) $cafecore_line['signature']
+							? (string) $cafecore_line['signature']
+							: ( isset( $cafecore_line['stored_signature'] ) ? (string) $cafecore_line['stored_signature'] : '' );
+						$cafecore_line_id = 'cafecore-line-qty-' . (int) $cafecore_index;
+						?>
+						<?php if ( '' !== $cafecore_signature ) : ?>
+							<form class="cafecore-checkout__line-form" method="post" action="<?php echo esc_url( $order_action ); ?>">
+								<?php wp_nonce_field( $nonce_action ); ?>
+								<input type="hidden" name="action" value="<?php echo esc_attr( \CafePresso\CafeCore\Orders\CartEndpoint::ACTION_UPDATE ); ?>">
+								<input type="hidden" name="cafecore_line" value="<?php echo esc_attr( $cafecore_signature ); ?>">
+								<?php if ( ! empty( $cafecore_line['ok'] ) ) : ?>
+									<label class="cafecore-sr-only" for="<?php echo esc_attr( $cafecore_line_id ); ?>">
+										<?php
+											printf(
+												/* translators: %s: item name. */
+												esc_html__( 'Quantity for %s', 'cafepresso' ),
+												esc_html( $cafecore_row['name'] )
+											);
+										?>
+									</label>
+									<input
+										class="cafecore-field__input cafecore-checkout__line-qty"
+										type="number"
+										id="<?php echo esc_attr( $cafecore_line_id ); ?>"
+										name="cafecore_quantity"
+										min="1"
+										max="99"
+										inputmode="numeric"
+										value="<?php echo esc_attr( (string) (int) $cafecore_row['quantity'] ); ?>"
+									>
+									<button type="submit" class="cafecore-button cafecore-button--ghost cafecore-checkout__line-button"><?php esc_html_e( 'Update', 'cafepresso' ); ?></button>
+								<?php endif; ?>
+								<button type="submit" class="cafecore-button cafecore-button--ghost cafecore-checkout__line-button" name="cafecore_remove" value="1">
+									<?php esc_html_e( 'Remove', 'cafepresso' ); ?>
+									<span class="cafecore-sr-only">
+										<?php
+											printf(
+												/* translators: %s: item name. */
+												esc_html__( '%s from the order', 'cafepresso' ),
+												esc_html( $cafecore_row['name'] )
+											);
+										?>
+									</span>
+								</button>
+							</form>
+						<?php endif; ?>
 						</li>
 					<?php endforeach; ?>
 				</ul>
@@ -151,7 +204,7 @@ $cafecore_empty = empty( $lines );
 
 					<div class="cafecore-field">
 						<label for="cafecore_table"><?php echo esc_html( $fields['table'] ); ?></label>
-						<input type="text" id="cafecore_table" name="cafecore_table" maxlength="20" inputmode="numeric">
+						<input type="text" id="cafecore_table" name="cafecore_table" maxlength="20" inputmode="numeric" value="<?php echo esc_attr( isset( $table ) ? (string) $table : '' ); ?>">
 					</div>
 
 					<div class="cafecore-field">
@@ -186,17 +239,6 @@ $cafecore_empty = empty( $lines );
 							'<a href="' . esc_url( $payment_url ) . '">' . esc_html__( 'Continue there', 'cafepresso' ) . '</a>'
 						);
 						?>
-					</p>
-				<?php endif; ?>
-
-				<?php if ( '' !== $whatsapp ) : ?>
-					<p class="cafecore-checkout__whatsapp">
-						<a class="cafecore-button cafecore-button--ghost"
-							href="<?php echo esc_url( $whatsapp ); ?>"
-							rel="nofollow noopener"
-							target="_blank">
-							<?php esc_html_e( 'Send this order on WhatsApp', 'cafepresso' ); ?>
-						</a>
 					</p>
 				<?php endif; ?>
 

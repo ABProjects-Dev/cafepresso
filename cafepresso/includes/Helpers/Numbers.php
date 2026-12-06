@@ -105,6 +105,11 @@ final class Numbers {
 	 * input is not numeric, so callers can raise a validation error instead of
 	 * silently storing 0.
 	 *
+	 * A comma is a thousands separator only where it groups three digits
+	 * ("50,000", "1,250,000.50"). Anywhere else it is a decimal point, which is
+	 * what a guest or an owner who types "1,5" for a price means: reading it as
+	 * a separator turned one and a half into fifteen.
+	 *
 	 * @param mixed $value Raw input.
 	 * @return float|null
 	 */
@@ -118,9 +123,26 @@ final class Numbers {
 		}
 
 		$clean = self::to_latin_digits( trim( $value ) );
-		$clean = str_replace( array( ',', '٬', ' ' ), '', $clean );
+		$clean = str_replace( array( ' ', '٬' ), '', $clean );
 
-		if ( '' === $clean || ! is_numeric( $clean ) ) {
+		// The Persian decimal separator is always a decimal point.
+		$clean = str_replace( '٫', '.', $clean );
+
+		if ( '' === $clean ) {
+			return null;
+		}
+
+		if ( false !== strpos( $clean, ',' ) ) {
+			if ( preg_match( '/^\d{1,3}(,\d{3})+(\.\d+)?$/', $clean ) ) {
+				$clean = str_replace( ',', '', $clean );
+			} elseif ( preg_match( '/^\d+,\d+$/', $clean ) ) {
+				$clean = str_replace( ',', '.', $clean );
+			} else {
+				return null;
+			}
+		}
+
+		if ( ! is_numeric( $clean ) ) {
 			return null;
 		}
 
