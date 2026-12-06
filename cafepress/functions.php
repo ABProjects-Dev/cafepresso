@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'CAFEPRESS_VERSION', '1.0.0' );
+define( 'CAFEPRESS_VERSION', '1.1.0' );
 define( 'CAFEPRESS_DIR', get_template_directory() );
 define( 'CAFEPRESS_URI', get_template_directory_uri() );
 define( 'CAFEPRESS_MIN_CORE', '1.0.0' );

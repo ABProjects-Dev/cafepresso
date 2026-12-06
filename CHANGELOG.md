@@ -4,7 +4,10 @@ All notable changes to this project are documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.1.0] — 2026-12-06
+
+Persian translation, complete, plus the three silent bugs that kept it from
+loading. No database changes; both packages must be updated together.
 
 ### Added
 - **Persian (`fa_IR`) translation, complete:** 1156 strings in `cafe-core` and
@@ -72,7 +75,7 @@ First public release. Two installable archives, built from the tagged commit:
   jsdom, not painted in a browser.
 - WooCommerce and Elementor were never exercised with the real plugins.
 
-## [Unreleased]
+## Pre-1.0.0 development log
 
 ### Fixed — the two CI failures, and the gaps that hid them
 - **PHP 7.4 job.** Two unit test files called `str_contains()`, a PHP 8 function —
