@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CafePress 1.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/ABProjects-Dev/cafepresso/issues\n"
-"POT-Creation-Date: 2026-12-05 15:26+0000\n"
+"POT-Creation-Date: 2026-12-06 11:17+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -82,7 +82,7 @@ msgid_plural "%d option groups"
 msgstr[0] ""
 msgstr[1] ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:695
+#: cafe-core/includes/Products/ProductMetaBoxes.php:742
 msgid "%d options"
 msgstr ""
 
@@ -116,7 +116,7 @@ msgid_plural "%d tables"
 msgstr[0] ""
 msgstr[1] ""
 
-#: cafe-core/includes/Core/Requirements.php:101
+#: cafe-core/includes/Core/Requirements.php:124
 msgid "%s"
 msgstr ""
 
@@ -124,7 +124,7 @@ msgstr ""
 msgid "%s (copy)"
 msgstr ""
 
-#: cafe-core/includes/Integrations/WooCommerce.php:350
+#: cafe-core/includes/Integrations/WooCommerce.php:356
 #: cafe-core/includes/Orders/OrderSummary.php:105
 #: cafe-core/includes/Orders/PlaceOrder.php:240
 msgid "%s fee"
@@ -245,8 +245,8 @@ msgstr ""
 msgid "Actions"
 msgstr ""
 
-#: cafe-core/includes/Core/Requirements.php:116
-#: cafe-core/includes/Core/Requirements.php:121
+#: cafe-core/includes/Core/Requirements.php:139
+#: cafe-core/includes/Core/Requirements.php:144
 #: cafe-core/includes/Menu/CategoryTaxonomy.php:424
 #: cafe-core/includes/Products/ProductMetaBoxes.php:306
 #: cafe-core/templates/admin/option-groups.php:85
@@ -390,7 +390,7 @@ msgstr ""
 msgid "Adding…"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:455
+#: cafe-core/includes/Products/ProductMetaBoxes.php:497
 msgid "Additional images"
 msgstr ""
 
@@ -432,16 +432,16 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:745
+#: cafe-core/includes/Products/ProductMetaBoxes.php:792
 msgid "All availability"
 msgstr ""
 
 #: cafe-core/includes/Menu/CategoryTaxonomy.php:59
-#: cafe-core/includes/Products/ProductMetaBoxes.php:731
+#: cafe-core/includes/Products/ProductMetaBoxes.php:778
 msgid "All categories"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:754
+#: cafe-core/includes/Products/ProductMetaBoxes.php:801
 msgid "All highlights"
 msgstr ""
 
@@ -465,7 +465,7 @@ msgstr ""
 msgid "All tags"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:417
+#: cafe-core/includes/Products/ProductMetaBoxes.php:459
 #: cafe-core/templates/elementor/menu.php:89
 #: cafe-core/templates/menu.php:186
 msgid "Allergens"
@@ -475,7 +475,7 @@ msgstr ""
 msgid "Allergens & ingredients"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:374
+#: cafe-core/includes/Products/ProductMetaBoxes.php:402
 msgid "Allow a note for the kitchen (sugar level, “less ice”…)"
 msgstr ""
 
@@ -553,7 +553,7 @@ msgid "Automatic sending is on but the WhatsApp phone number id is empty."
 msgstr ""
 
 #: cafe-core/includes/Products/ProductMetaBoxes.php:149
-#: cafe-core/includes/Products/ProductMetaBoxes.php:622
+#: cafe-core/includes/Products/ProductMetaBoxes.php:669
 msgid "Availability"
 msgstr ""
 
@@ -594,7 +594,7 @@ msgstr ""
 msgid "Background photo"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:364
+#: cafe-core/includes/Products/ProductMetaBoxes.php:392
 msgid "Badge"
 msgstr ""
 
@@ -732,19 +732,19 @@ msgstr ""
 msgid "Cafe Core could not load part of itself, so a feature is missing: %s. Reinstall the plugin; if it persists, the list of missing classes in the admin notice is what support needs."
 msgstr ""
 
-#: cafe-core/includes/Core/Requirements.php:110
+#: cafe-core/includes/Core/Requirements.php:133
 msgid "Cafe Core database version"
 msgstr ""
 
-#: cafe-core/includes/Core/Plugin.php:269
+#: cafe-core/includes/Core/Plugin.php:369
 msgid "Cafe Core is inactive:"
 msgstr ""
 
-#: cafe-core/includes/Core/Plugin.php:290
+#: cafe-core/includes/Core/Plugin.php:407
 msgid "Cafe Core is incomplete:"
 msgstr ""
 
-#: cafe-core/cafe-core.php:46
+#: cafe-core/cafe-core.php:47
 msgid "Cafe Core requires PHP %1$s or newer. This server runs PHP %2$s, so the plugin is inactive."
 msgstr ""
 
@@ -774,7 +774,7 @@ msgstr ""
 msgid "CafePress dashboard"
 msgstr ""
 
-#: cafe-core/includes/Core/Plugin.php:308
+#: cafe-core/includes/Core/Plugin.php:425
 msgid "CafePress database error:"
 msgstr ""
 
@@ -788,6 +788,10 @@ msgstr ""
 
 #: cafe-core/includes/Elementor/ElementorModule.php:139
 msgid "CafePress templates:"
+msgstr ""
+
+#: cafe-core/includes/Core/Plugin.php:387
+msgid "CafePress theme was not activated."
 msgstr ""
 
 #: cafe-core/includes/Elementor/DynamicTags/WhatsAppUrlTag.php:34
@@ -838,7 +842,7 @@ msgstr ""
 msgid "Caffeine"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:390
+#: cafe-core/includes/Products/ProductMetaBoxes.php:432
 msgid "Caffeine (mg)"
 msgstr ""
 
@@ -855,7 +859,7 @@ msgstr ""
 msgid "Call to action"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:389
+#: cafe-core/includes/Products/ProductMetaBoxes.php:431
 msgid "Calories (kcal)"
 msgstr ""
 
@@ -991,12 +995,12 @@ msgstr ""
 msgid "Choose a target, and give a table code or a full site URL when the target asks for one."
 msgstr ""
 
-#: cafe-core/includes/Products/PriceResolver.php:256
-#: cafe-core/includes/Products/PriceResolver.php:291
+#: cafe-core/includes/Products/PriceResolver.php:283
+#: cafe-core/includes/Products/PriceResolver.php:318
 msgid "Choose at least %2$d options for “%1$s”."
 msgstr ""
 
-#: cafe-core/includes/Products/PriceResolver.php:268
+#: cafe-core/includes/Products/PriceResolver.php:295
 msgid "Choose at most %2$d options for “%1$s”."
 msgstr ""
 
@@ -1019,7 +1023,7 @@ msgstr ""
 msgid "Choose one"
 msgstr ""
 
-#: cafe-core/includes/Products/PriceResolver.php:245
+#: cafe-core/includes/Products/PriceResolver.php:272
 msgid "Choose only one option for “%s”."
 msgstr ""
 
@@ -1226,10 +1230,6 @@ msgstr ""
 msgid "Created automatically on activation."
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:380
-msgid "Created automatically on first sale when left empty."
-msgstr ""
-
 #: cafe-core/includes/Core/Schema.php:84
 msgid "Currency display"
 msgstr ""
@@ -1415,7 +1415,7 @@ msgstr ""
 msgid "Drinks"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:847
+#: cafe-core/includes/Products/ProductMetaBoxes.php:894
 msgid "Duplicate"
 msgstr ""
 
@@ -1460,7 +1460,7 @@ msgstr ""
 msgid "Eighteen hours in the fridge, no sugar."
 msgstr ""
 
-#: cafe-core/includes/Core/Requirements.php:120
+#: cafe-core/includes/Core/Requirements.php:143
 msgid "Elementor"
 msgstr ""
 
@@ -1605,7 +1605,7 @@ msgstr ""
 msgid "Farvardin"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:392
+#: cafe-core/includes/Products/ProductMetaBoxes.php:434
 msgid "Fat (g)"
 msgstr ""
 
@@ -1613,12 +1613,12 @@ msgstr ""
 msgid "Favicon"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:680
-#: cafe-core/includes/Products/ProductMetaBoxes.php:758
+#: cafe-core/includes/Products/ProductMetaBoxes.php:727
+#: cafe-core/includes/Products/ProductMetaBoxes.php:805
 msgid "Featured"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:476
+#: cafe-core/includes/Products/ProductMetaBoxes.php:518
 msgid "Featured / special offer"
 msgstr ""
 
@@ -1835,7 +1835,7 @@ msgstr ""
 msgid "Hello %s,"
 msgstr ""
 
-#: cafe-core/includes/Frontend/Menu.php:665
+#: cafe-core/includes/Frontend/Menu.php:678
 msgid "Hello! I would like to ask about “%s” from your menu."
 msgstr ""
 
@@ -1864,7 +1864,7 @@ msgid "Highlight today"
 msgstr ""
 
 #: cafe-core/includes/Products/ProductMetaBoxes.php:94
-#: cafe-core/includes/Products/ProductMetaBoxes.php:623
+#: cafe-core/includes/Products/ProductMetaBoxes.php:670
 msgid "Highlights"
 msgstr ""
 
@@ -1939,7 +1939,7 @@ msgstr ""
 msgid "Information"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:427
+#: cafe-core/includes/Products/ProductMetaBoxes.php:469
 #: cafe-core/templates/menu.php:193
 msgid "Ingredients"
 msgstr ""
@@ -2144,7 +2144,7 @@ msgstr ""
 msgid "Link to the menu page"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:378
+#: cafe-core/includes/Products/ProductMetaBoxes.php:406
 msgid "Linked WooCommerce product"
 msgstr ""
 
@@ -2348,7 +2348,7 @@ msgstr ""
 
 #: cafe-core/includes/Core/Schema.php:275
 #: cafe-core/includes/Elementor/Widgets/Menu_Widget.php:100
-#: cafe-core/includes/Frontend/Menu.php:681
+#: cafe-core/includes/Frontend/Menu.php:694
 msgid "Most popular"
 msgstr ""
 
@@ -2428,13 +2428,13 @@ msgstr ""
 msgid "New time"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:365
+#: cafe-core/includes/Products/ProductMetaBoxes.php:393
 msgid "New, Vegan, Seasonal…"
 msgstr ""
 
 #: cafe-core/includes/Core/Schema.php:272
 #: cafe-core/includes/Elementor/Widgets/Menu_Widget.php:99
-#: cafe-core/includes/Frontend/Menu.php:678
+#: cafe-core/includes/Frontend/Menu.php:691
 msgid "Newest first"
 msgstr ""
 
@@ -2535,12 +2535,16 @@ msgstr ""
 #: cafe-core/includes/Core/Schema.php:521
 #: cafe-core/includes/Elementor/Widgets/Hero.php:142
 #: cafe-core/includes/Menu/CategoryTaxonomy.php:219
+#: cafe-core/includes/Products/ProductMetaBoxes.php:408
 msgid "None"
 msgstr ""
 
-#: cafe-core/includes/Core/Requirements.php:116
-#: cafe-core/includes/Core/Requirements.php:121
+#: cafe-core/includes/Core/Requirements.php:144
 msgid "Not active (optional)"
+msgstr ""
+
+#: cafe-core/includes/Core/Requirements.php:139
+msgid "Not active (required)"
 msgstr ""
 
 #: cafe-core/templates/admin/notifications.php:32
@@ -2617,7 +2621,7 @@ msgstr ""
 msgid "Numerals"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:385
+#: cafe-core/includes/Products/ProductMetaBoxes.php:427
 msgid "Nutrition (optional)"
 msgstr ""
 
@@ -2634,7 +2638,7 @@ msgstr ""
 msgid "On hold"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:759
+#: cafe-core/includes/Products/ProductMetaBoxes.php:806
 msgid "On sale"
 msgstr ""
 
@@ -2642,7 +2646,7 @@ msgstr ""
 msgid "One category"
 msgstr ""
 
-#: cafe-core/includes/Products/PriceResolver.php:218
+#: cafe-core/includes/Products/PriceResolver.php:245
 msgid "One of the chosen options is not available for this item."
 msgstr ""
 
@@ -2753,7 +2757,7 @@ msgstr ""
 msgid "Opens at %s"
 msgstr ""
 
-#: cafe-core/includes/Integrations/WooCommerce.php:285
+#: cafe-core/includes/Integrations/WooCommerce.php:291
 #: cafe-core/includes/Products/ProductMetaBoxes.php:303
 #: cafe-core/templates/admin/option-groups.php:83
 msgid "Option"
@@ -2796,7 +2800,7 @@ msgstr ""
 msgid "Optional. When empty, the built-in honeypot and time trap are used instead."
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:624
+#: cafe-core/includes/Products/ProductMetaBoxes.php:671
 #: cafe-core/templates/admin/option-groups.php:150
 msgid "Options"
 msgstr ""
@@ -2845,7 +2849,7 @@ msgstr ""
 msgid "Order online"
 msgstr ""
 
-#: cafe-core/includes/Integrations/WooCommerce.php:427
+#: cafe-core/includes/Integrations/WooCommerce.php:433
 #: cafe-core/includes/Orders/PlaceOrder.php:215
 msgid "Order received by the cafe."
 msgstr ""
@@ -2918,7 +2922,7 @@ msgstr ""
 msgid "PHP %1$s or newer is required (current: %2$s)."
 msgstr ""
 
-#: cafe-core/includes/Core/Requirements.php:99
+#: cafe-core/includes/Core/Requirements.php:122
 msgid "PHP version"
 msgstr ""
 
@@ -3041,7 +3045,7 @@ msgstr ""
 msgid "Please choose a time."
 msgstr ""
 
-#: cafe-core/includes/Products/PriceResolver.php:280
+#: cafe-core/includes/Products/PriceResolver.php:307
 msgid "Please choose an option for “%s”."
 msgstr ""
 
@@ -3070,13 +3074,13 @@ msgstr ""
 msgid "Points at"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:470
-#: cafe-core/includes/Products/ProductMetaBoxes.php:676
-#: cafe-core/includes/Products/ProductMetaBoxes.php:757
+#: cafe-core/includes/Products/ProductMetaBoxes.php:512
+#: cafe-core/includes/Products/ProductMetaBoxes.php:723
+#: cafe-core/includes/Products/ProductMetaBoxes.php:804
 msgid "Popular"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:480
+#: cafe-core/includes/Products/ProductMetaBoxes.php:522
 msgid "Popular and featured items power the “Popular right now” and “Special offers” sections."
 msgstr ""
 
@@ -3115,7 +3119,7 @@ msgstr ""
 #: cafe-core/includes/Elementor/Widgets/Menu_Widget.php:176
 #: cafe-core/includes/Elementor/Widgets/Price_List.php:95
 #: cafe-core/includes/Products/ProductMetaBoxes.php:123
-#: cafe-core/includes/Products/ProductMetaBoxes.php:621
+#: cafe-core/includes/Products/ProductMetaBoxes.php:668
 msgid "Price"
 msgstr ""
 
@@ -3128,12 +3132,12 @@ msgid "Price list"
 msgstr ""
 
 #: cafe-core/includes/Core/Schema.php:274
-#: cafe-core/includes/Frontend/Menu.php:680
+#: cafe-core/includes/Frontend/Menu.php:693
 msgid "Price: high to low"
 msgstr ""
 
 #: cafe-core/includes/Core/Schema.php:273
-#: cafe-core/includes/Frontend/Menu.php:679
+#: cafe-core/includes/Frontend/Menu.php:692
 msgid "Price: low to high"
 msgstr ""
 
@@ -3255,7 +3259,7 @@ msgid "Recipient"
 msgstr ""
 
 #: cafe-core/includes/Core/Schema.php:271
-#: cafe-core/includes/Frontend/Menu.php:677
+#: cafe-core/includes/Frontend/Menu.php:690
 msgid "Recommended order"
 msgstr ""
 
@@ -3314,6 +3318,7 @@ msgstr ""
 msgid "Required"
 msgstr ""
 
+#: cafe-core/includes/Core/Plugin.php:388
 #: cafe-core/includes/Core/Schema.php:419
 msgid "Requires WooCommerce to be active."
 msgstr ""
@@ -3820,7 +3825,7 @@ msgstr ""
 msgid "Sort by"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:368
+#: cafe-core/includes/Products/ProductMetaBoxes.php:396
 msgid "Sort order"
 msgstr ""
 
@@ -3920,7 +3925,7 @@ msgstr ""
 msgid "Subtotal"
 msgstr ""
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:391
+#: cafe-core/includes/Products/ProductMetaBoxes.php:433
 msgid "Sugar (g)"
 msgstr ""
 
@@ -4209,6 +4214,10 @@ msgstr ""
 msgid "The line follows the site timezone and today’s special hours."
 msgstr ""
 
+#: cafe-core/includes/Products/ProductMetaBoxes.php:422
+msgid "The linked published simple product provides the menu name, description, price, stock and image. CafePress categories, options and allergen details stay here."
+msgstr ""
+
 #: cafe-core/includes/Elementor/Widgets/Order_Button.php:84
 msgid "The menu"
 msgstr ""
@@ -4311,7 +4320,7 @@ msgstr ""
 msgid "This is a test from the CafePress notifications screen.\n\nIf you are reading it, the channel works."
 msgstr ""
 
-#: cafe-core/includes/Products/PriceResolver.php:184
+#: cafe-core/includes/Products/PriceResolver.php:211
 msgid "This item has no options to choose from."
 msgstr ""
 
@@ -4364,7 +4373,7 @@ msgstr ""
 msgid "Time"
 msgstr ""
 
-#: cafe-core/includes/Core/Requirements.php:125
+#: cafe-core/includes/Core/Requirements.php:148
 msgid "Timezone"
 msgstr ""
 
@@ -4728,7 +4737,7 @@ msgstr ""
 msgid "Wine, beer, and good water."
 msgstr ""
 
-#: cafe-core/includes/Core/Requirements.php:115
+#: cafe-core/includes/Core/Requirements.php:138
 msgid "WooCommerce"
 msgstr ""
 
@@ -4752,6 +4761,10 @@ msgstr ""
 msgid "WooCommerce is not active. The menu, QR codes and reservations keep working without it."
 msgstr ""
 
+#: cafe-core/includes/Core/Requirements.php:53
+msgid "WooCommerce must be installed and active to use CafePress."
+msgstr ""
+
 #: cafe-core/includes/Core/Requirements.php:42
 msgid "WordPress %1$s or newer is required (current: %2$s)."
 msgstr ""
@@ -4764,7 +4777,7 @@ msgstr ""
 msgid "WordPress mail is unavailable."
 msgstr ""
 
-#: cafe-core/includes/Core/Requirements.php:105
+#: cafe-core/includes/Core/Requirements.php:128
 msgid "WordPress version"
 msgstr ""
 

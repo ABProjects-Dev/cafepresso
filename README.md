@@ -6,7 +6,7 @@
 
 **Status:** **1.1.0 released.** Digital menu with a pure-PHP QR encoder, table
 reservations, cafe ordering, notifications, a mobile-first RTL theme and a
-complete Persian translation (1249 strings, `fa_IR`). Install from
+complete Persian translation (1253 strings, `fa_IR`). Install from
 `cafe-core-1.1.0.zip` then `cafepress-1.1.0.zip` — see
 [`docs/release-1.1.0.md`](docs/release-1.1.0.md) for what is in the release and,
 in the same place, what is not (no bundled payment gateway, no real-browser
@@ -19,12 +19,13 @@ in [`docs/development.md`](docs/development.md).
 ```bash
 tools/build-release.sh          # builds release/*.zip and prints the checksums
 tools/build-release.sh --check  # confirms an existing build is complete
-bash tools/qa.sh                # lint, standards, translations, 425 tests, four audits
-PHP_BIN=… bash dev/wordpress-smoke.sh   # boots a real WordPress and asserts 17 checks
+bash tools/qa.sh                # lint, standards, translations, unit tests, four audits
+PHP_BIN=… bash dev/wordpress-smoke.sh   # boots WordPress and checks activation/integration
 ```
 
-To install: upload `release/cafe-core-1.1.0.zip` under *Plugins → Add New*,
-activate, then upload `release/cafepress-1.1.0.zip` under *Appearance → Themes*.
+Install and activate **WooCommerce first**, then upload and activate
+`release/cafe-core-1.1.0.zip` under *Plugins → Add New*, followed by
+`release/cafepress-1.1.0.zip` under *Appearance → Themes*.
 
 | | |
 |---|---|
@@ -32,7 +33,7 @@ activate, then upload `release/cafepress-1.1.0.zip` under *Appearance → Themes
 | Plugin | `cafe-core` — all business data & logic |
 | Text domains | `cafepress`, `cafe-core` |
 | PHP namespace | `CafePress\Theme`, `CafePress\CafeCore` |
-| Minimums | PHP **7.4**, WordPress **6.0**; WooCommerce **7.0** and Elementor **3.5** optional |
+| Minimums | PHP **7.4**, WordPress **6.0**, WooCommerce **7.0** (required); Elementor **3.5** (optional) |
 | Languages | Persian (RTL) first, fully translatable, English-ready |
 | Currency | Toman / Rial aware, WooCommerce-compatible |
 
@@ -40,8 +41,11 @@ activate, then upload `release/cafepress-1.1.0.zip` under *Appearance → Themes
 
 The theme renders; the plugin stores and decides. Switching, changing or
 deleting the theme must never lose a menu item, a reservation or a setting.
-The digital menu, QR codes and reservations work **without WooCommerce**;
-WooCommerce is only required for online ordering.
+WooCommerce must be installed and active before Cafe Core or the CafePress theme
+can be activated. CafePress menu entries can link to published, simple WooCommerce
+products; each linked entry keeps its CafePress categories, option groups and
+allergen details while reading its name, description, price, stock and image from
+WooCommerce.
 
 ## Repository layout
 
@@ -79,8 +83,7 @@ dev/           dev-only WordPress bootstrap for integration tests
   pickup / delivery with fee and minimum rules, checkout with only a name and a
   phone required, cafe order statuses (received → preparing → ready → done), a
   kitchen orders screen and a printable invoice that doubles as the WhatsApp
-  message. Without WooCommerce the menu, QR codes and the WhatsApp order path
-  still work and the online form is simply not offered.
+  message. Online ordering and menu product pricing are powered by WooCommerce.
 * Nothing is faked: menu pages, QR codes, orders and reservations appear in the
   admin menu with an explicit "scheduled for phase N" panel until they ship.
 

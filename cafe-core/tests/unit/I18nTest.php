@@ -79,7 +79,7 @@ test( 'i18n: the shipped catalogues are complete and carry the same placeholders
 	$result = i18n_check( $files, $cafecore_i18n_root, true );
 
 	Assert::same( 0, $result['problems'], 'every translated string keeps its format specifiers' );
-	Assert::same( 1249, $result['checked'], 'both catalogues are covered' );
+	Assert::same( 1253, $result['checked'], 'both catalogues are covered' );
 } );
 
 test( 'i18n: the plugin catalogue is named the way WordPress looks for it', function () use ( $cafecore_i18n_root ) {

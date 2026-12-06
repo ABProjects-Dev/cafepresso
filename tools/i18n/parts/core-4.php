@@ -79,7 +79,7 @@ return array(
 	'Products per page' => 'محصول در هر صفحه',
 	'Groups menu products (coffee, cold drinks, cakes…).' => 'محصولات منو را گروه‌بندی می‌کند (قهوه، نوشیدنی سرد، کیک…).',
 	'Created automatically on activation.' => 'هنگام فعال‌سازی خودکار ساخته می‌شود.',
-	'Created automatically on first sale when left empty.' => 'وقتی خالی باشد، در نخستین فروش خودکار ساخته می‌شود.',
+	'The linked published simple product provides the menu name, description, price, stock and image. CafePress categories, options and allergen details stay here.' => 'نام، توضیح، قیمت، موجودی و تصویر منو از محصول سادهٔ منتشرشدهٔ پیوندشده گرفته می‌شود. دسته‌ها، گزینه‌ها و مواد حساسیت‌زای CafePress در همین‌جا تنظیم می‌شوند.',
 	'Category "%s" could not be created.' => 'دسته «%s» ساخته نشد.',
 	'Leave 0 for no discount. Ignored when the window is closed.' => 'برای بدون تخفیف ۰ بگذارید. وقتی بازه بسته است نادیده گرفته می‌شود.',
 	'Available to pre-order' => 'قابل پیش‌سفارش',

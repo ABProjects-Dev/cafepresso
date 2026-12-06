@@ -102,6 +102,12 @@ final class WooCommerce {
 		$shop_id = (int) ProductMeta::get( $post_id, ProductMeta::WC_PRODUCT_ID, 0 );
 
 		if ( $shop_id > 0 && ! ProductBridge::is_valid_mirror( $post_id, $shop_id ) ) {
+			// A valid, standalone WooCommerce product is an explicit source link,
+			// not a stale mirror id. Leave it untouched; the menu reads it live.
+			if ( null !== ProductMeta::woocommerce_product_by_id( $shop_id ) ) {
+				return;
+			}
+
 			$shop_id = 0;
 		}
 

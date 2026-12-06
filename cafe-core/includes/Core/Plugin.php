@@ -40,6 +40,9 @@ final class Plugin {
 	 */
 	private $booted = false;
 
+	/** @var bool Prevents recursion while reverting a blocked theme switch. */
+	private $reverting_theme = false;
+
 	/**
 	 * Private constructor: use instance().
 	 */
@@ -106,9 +109,19 @@ final class Plugin {
 		// used to stick: the site would stay English even with a valid
 		// cafe-core-fa_IR.mo sitting in /languages.
 		$this->load_textdomain();
+		add_action( 'admin_notices', array( $this, 'render_theme_dependency_notice' ) );
+
+		// A theme has no native dependency header equivalent. Revert a blocked
+		// switch here as well as guarding the theme's own bootstrap below.
+		add_action( 'switch_theme', array( $this, 'guard_theme_switch' ), 1, 3 );
 
 		if ( ! Requirements::is_satisfied() ) {
 			add_action( 'admin_notices', array( $this, 'render_requirement_notice' ) );
+
+			if ( ! Requirements::has_woocommerce() ) {
+				add_action( 'admin_init', array( $this, 'enforce_woocommerce_dependency' ), 1 );
+			}
+
 			return;
 		}
 
@@ -132,6 +145,74 @@ final class Plugin {
 		add_action( 'admin_init', array( $this, 'maybe_redirect_to_wizard' ) );
 
 		$this->boot_modules();
+	}
+
+	/**
+	 * Blocks CafePress theme activation unless WooCommerce is installed and active.
+	 *
+	 * @param string   $new_name  New theme name.
+	 * @param \WP_Theme $new_theme New theme.
+	 * @param \WP_Theme $old_theme Previous theme.
+	 * @return void
+	 */
+	public function guard_theme_switch( $new_name, $new_theme, $old_theme ): void {
+		if ( $this->reverting_theme || ! is_object( $new_theme ) || ! method_exists( $new_theme, 'get_stylesheet' ) || 'cafepress' !== $new_theme->get_stylesheet() ) {
+			return;
+		}
+
+		$previous = is_object( $old_theme ) && method_exists( $old_theme, 'get_stylesheet' )
+			? (string) $old_theme->get_stylesheet()
+			: '';
+
+		if ( Requirements::has_woocommerce() ) {
+			if ( '' !== $previous && 'cafepress' !== $previous ) {
+				update_option( 'cafepress_previous_theme', $previous, false );
+			}
+
+			return;
+		}
+
+		set_transient( 'cafepress_woocommerce_required_notice', 1, MINUTE_IN_SECONDS );
+
+		if ( '' !== $previous && 'cafepress' !== $previous ) {
+			$this->reverting_theme = true;
+			switch_theme( $previous );
+			$this->reverting_theme = false;
+		}
+	}
+
+	/**
+	 * Deactivates Cafe Core and restores the previous theme if WooCommerce is removed.
+	 *
+	 * @return void
+	 */
+	public function enforce_woocommerce_dependency(): void {
+		if ( Requirements::has_woocommerce() ) {
+			return;
+		}
+
+		if ( 'cafepress' === (string) get_option( 'stylesheet', '' ) ) {
+			$previous = (string) get_option( 'cafepress_previous_theme', '' );
+			$themes   = function_exists( 'wp_get_themes' ) ? wp_get_themes() : array();
+
+			if ( '' === $previous || 'cafepress' === $previous || ! isset( $themes[ $previous ] ) ) {
+				$previous = '';
+				foreach ( $themes as $slug => $theme ) {
+					if ( 'cafepress' !== $slug ) {
+						$previous = (string) $slug;
+						break;
+					}
+				}
+			}
+
+			if ( '' !== $previous ) {
+				switch_theme( $previous );
+			}
+		}
+
+		if ( function_exists( 'deactivate_plugins' ) ) {
+			deactivate_plugins( CAFECORE_BASENAME );
+		}
 	}
 
 	/**
@@ -288,6 +369,23 @@ final class Plugin {
 		echo esc_html__( 'Cafe Core is inactive:', 'cafe-core' );
 		echo '</strong> ';
 		echo esc_html( implode( ' ', $problems ) );
+		echo '</p></div>';
+	}
+
+	/**
+	 * Explains a blocked theme activation once.
+	 *
+	 * @return void
+	 */
+	public function render_theme_dependency_notice(): void {
+		if ( ! get_transient( 'cafepress_woocommerce_required_notice' ) ) {
+			return;
+		}
+
+		delete_transient( 'cafepress_woocommerce_required_notice' );
+		echo '<div class="notice notice-error"><p><strong>';
+		echo esc_html__( 'CafePress theme was not activated.', 'cafe-core' );
+		echo '</strong> ' . esc_html__( 'Requires WooCommerce to be active.', 'cafe-core' );
 		echo '</p></div>';
 	}
 

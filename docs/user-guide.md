@@ -211,11 +211,10 @@ exists on your site is replaced silently; you are shown what will be created.
 
 ## 11. FAQ
 
-**Do I need WooCommerce?** No — menu, QR and reservations work without it.
+**Do I need WooCommerce?** Yes. Install and activate WooCommerce before activating Cafe Core or the CafePress theme. Menu items can link to published simple WooCommerce products; CafePress-specific categories and options stay on the menu entry.
 **Do I need Elementor?** No — templates and shortcodes work; Elementor is only
 for drag-and-drop page building with the 18 CafePress widgets.
-**Why do my prices show without decimals?** Currency formatting follows
-WooCommerce (or the display setting when WooCommerce is inactive).
+**Why do my prices show without decimals?** Currency formatting follows your active WooCommerce currency and the CafePress display settings.
 **Persian digits everywhere?** `Settings → General → Numeral system`. Inputs stay
 in Latin digits on purpose so numbers remain valid.
 **Reservations in the wrong time?** Set the site timezone in

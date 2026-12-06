@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CafePress 1.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/ABProjects-Dev/cafepresso/issues\n"
-"PO-Revision-Date: 2026-12-05 15:33+0000\n"
+"PO-Revision-Date: 2026-12-06 11:17+0000\n"
 "Last-Translator: CafePress <hello@cafepresso.example>\n"
 "Language-Team: Persian <fa@li.org>\n"
 "Language: fa_IR\n"
@@ -76,7 +76,7 @@ msgid "%d option group"
 msgid_plural "%d option groups"
 msgstr[0] "%d گروه گزینه"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:695
+#: cafe-core/includes/Products/ProductMetaBoxes.php:742
 msgid "%d options"
 msgstr "%d گزینه"
 
@@ -105,7 +105,7 @@ msgid "%d table"
 msgid_plural "%d tables"
 msgstr[0] "%d میز"
 
-#: cafe-core/includes/Core/Requirements.php:101
+#: cafe-core/includes/Core/Requirements.php:124
 msgid "%s"
 msgstr "%s"
 
@@ -113,7 +113,7 @@ msgstr "%s"
 msgid "%s (copy)"
 msgstr "%s (رونوشت)"
 
-#: cafe-core/includes/Integrations/WooCommerce.php:350
+#: cafe-core/includes/Integrations/WooCommerce.php:356
 #: cafe-core/includes/Orders/OrderSummary.php:105
 #: cafe-core/includes/Orders/PlaceOrder.php:240
 msgid "%s fee"
@@ -234,8 +234,8 @@ msgstr "برچسب دسترس‌پذیر"
 msgid "Actions"
 msgstr "عملیات"
 
-#: cafe-core/includes/Core/Requirements.php:116
-#: cafe-core/includes/Core/Requirements.php:121
+#: cafe-core/includes/Core/Requirements.php:139
+#: cafe-core/includes/Core/Requirements.php:144
 #: cafe-core/includes/Menu/CategoryTaxonomy.php:424
 #: cafe-core/includes/Products/ProductMetaBoxes.php:306
 #: cafe-core/templates/admin/option-groups.php:85
@@ -379,7 +379,7 @@ msgstr "به سفارش اضافه شد"
 msgid "Adding…"
 msgstr "در حال افزودن…"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:455
+#: cafe-core/includes/Products/ProductMetaBoxes.php:497
 msgid "Additional images"
 msgstr "تصاویر بیشتر"
 
@@ -421,16 +421,16 @@ msgstr "ترازبندی"
 msgid "All"
 msgstr "همه"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:745
+#: cafe-core/includes/Products/ProductMetaBoxes.php:792
 msgid "All availability"
 msgstr "همه زمان‌ها"
 
 #: cafe-core/includes/Menu/CategoryTaxonomy.php:59
-#: cafe-core/includes/Products/ProductMetaBoxes.php:731
+#: cafe-core/includes/Products/ProductMetaBoxes.php:778
 msgid "All categories"
 msgstr "همه دسته‌ها"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:754
+#: cafe-core/includes/Products/ProductMetaBoxes.php:801
 msgid "All highlights"
 msgstr "همه برجسته‌ها"
 
@@ -454,7 +454,7 @@ msgstr "همه سفارش‌های فروشگاه"
 msgid "All tags"
 msgstr "همه برچسب‌ها"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:417
+#: cafe-core/includes/Products/ProductMetaBoxes.php:459
 #: cafe-core/templates/elementor/menu.php:89
 #: cafe-core/templates/menu.php:186
 msgid "Allergens"
@@ -464,7 +464,7 @@ msgstr "مواد حساسیت‌زا"
 msgid "Allergens & ingredients"
 msgstr "مواد حساسیت‌زا و ترکیبات"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:374
+#: cafe-core/includes/Products/ProductMetaBoxes.php:402
 msgid "Allow a note for the kitchen (sugar level, “less ice”…)"
 msgstr "اجازه یادداشت برای آشپزخانه (شکر، «یخ کمتر»…)"
 
@@ -542,7 +542,7 @@ msgid "Automatic sending is on but the WhatsApp phone number id is empty."
 msgstr "ارسال خودکار روشن است ولی شناسه شماره واتس‌اپ خالی است."
 
 #: cafe-core/includes/Products/ProductMetaBoxes.php:149
-#: cafe-core/includes/Products/ProductMetaBoxes.php:622
+#: cafe-core/includes/Products/ProductMetaBoxes.php:669
 msgid "Availability"
 msgstr "دسترسی"
 
@@ -583,7 +583,7 @@ msgstr "پس‌زمینه"
 msgid "Background photo"
 msgstr "عکس پس‌زمینه"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:364
+#: cafe-core/includes/Products/ProductMetaBoxes.php:392
 msgid "Badge"
 msgstr "نشان"
 
@@ -721,19 +721,19 @@ msgstr "Cafe Core فعال نمی‌شود"
 msgid "Cafe Core could not load part of itself, so a feature is missing: %s. Reinstall the plugin; if it persists, the list of missing classes in the admin notice is what support needs."
 msgstr "Cafe Core نتوانست بخشی از خودش را بارگذاری کند، بنابراین یک قابلیت غایب است: %s. افزونه را دوباره نصب کنید؛ اگر ادامه داشت، فهرست کلاس‌های غایب در اعلان پیشخوان همان چیزی است که پشتیبانی لازم دارد."
 
-#: cafe-core/includes/Core/Requirements.php:110
+#: cafe-core/includes/Core/Requirements.php:133
 msgid "Cafe Core database version"
 msgstr "نسخه پایگاه‌داده Cafe Core"
 
-#: cafe-core/includes/Core/Plugin.php:269
+#: cafe-core/includes/Core/Plugin.php:369
 msgid "Cafe Core is inactive:"
 msgstr "Cafe Core غیرفعال است:"
 
-#: cafe-core/includes/Core/Plugin.php:290
+#: cafe-core/includes/Core/Plugin.php:407
 msgid "Cafe Core is incomplete:"
 msgstr "Cafe Core ناقص است:"
 
-#: cafe-core/cafe-core.php:46
+#: cafe-core/cafe-core.php:47
 msgid "Cafe Core requires PHP %1$s or newer. This server runs PHP %2$s, so the plugin is inactive."
 msgstr "Cafe Core به PHP %1$s یا جدیدتر نیاز دارد. این سرور PHP %2$s اجرا می‌کند، بنابراین افزونه غیرفعال است."
 
@@ -763,7 +763,7 @@ msgstr "CafePress"
 msgid "CafePress dashboard"
 msgstr "پیشخوان CafePress"
 
-#: cafe-core/includes/Core/Plugin.php:308
+#: cafe-core/includes/Core/Plugin.php:425
 msgid "CafePress database error:"
 msgstr "خطای پایگاه‌داده CafePress:"
 
@@ -778,6 +778,10 @@ msgstr "راه‌اندازی CafePress"
 #: cafe-core/includes/Elementor/ElementorModule.php:139
 msgid "CafePress templates:"
 msgstr "قالب‌های CafePress:"
+
+#: cafe-core/includes/Core/Plugin.php:387
+msgid "CafePress theme was not activated."
+msgstr "قالب CafePress فعال نشد."
 
 #: cafe-core/includes/Elementor/DynamicTags/WhatsAppUrlTag.php:34
 msgid "CafePress: WhatsApp link"
@@ -827,7 +831,7 @@ msgstr "CafePress: شعار"
 msgid "Caffeine"
 msgstr "کافئین"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:390
+#: cafe-core/includes/Products/ProductMetaBoxes.php:432
 msgid "Caffeine (mg)"
 msgstr "کافئین (میلی‌گرم)"
 
@@ -844,7 +848,7 @@ msgstr "تماس با %s"
 msgid "Call to action"
 msgstr "فراخوان به اقدام"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:389
+#: cafe-core/includes/Products/ProductMetaBoxes.php:431
 msgid "Calories (kcal)"
 msgstr "کالری (کیلوکالری)"
 
@@ -980,12 +984,12 @@ msgstr "یک صفحه انتخاب کنید، یا پیوند را در تنظی
 msgid "Choose a target, and give a table code or a full site URL when the target asks for one."
 msgstr "یک مقصد انتخاب کنید، و وقتی مقصد کد میز یا نشانی کامل می‌خواهد آن را بدهید."
 
-#: cafe-core/includes/Products/PriceResolver.php:256
-#: cafe-core/includes/Products/PriceResolver.php:291
+#: cafe-core/includes/Products/PriceResolver.php:283
+#: cafe-core/includes/Products/PriceResolver.php:318
 msgid "Choose at least %2$d options for “%1$s”."
 msgstr "برای «%1$s» حداقل %2$d گزینه انتخاب کنید."
 
-#: cafe-core/includes/Products/PriceResolver.php:268
+#: cafe-core/includes/Products/PriceResolver.php:295
 msgid "Choose at most %2$d options for “%1$s”."
 msgstr "برای «%1$s» حداکثر %2$d گزینه انتخاب کنید."
 
@@ -1008,7 +1012,7 @@ msgstr "انتخاب لوگو"
 msgid "Choose one"
 msgstr "یکی را انتخاب کنید"
 
-#: cafe-core/includes/Products/PriceResolver.php:245
+#: cafe-core/includes/Products/PriceResolver.php:272
 msgid "Choose only one option for “%s”."
 msgstr "برای «%s» فقط یک گزینه انتخاب کنید."
 
@@ -1215,10 +1219,6 @@ msgstr "یک دسته منو در CafePress → دسته‌ها بسازید."
 msgid "Created automatically on activation."
 msgstr "هنگام فعال‌سازی خودکار ساخته می‌شود."
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:380
-msgid "Created automatically on first sale when left empty."
-msgstr "وقتی خالی باشد، در نخستین فروش خودکار ساخته می‌شود."
-
 #: cafe-core/includes/Core/Schema.php:84
 msgid "Currency display"
 msgstr "نمایش واحد پول"
@@ -1404,7 +1404,7 @@ msgstr "%d بار دانلود شد"
 msgid "Drinks"
 msgstr "نوشیدنی"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:847
+#: cafe-core/includes/Products/ProductMetaBoxes.php:894
 msgid "Duplicate"
 msgstr "تکثیر"
 
@@ -1449,7 +1449,7 @@ msgstr "تخم‌مرغ"
 msgid "Eighteen hours in the fridge, no sugar."
 msgstr "هجده ساعت در یخچال، بدون شکر."
 
-#: cafe-core/includes/Core/Requirements.php:120
+#: cafe-core/includes/Core/Requirements.php:143
 msgid "Elementor"
 msgstr "المنتور"
 
@@ -1594,7 +1594,7 @@ msgstr "ناموفق"
 msgid "Farvardin"
 msgstr "فروردین"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:392
+#: cafe-core/includes/Products/ProductMetaBoxes.php:434
 msgid "Fat (g)"
 msgstr "چربی (گرم)"
 
@@ -1602,12 +1602,12 @@ msgstr "چربی (گرم)"
 msgid "Favicon"
 msgstr "فاوآیکون"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:680
-#: cafe-core/includes/Products/ProductMetaBoxes.php:758
+#: cafe-core/includes/Products/ProductMetaBoxes.php:727
+#: cafe-core/includes/Products/ProductMetaBoxes.php:805
 msgid "Featured"
 msgstr "ویژه"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:476
+#: cafe-core/includes/Products/ProductMetaBoxes.php:518
 msgid "Featured / special offer"
 msgstr "ویژه / پیشنهاد ویژه"
 
@@ -1824,7 +1824,7 @@ msgstr "ارتفاع"
 msgid "Hello %s,"
 msgstr "سلام %s،"
 
-#: cafe-core/includes/Frontend/Menu.php:665
+#: cafe-core/includes/Frontend/Menu.php:678
 msgid "Hello! I would like to ask about “%s” from your menu."
 msgstr "سلام! می‌خواستم درباره «%s» از منوی شما بپرسم."
 
@@ -1853,7 +1853,7 @@ msgid "Highlight today"
 msgstr "برجسته‌کردن امروز"
 
 #: cafe-core/includes/Products/ProductMetaBoxes.php:94
-#: cafe-core/includes/Products/ProductMetaBoxes.php:623
+#: cafe-core/includes/Products/ProductMetaBoxes.php:670
 msgid "Highlights"
 msgstr "برجسته‌ها"
 
@@ -1928,7 +1928,7 @@ msgstr "شامل دسته‌های خالی"
 msgid "Information"
 msgstr "اطلاعات"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:427
+#: cafe-core/includes/Products/ProductMetaBoxes.php:469
 #: cafe-core/templates/menu.php:193
 msgid "Ingredients"
 msgstr "ترکیبات"
@@ -2133,7 +2133,7 @@ msgstr "برچسب پیوند"
 msgid "Link to the menu page"
 msgstr "پیوند به صفحه منو"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:378
+#: cafe-core/includes/Products/ProductMetaBoxes.php:406
 msgid "Linked WooCommerce product"
 msgstr "محصول ووکامرس متصل"
 
@@ -2337,7 +2337,7 @@ msgstr "گران‌ترین اول"
 
 #: cafe-core/includes/Core/Schema.php:275
 #: cafe-core/includes/Elementor/Widgets/Menu_Widget.php:100
-#: cafe-core/includes/Frontend/Menu.php:681
+#: cafe-core/includes/Frontend/Menu.php:694
 msgid "Most popular"
 msgstr "محبوب‌ترین"
 
@@ -2417,13 +2417,13 @@ msgstr "نام برچسب جدید"
 msgid "New time"
 msgstr "ساعت جدید"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:365
+#: cafe-core/includes/Products/ProductMetaBoxes.php:393
 msgid "New, Vegan, Seasonal…"
 msgstr "جدید، وگان، فصلی…"
 
 #: cafe-core/includes/Core/Schema.php:272
 #: cafe-core/includes/Elementor/Widgets/Menu_Widget.php:99
-#: cafe-core/includes/Frontend/Menu.php:678
+#: cafe-core/includes/Frontend/Menu.php:691
 msgid "Newest first"
 msgstr "جدیدترین اول"
 
@@ -2524,13 +2524,17 @@ msgstr "استثنای پیش‌رویی نیست."
 #: cafe-core/includes/Core/Schema.php:521
 #: cafe-core/includes/Elementor/Widgets/Hero.php:142
 #: cafe-core/includes/Menu/CategoryTaxonomy.php:219
+#: cafe-core/includes/Products/ProductMetaBoxes.php:408
 msgid "None"
 msgstr "هیچ‌کدام"
 
-#: cafe-core/includes/Core/Requirements.php:116
-#: cafe-core/includes/Core/Requirements.php:121
+#: cafe-core/includes/Core/Requirements.php:144
 msgid "Not active (optional)"
 msgstr "فعال نیست (اختیاری)"
+
+#: cafe-core/includes/Core/Requirements.php:139
+msgid "Not active (required)"
+msgstr "فعال نیست (الزامی است)"
 
 #: cafe-core/templates/admin/notifications.php:32
 msgid "Not sent"
@@ -2606,7 +2610,7 @@ msgstr "شماره"
 msgid "Numerals"
 msgstr "ارقام"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:385
+#: cafe-core/includes/Products/ProductMetaBoxes.php:427
 msgid "Nutrition (optional)"
 msgstr "ارزش غذایی (اختیاری)"
 
@@ -2623,7 +2627,7 @@ msgstr "خاموش"
 msgid "On hold"
 msgstr "در انتظار"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:759
+#: cafe-core/includes/Products/ProductMetaBoxes.php:806
 msgid "On sale"
 msgstr "حراج"
 
@@ -2631,7 +2635,7 @@ msgstr "حراج"
 msgid "One category"
 msgstr "یک دسته"
 
-#: cafe-core/includes/Products/PriceResolver.php:218
+#: cafe-core/includes/Products/PriceResolver.php:245
 msgid "One of the chosen options is not available for this item."
 msgstr "یکی از گزینه‌های انتخاب‌شده برای این آیتم موجود نیست."
 
@@ -2742,7 +2746,7 @@ msgstr "باز می‌شود"
 msgid "Opens at %s"
 msgstr "باز می‌شود ساعت %s"
 
-#: cafe-core/includes/Integrations/WooCommerce.php:285
+#: cafe-core/includes/Integrations/WooCommerce.php:291
 #: cafe-core/includes/Products/ProductMetaBoxes.php:303
 #: cafe-core/templates/admin/option-groups.php:83
 msgid "Option"
@@ -2785,7 +2789,7 @@ msgstr "اختیاری. خالی یعنی «بدون پایان»."
 msgid "Optional. When empty, the built-in honeypot and time trap are used instead."
 msgstr "اختیاری. وقتی خالی باشد، تله‌های ضدربات داخلی استفاده می‌شوند."
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:624
+#: cafe-core/includes/Products/ProductMetaBoxes.php:671
 #: cafe-core/templates/admin/option-groups.php:150
 msgid "Options"
 msgstr "گزینه‌ها"
@@ -2834,7 +2838,7 @@ msgstr "شماره سفارش"
 msgid "Order online"
 msgstr "سفارش آنلاین"
 
-#: cafe-core/includes/Integrations/WooCommerce.php:427
+#: cafe-core/includes/Integrations/WooCommerce.php:433
 #: cafe-core/includes/Orders/PlaceOrder.php:215
 msgid "Order received by the cafe."
 msgstr "سفارش توسط کافه دریافت شد."
@@ -2907,7 +2911,7 @@ msgstr "سفارش صاحب کافه"
 msgid "PHP %1$s or newer is required (current: %2$s)."
 msgstr "PHP %1$s یا جدیدتر لازم است (فعلی: %2$s)."
 
-#: cafe-core/includes/Core/Requirements.php:99
+#: cafe-core/includes/Core/Requirements.php:122
 msgid "PHP version"
 msgstr "نسخه PHP"
 
@@ -3029,7 +3033,7 @@ msgstr "لطفاً تاریخ را انتخاب کنید."
 msgid "Please choose a time."
 msgstr "لطفاً ساعت را انتخاب کنید."
 
-#: cafe-core/includes/Products/PriceResolver.php:280
+#: cafe-core/includes/Products/PriceResolver.php:307
 msgid "Please choose an option for “%s”."
 msgstr "لطفاً گزینه‌ای برای «%s» انتخاب کنید."
 
@@ -3058,13 +3062,13 @@ msgstr "لطفاً نام خود را بگویید."
 msgid "Points at"
 msgstr "اشاره به"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:470
-#: cafe-core/includes/Products/ProductMetaBoxes.php:676
-#: cafe-core/includes/Products/ProductMetaBoxes.php:757
+#: cafe-core/includes/Products/ProductMetaBoxes.php:512
+#: cafe-core/includes/Products/ProductMetaBoxes.php:723
+#: cafe-core/includes/Products/ProductMetaBoxes.php:804
 msgid "Popular"
 msgstr "محبوب"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:480
+#: cafe-core/includes/Products/ProductMetaBoxes.php:522
 msgid "Popular and featured items power the “Popular right now” and “Special offers” sections."
 msgstr "آیتم‌های محبوب و ویژه بخش‌های «محبوب الان» و «پیشنهادهای ویژه» را می‌سازند."
 
@@ -3103,7 +3107,7 @@ msgstr "صفحه قبل"
 #: cafe-core/includes/Elementor/Widgets/Menu_Widget.php:176
 #: cafe-core/includes/Elementor/Widgets/Price_List.php:95
 #: cafe-core/includes/Products/ProductMetaBoxes.php:123
-#: cafe-core/includes/Products/ProductMetaBoxes.php:621
+#: cafe-core/includes/Products/ProductMetaBoxes.php:668
 msgid "Price"
 msgstr "قیمت"
 
@@ -3116,12 +3120,12 @@ msgid "Price list"
 msgstr "فهرست قیمت"
 
 #: cafe-core/includes/Core/Schema.php:274
-#: cafe-core/includes/Frontend/Menu.php:680
+#: cafe-core/includes/Frontend/Menu.php:693
 msgid "Price: high to low"
 msgstr "قیمت: زیاد به کم"
 
 #: cafe-core/includes/Core/Schema.php:273
-#: cafe-core/includes/Frontend/Menu.php:679
+#: cafe-core/includes/Frontend/Menu.php:692
 msgid "Price: low to high"
 msgstr "قیمت: کم به زیاد"
 
@@ -3243,7 +3247,7 @@ msgid "Recipient"
 msgstr "گیرنده"
 
 #: cafe-core/includes/Core/Schema.php:271
-#: cafe-core/includes/Frontend/Menu.php:677
+#: cafe-core/includes/Frontend/Menu.php:690
 msgid "Recommended order"
 msgstr "ترتیب پیشنهادی"
 
@@ -3302,6 +3306,7 @@ msgstr "نیاز به تأیید دستی"
 msgid "Required"
 msgstr "اجباری"
 
+#: cafe-core/includes/Core/Plugin.php:388
 #: cafe-core/includes/Core/Schema.php:419
 msgid "Requires WooCommerce to be active."
 msgstr "نیازمند فعال بودن WooCommerce."
@@ -3808,7 +3813,7 @@ msgstr "متأسفیم، این آیتم الان موجود نیست."
 msgid "Sort by"
 msgstr "ترتیب بر اساس"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:368
+#: cafe-core/includes/Products/ProductMetaBoxes.php:396
 msgid "Sort order"
 msgstr "ترتیب نمایش"
 
@@ -3908,7 +3913,7 @@ msgstr "زیرعنوان"
 msgid "Subtotal"
 msgstr "جمع جزء"
 
-#: cafe-core/includes/Products/ProductMetaBoxes.php:391
+#: cafe-core/includes/Products/ProductMetaBoxes.php:433
 msgid "Sugar (g)"
 msgstr "قند (گرم)"
 
@@ -4197,6 +4202,10 @@ msgstr "تصویر روی این سرور رندر نشد."
 msgid "The line follows the site timezone and today’s special hours."
 msgstr "این خط از منطقه زمانی سایت و ساعات استثنایی امروز پیروی می‌کند."
 
+#: cafe-core/includes/Products/ProductMetaBoxes.php:422
+msgid "The linked published simple product provides the menu name, description, price, stock and image. CafePress categories, options and allergen details stay here."
+msgstr "نام، توضیح، قیمت، موجودی و تصویر منو از محصول سادهٔ منتشرشدهٔ پیوندشده گرفته می‌شود. دسته‌ها، گزینه‌ها و مواد حساسیت‌زای CafePress در همین‌جا تنظیم می‌شوند."
+
 #: cafe-core/includes/Elementor/Widgets/Order_Button.php:84
 msgid "The menu"
 msgstr "منو"
@@ -4299,7 +4308,7 @@ msgstr "این رویداد در تنظیمات اعلان خاموش است."
 msgid "This is a test from the CafePress notifications screen.\n\nIf you are reading it, the channel works."
 msgstr "این یک آزمایش از صفحه اعلان‌های CafePress است.\n\nاگر آن را می‌خوانید یعنی کانال کار می‌کند."
 
-#: cafe-core/includes/Products/PriceResolver.php:184
+#: cafe-core/includes/Products/PriceResolver.php:211
 msgid "This item has no options to choose from."
 msgstr "این آیتم گزینه‌ای برای انتخاب ندارد."
 
@@ -4352,7 +4361,7 @@ msgstr "کاشی‌ها"
 msgid "Time"
 msgstr "ساعت"
 
-#: cafe-core/includes/Core/Requirements.php:125
+#: cafe-core/includes/Core/Requirements.php:148
 msgid "Timezone"
 msgstr "منطقه زمانی"
 
@@ -4716,7 +4725,7 @@ msgstr "پنجره ۲"
 msgid "Wine, beer, and good water."
 msgstr "شراب، آبجو و آب خوب."
 
-#: cafe-core/includes/Core/Requirements.php:115
+#: cafe-core/includes/Core/Requirements.php:138
 msgid "WooCommerce"
 msgstr "ووکامرس"
 
@@ -4740,6 +4749,10 @@ msgstr "WooCommerce فعال نیست. مهمان‌ها می‌توانند م�
 msgid "WooCommerce is not active. The menu, QR codes and reservations keep working without it."
 msgstr "WooCommerce فعال نیست. منو، QR و رزروها بدون آن کار می‌کنند."
 
+#: cafe-core/includes/Core/Requirements.php:53
+msgid "WooCommerce must be installed and active to use CafePress."
+msgstr "برای استفاده از CafePress باید WooCommerce نصب و فعال باشد."
+
 #: cafe-core/includes/Core/Requirements.php:42
 msgid "WordPress %1$s or newer is required (current: %2$s)."
 msgstr "وردپرس %1$s یا جدیدتر لازم است (فعلی: %2$s)."
@@ -4752,7 +4765,7 @@ msgstr "وردپرس نتوانست پیام را به سرور ایمیل تح�
 msgid "WordPress mail is unavailable."
 msgstr "ایمیل وردپرس در دسترس نیست."
 
-#: cafe-core/includes/Core/Requirements.php:105
+#: cafe-core/includes/Core/Requirements.php:128
 msgid "WordPress version"
 msgstr "نسخه وردپرس"
 

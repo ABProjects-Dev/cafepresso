@@ -173,6 +173,10 @@ final class ProductMeta {
 				return Sanitizer::bool( $value ) ? 1 : 0;
 
 			case 'int':
+				if ( self::WC_PRODUCT_ID === $key ) {
+					return Sanitizer::int_range( $value, 0, PHP_INT_MAX, 0 );
+				}
+
 				return Sanitizer::int_range( $value, -999999, 999999, 0 );
 
 			case 'ids':
@@ -315,7 +319,79 @@ final class ProductMeta {
 	}
 
 	/**
-	 * Whether the product is currently purchasable at all.
+	 * Linked simple WooCommerce product, when a menu item uses one as its source.
+	 *
+	 * CafePress-generated mirror products point back to their menu item and are
+	 * deliberately excluded, so a menu item cannot link to its own mirror.
+	 *
+	 * @param int $post_id Menu item id.
+	 * @return object|null
+	 */
+	public static function linked_woocommerce_product( int $post_id ) {
+		if ( ! self::has_external_woocommerce_product( $post_id ) ) {
+			return null;
+		}
+
+		$product_id = (int) self::get( $post_id, self::WC_PRODUCT_ID, 0 );
+
+		return self::woocommerce_product_by_id( $product_id );
+	}
+
+	/**
+	 * Whether the menu item points to an external WooCommerce product, rather
+	 * than the hidden mirror CafePress created for its own checkout.
+	 *
+	 * @param int $post_id Menu item id.
+	 * @return bool
+	 */
+	public static function has_external_woocommerce_product( int $post_id ): bool {
+		$product_id = (int) self::get( $post_id, self::WC_PRODUCT_ID, 0 );
+
+		if ( $product_id <= 0 ) {
+			return false;
+		}
+
+		if ( function_exists( 'wc_get_product' ) ) {
+			$product = wc_get_product( $product_id );
+
+			if ( is_object( $product ) && method_exists( $product, 'get_meta' ) && (int) $product->get_meta( '_cp_menu_item_id', true ) === $post_id ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Published, simple WooCommerce product eligible for linking to the menu.
+	 *
+	 * @param int $product_id WooCommerce product id.
+	 * @return object|null
+	 */
+	public static function woocommerce_product_by_id( int $product_id ) {
+		if ( $product_id <= 0 || ! function_exists( 'wc_get_product' ) ) {
+			return null;
+		}
+
+		$product = wc_get_product( $product_id );
+
+		if ( ! is_object( $product ) || ! method_exists( $product, 'get_type' ) || 'simple' !== $product->get_type() ) {
+			return null;
+		}
+
+		if ( method_exists( $product, 'get_status' ) && 'publish' !== $product->get_status() ) {
+			return null;
+		}
+
+		if ( method_exists( $product, 'get_meta' ) && (int) $product->get_meta( '_cp_menu_item_id', true ) > 0 ) {
+			return null;
+		}
+
+		return $product;
+	}
+
+	/**
+	 * Whether a menu item is currently available, honoring linked shop stock.
 	 *
 	 * @param int $post_id Product id.
 	 * @return bool
@@ -325,6 +401,12 @@ final class ProductMeta {
 
 		if ( ! $post instanceof \WP_Post || ProductPostType::POST_TYPE !== $post->post_type ) {
 			return false;
+		}
+
+		if ( self::has_external_woocommerce_product( $post_id ) ) {
+			$product = self::linked_woocommerce_product( $post_id );
+
+			return null !== $product && ( ! method_exists( $product, 'is_in_stock' ) || $product->is_in_stock() );
 		}
 
 		$status = (string) self::get( $post_id, self::STOCK );

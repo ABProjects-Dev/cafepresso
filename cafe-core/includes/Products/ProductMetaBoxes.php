@@ -357,6 +357,34 @@ final class ProductMetaBoxes {
 		$sort    = (int) ProductMeta::get( $id, ProductMeta::SORT_ORDER, 0 );
 		$custom  = (bool) ProductMeta::get( $id, ProductMeta::CUSTOMIZABLE, true );
 		$wc_id   = (int) ProductMeta::get( $id, ProductMeta::WC_PRODUCT_ID, 0 );
+		$linked_products = function_exists( 'wc_get_products' )
+			? (array) wc_get_products(
+				array(
+					'type'    => 'simple',
+					'status'  => 'publish',
+					'limit'   => 200,
+					'orderby' => 'name',
+					'order'   => 'ASC',
+				)
+			)
+			: array();
+		$current_linked_product = ProductMeta::woocommerce_product_by_id( $wc_id );
+
+		if ( null !== $current_linked_product ) {
+			$current_linked_id = (int) $current_linked_product->get_id();
+			$listed_ids        = array();
+
+			foreach ( $linked_products as $listed_product ) {
+				if ( is_object( $listed_product ) && method_exists( $listed_product, 'get_id' ) ) {
+					$listed_ids[] = (int) $listed_product->get_id();
+				}
+			}
+
+			if ( ! in_array( $current_linked_id, $listed_ids, true ) ) {
+				array_unshift( $linked_products, $current_linked_product );
+			}
+		}
+
 		$nutrition = (array) ProductMeta::get( $id, ProductMeta::NUTRITION, array() );
 		?>
 		<div class="cafecore-grid-2">
@@ -376,8 +404,22 @@ final class ProductMetaBoxes {
 			</p>
 			<p>
 				<label for="cp-wc-product"><?php esc_html_e( 'Linked WooCommerce product', 'cafe-core' ); ?></label>
-				<input type="number" min="0" id="cp-wc-product" name="cp_wc_product_id" value="<?php echo esc_attr( (string) $wc_id ); ?>" class="small-text" />
-				<span class="description"><?php esc_html_e( 'Created automatically on first sale when left empty.', 'cafe-core' ); ?></span>
+				<select id="cp-wc-product" name="cp_wc_product_id">
+					<option value="0"><?php esc_html_e( 'None', 'cafe-core' ); ?></option>
+					<?php foreach ( $linked_products as $linked_product ) : ?>
+						<?php
+						if ( ! is_object( $linked_product ) || ! method_exists( $linked_product, 'get_id' ) || ! method_exists( $linked_product, 'get_name' ) ) {
+							continue;
+						}
+						$linked_id = (int) $linked_product->get_id();
+						if ( null === ProductMeta::woocommerce_product_by_id( $linked_id ) ) {
+							continue;
+						}
+						?>
+						<option value="<?php echo esc_attr( (string) $linked_id ); ?>" <?php selected( $wc_id, $linked_id ); ?>><?php echo esc_html( '#' . $linked_id . ' — ' . $linked_product->get_name() ); ?></option>
+					<?php endforeach; ?>
+				</select>
+				<span class="description"><?php esc_html_e( 'The linked published simple product provides the menu name, description, price, stock and image. CafePress categories, options and allergen details stay here.', 'cafe-core' ); ?></span>
 			</p>
 		</div>
 
@@ -512,7 +554,12 @@ final class ProductMetaBoxes {
 			return;
 		}
 
-		$groups = $this->read_groups();
+		$groups        = $this->read_groups();
+		$wc_product_id = Input::post_int( 'cp_wc_product_id', 0, PHP_INT_MAX, 0 );
+
+		if ( $wc_product_id > 0 && null === ProductMeta::woocommerce_product_by_id( $wc_product_id ) ) {
+			$wc_product_id = 0;
+		}
 
 		$values = array(
 			ProductMeta::PRICE         => Input::post_string( 'cp_price', '0' ),
@@ -526,7 +573,7 @@ final class ProductMetaBoxes {
 			ProductMeta::CUSTOMIZABLE  => Input::post_bool( 'cp_customizable' ),
 			ProductMeta::IS_POPULAR    => Input::post_bool( 'cp_is_popular' ),
 			ProductMeta::IS_FEATURED   => Input::post_bool( 'cp_is_featured' ),
-			ProductMeta::WC_PRODUCT_ID => Input::post_int( 'cp_wc_product_id', 0, PHP_INT_MAX, 0 ),
+			ProductMeta::WC_PRODUCT_ID => $wc_product_id,
 			ProductMeta::ALLERGENS     => (array) Input::post_array( 'cp_allergens' ),
 			ProductMeta::INGREDIENTS   => Input::post_textarea( 'cp_ingredients' ),
 			ProductMeta::NUTRITION     => (array) Input::post_array( 'cp_nutrition' ),

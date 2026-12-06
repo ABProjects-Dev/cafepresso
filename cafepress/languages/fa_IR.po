@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CafePress 1.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/ABProjects-Dev/cafepresso/issues\n"
-"PO-Revision-Date: 2026-12-05 15:33+0000\n"
+"PO-Revision-Date: 2026-12-06 11:17+0000\n"
 "Last-Translator: CafePress <hello@cafepresso.example>\n"
 "Language-Team: Persian <fa@li.org>\n"
 "Language: fa_IR\n"
@@ -30,7 +30,7 @@ msgstr "رنگ تأکید"
 msgid "Address"
 msgstr "نشانی"
 
-#: cafepress/inc/setup.php:85
+#: cafepress/inc/setup.php:127
 msgid "Appears beside blog posts."
 msgstr "کنار نوشته‌های وبلاگ نمایش داده می‌شود."
 
@@ -73,6 +73,10 @@ msgstr "CafePress"
 #: cafepress/inc/customizer.php:36
 msgid "CafePress design"
 msgstr "طراحی CafePress"
+
+#: cafepress/inc/setup.php:49
+msgid "CafePress requires WooCommerce to be installed and active. The previous theme has been restored."
+msgstr "برای استفاده از CafePress باید WooCommerce نصب و فعال باشد. قالب قبلی دوباره فعال شد."
 
 #: cafepress/inc/integrations/elementor.php:67
 msgid "CafePress widgets need Elementor 3.5 or newer. Please update Elementor."
@@ -135,11 +139,11 @@ msgstr "باز کردن زیرمنو"
 msgid "Footer"
 msgstr "پابرگ"
 
-#: cafepress/inc/setup.php:73
+#: cafepress/inc/setup.php:115
 msgid "Footer column"
 msgstr "ستون پابرگ"
 
-#: cafepress/inc/setup.php:46
+#: cafepress/inc/setup.php:88
 msgid "Footer menu"
 msgstr "منوی پابرگ"
 
@@ -262,7 +266,7 @@ msgstr "قیمت"
 msgid "Primary"
 msgstr "اصلی"
 
-#: cafepress/inc/setup.php:45
+#: cafepress/inc/setup.php:87
 msgid "Primary menu"
 msgstr "منوی اصلی"
 
@@ -317,11 +321,11 @@ msgstr "شکل و عرض"
 msgid "Show \"open now\" in the header"
 msgstr "نمایش «اکنون باز است» در سربرگ"
 
-#: cafepress/inc/setup.php:75
+#: cafepress/inc/setup.php:117
 msgid "Shown in the footer next to the cafe information."
 msgstr "در پابرگ کنار اطلاعات کافه نمایش داده می‌شود."
 
-#: cafepress/inc/setup.php:83
+#: cafepress/inc/setup.php:125
 msgid "Sidebar"
 msgstr "نوار کنار"
 
@@ -329,7 +333,7 @@ msgstr "نوار کنار"
 msgid "Skip to content"
 msgstr "رفتن به محتوا"
 
-#: cafepress/inc/setup.php:47
+#: cafepress/inc/setup.php:89
 msgid "Social links"
 msgstr "پیوندهای شبکه‌های اجتماعی"
 
