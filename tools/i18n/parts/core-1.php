@@ -1,8 +1,8 @@
 <?php
 /**
- * Persian translations, generated section of tools/i18n/fa-cafe-core.php.
+ * Persian translations, generated section of tools/i18n/fa-cafepresso.php.
  *
- * @package CafePress\Tools
+ * @package CafePresso\Tools
  */
 
 declare(strict_types=1);
@@ -293,7 +293,7 @@ return array(
 	'Last reservation (minutes before closing)' => 'آخرین رزرو (دقیقه قبل از بستن)',
 	'Stop taking reservations (minutes before closing)' => 'توقف رزرو (دقیقه قبل از بستن)',
 	'Extra preparation buffer (minutes)' => 'زمان آماده‌سازی اضافه (دقیقه)',
-	'Reservations are switched off in CafePress → Reservations settings.' => 'رزروها در CafePress → تنظیمات رزروها خاموش است.',
+	'Reservations are switched off in CafePresso → Reservations settings.' => 'رزروها در CafePresso → تنظیمات رزروها خاموش است.',
 	'Online reservations are switched off, so guests cannot book from the site. You can still add bookings here by phone.' => 'رزرو آنلاین خاموش است، پس مهمان‌ها نمی‌توانند از سایت رزرو کنند. هنوز می‌توانید اینجا رزرو تلفنی ثبت کنید.',
 	'Online reservations are turned off at the moment. Please call us and we will find you a table.' => 'رزرو آنلاین در حال حاضر خاموش است. لطفاً تماس بگیرید تا میزی پیدا کنیم.',
 	'Accept reservations' => 'پذیرش رزرو',

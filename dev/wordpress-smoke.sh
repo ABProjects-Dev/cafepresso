@@ -2,12 +2,9 @@
 #
 # WordPress smoke test.
 #
-# Boots a throwaway WordPress with SQLite and a small WooCommerce stand-in,
-# checks the dependency gate and linked product source, then asserts the things
-# a unit test cannot: that the plugin and theme activate correctly,
-# without a fatal, that the post types and taxonomies really exist, that the pages
-# are provisioned, that the theme's templates resolve, and that the public URLs
-# answer 200.
+# Boots a throwaway WordPress with SQLite, Hello Elementor and a small
+# WooCommerce stand-in, then asserts plugin activation, plugin-owned templates,
+# menu/product integration and public routes without CafePress's former theme.
 #
 # It is deliberately a *smoke* test: no browser, no JavaScript, no WooCommerce
 # checkout. Anything that needs a browser belongs in the L4 pass.
@@ -153,13 +150,33 @@ fi
 ok "WordPress present at $WP_DIR"
 
 # ---------------------------------------------------------------------------
-# 2. wp-config.php + install, with the plugin and theme linked in place so the
-#    test runs the working tree, not a copy.
+# 2. wp-config.php + install, with the plugin linked in place so the test runs
+#    the working tree, not a copy. Hello Elementor is fetched as the active theme.
 # ---------------------------------------------------------------------------
 section "Install"
 
-ln -sfn "$ROOT/cafe-core" "$WP_DIR/wp-content/plugins/cafe-core"
-ln -sfn "$ROOT/cafepress" "$WP_DIR/wp-content/themes/cafepress"
+ln -sfn "$ROOT/cafepresso" "$WP_DIR/wp-content/plugins/cafepresso"
+
+# This throwaway site may be reused from the old two-package smoke. Ensure its
+# retired theme is not left installed and accidentally masks a dependency.
+rm -rf "$WP_DIR/wp-content/themes/cafepress"
+
+HELLO_DIR="$WP_DIR/wp-content/themes/hello-elementor"
+if [ ! -f "$HELLO_DIR/style.css" ]; then
+	mkdir -p "$WP_DIR/wp-content/themes"
+	echo "  downloading Hello Elementor ..."
+	curl -fsSL "$WP_MIRROR/elementor/hello-theme/tar.gz/refs/heads/main" -o "$SMOKE_DIR/hello-elementor.tar.gz" || {
+		echo "Could not download Hello Elementor from codeload.github.com." >&2
+		exit 1
+	}
+	tar -xzf "$SMOKE_DIR/hello-elementor.tar.gz" -C "$SMOKE_DIR" || {
+		echo "Could not unpack Hello Elementor." >&2
+		exit 1
+	}
+	rm -rf "$HELLO_DIR"
+	mv "$SMOKE_DIR/hello-theme-main" "$HELLO_DIR"
+	rm -f "$SMOKE_DIR/hello-elementor.tar.gz"
+fi
 
 # A small WooCommerce stand-in exercises the dependency and linked-product API
 # without downloading or shipping WooCommerce into the smoke environment.
@@ -172,7 +189,7 @@ cat > "$WP_DIR/wp-content/plugins/woocommerce/woocommerce.php" <<'PHPEOF'
  */
 class WooCommerce {}
 
-class CafePress_Smoke_WC_Product {
+class CafePresso_Smoke_WC_Product {
 	public function get_id() { return 9001; }
 	public function get_type() { return 'simple'; }
 	public function get_status() { return 'publish'; }
@@ -189,11 +206,11 @@ class CafePress_Smoke_WC_Product {
 }
 
 function wc_get_product( $product_id ) {
-	return 9001 === (int) $product_id ? new CafePress_Smoke_WC_Product() : null;
+	return 9001 === (int) $product_id ? new CafePresso_Smoke_WC_Product() : null;
 }
 
 function wc_get_products( $args = array() ) {
-	return array( new CafePress_Smoke_WC_Product() );
+	return array( new CafePresso_Smoke_WC_Product() );
 }
 
 function get_woocommerce_currency() {
@@ -249,7 +266,7 @@ require getenv( 'SMOKE_WP_DIR' ) . '/wp-load.php';
 require ABSPATH . 'wp-admin/includes/upgrade.php';
 
 if ( ! is_blog_installed() ) {
-	$result = wp_install( 'CafePress smoke', 'admin', 'admin@example.test', true, '', 'smoke-pass' );
+	$result = wp_install( 'CafePresso smoke', 'admin', 'admin@example.test', true, '', 'smoke-pass' );
 	echo 'installed user_id=' . $result['user_id'] . "\n";
 } else {
 	echo "already installed\n";
@@ -302,17 +319,18 @@ $expect = static function ( string $label, bool $condition ) use ( &$failures, &
 require_once ABSPATH . 'wp-admin/includes/plugin.php';
 require_once ABSPATH . 'wp-admin/includes/theme.php';
 
-$blocked = activate_plugin( 'cafe-core/cafe-core.php' );
-$expect( 'cafe-core refuses activation without WooCommerce', is_wp_error( $blocked ) && ! is_plugin_active( 'cafe-core/cafe-core.php' ) );
+$blocked = activate_plugin( 'cafepresso/cafepresso.php' );
+$expect( 'CafePresso refuses activation without WooCommerce', is_wp_error( $blocked ) && ! is_plugin_active( 'cafepresso/cafepresso.php' ) );
 
 $woo_activated = activate_plugin( 'woocommerce/woocommerce.php' );
 $expect( 'WooCommerce dependency activates', null === $woo_activated || ! is_wp_error( $woo_activated ) );
 
-switch_theme( 'cafepress' );
-$expect( 'theme cafepress is active', 'cafepress' === get_stylesheet() );
+switch_theme( 'hello-elementor' );
+$expect( 'Hello Elementor is the active theme', 'hello-elementor' === get_stylesheet() );
+$expect( 'the retired CafePress theme is not installed', ! is_dir( WP_CONTENT_DIR . '/themes/cafepress' ) );
 
-$activated = activate_plugin( 'cafe-core/cafe-core.php' );
-$expect( 'cafe-core activates with WooCommerce', null === $activated || is_wp_error( $activated ) === false );
+$activated = activate_plugin( 'cafepresso/cafepresso.php' );
+$expect( 'CafePresso activates with WooCommerce under Hello Elementor', null === $activated || is_wp_error( $activated ) === false );
 
 do_action( 'init' );
 
@@ -324,57 +342,59 @@ $expect( 'option group post type is registered', post_type_exists( 'cp_option_gr
 // not exist is skipped silently by design, so the only way to notice is to ask
 // what was skipped. This is the assertion that catches the `Admin\Admin::class`
 // typo class of bug on a real site.
-$expect( 'every module in the boot list loaded', array() === \CafePress\CafeCore\Core\Diagnostics::problems() );
+$expect( 'every module in the boot list loaded', array() === \CafePresso\CafeCore\Core\Diagnostics::problems() );
 
 global $shortcode_tags;
 $expect( 'the front-end shortcodes are registered', isset( $shortcode_tags['cafecore_menu'], $shortcode_tags['cafecore_contact_form'], $shortcode_tags['cafecore_gallery'], $shortcode_tags['cafecore_order_tracking'] ) );
 $expect( 'the admin screens are registered', function_exists( 'cafecore_admin_menu' ) || has_action( 'admin_menu' ) );
 
 // The installer is the whole phase 7 story: run it against a real database.
-$report = \CafePress\CafeCore\Demo\Installer::install( 'coffee-shop' );
+$report = \CafePresso\CafeCore\Demo\Installer::install( 'coffee-shop' );
 $expect( 'the coffee-shop preset installs', is_array( $report ) );
 $expect( 'the preset created products', is_array( $report ) && $report['products']['created'] > 0 );
 $expect( 'the preset created tables', is_array( $report ) && $report['tables']['created'] > 0 );
 
-$second = \CafePress\CafeCore\Demo\Installer::install( 'coffee-shop' );
+$second = \CafePresso\CafeCore\Demo\Installer::install( 'coffee-shop' );
 $expect( 'installing twice creates no second menu', is_array( $second ) && 0 === $second['products']['created'] );
 
 $linked_menu_id = wp_insert_post(
 	array(
-		'post_type'   => \CafePress\CafeCore\Products\ProductPostType::POST_TYPE,
+		'post_type'   => \CafePresso\CafeCore\Products\ProductPostType::POST_TYPE,
 		'post_status' => 'publish',
 		'post_title'  => 'Local menu placeholder',
 	)
 );
-update_post_meta( $linked_menu_id, \CafePress\CafeCore\Products\ProductMeta::WC_PRODUCT_ID, 9001 );
-$linked_item  = \CafePress\CafeCore\Frontend\Menu::normalize( get_post( $linked_menu_id ) );
-$linked_price = \CafePress\CafeCore\Products\PriceResolver::base_price( $linked_menu_id );
+update_post_meta( $linked_menu_id, \CafePresso\CafeCore\Products\ProductMeta::WC_PRODUCT_ID, 9001 );
+$linked_item  = \CafePresso\CafeCore\Frontend\Menu::normalize( get_post( $linked_menu_id ) );
+$linked_price = \CafePresso\CafeCore\Products\PriceResolver::base_price( $linked_menu_id );
 $expect( 'linked menu uses WooCommerce product name', 'Live Woo product' === $linked_item['name'] );
 $expect( 'linked menu uses WooCommerce sale and regular prices', 3.5 === $linked_item['price'] && 4.5 === $linked_item['regular'] );
 $expect( 'linked menu availability follows WooCommerce stock', true === $linked_item['available'] );
 $expect( 'linked menu price resolver uses the WooCommerce price', 3.5 === $linked_price['price'] && true === $linked_price['on_sale'] );
 
-foreach ( \CafePress\CafeCore\Helpers\Pages::definitions() as $key => $definition ) {
+foreach ( \CafePresso\CafeCore\Helpers\Pages::definitions() as $key => $definition ) {
 	$expect(
 		'page "' . $key . '" has a URL',
-		'' !== \CafePress\CafeCore\Helpers\Pages::url( (string) $key ) || 'checkout' === $key
+		'' !== \CafePresso\CafeCore\Helpers\Pages::url( (string) $key ) || 'checkout' === $key
 	);
 }
 
-// The theme's own files have to resolve, which is what a broken child-theme
-// inheritance or a missing template part looks like.
-foreach ( array( 'header.php', 'footer.php', 'front-page.php', 'index.php' ) as $file ) {
-	$expect( 'theme has ' . $file, '' !== locate_template( $file ) );
+// Page wrappers now ship with the plugin and are selected by the plugin's
+// template_include filters, so a theme switch must not remove these routes.
+foreach ( array( 'page-menu.php', 'page-reservations.php', 'page-checkout.php' ) as $file ) {
+	$expect( 'plugin-owned template ' . $file, is_readable( CAFECORE_DIR . 'templates/' . $file ) );
 }
-
-foreach ( array( 'template-parts/header/actions.php', 'template-parts/sections/featured.php', 'template-parts/sections/hours.php', 'woocommerce/archive-product.php' ) as $part ) {
-	$expect( 'theme part ' . $part, '' !== locate_template( $part ) );
+$template_hooks = isset( $GLOBALS['wp_filter']['template_include']->callbacks ) ? $GLOBALS['wp_filter']['template_include']->callbacks : array();
+$plugin_template_registered = false;
+foreach ( $template_hooks as $callbacks ) {
+	foreach ( $callbacks as $entry ) {
+		$callback = $entry['function'];
+		if ( is_array( $callback ) && is_object( $callback[0] ) && $callback[0] instanceof \CafePresso\CafeCore\Frontend\Menu && 'template' === $callback[1] ) {
+			$plugin_template_registered = true;
+		}
+	}
 }
-
-// switch_theme() does not include the new theme's functions.php in this request,
-// so call it the way WordPress does and then check the callback it hooks.
-require_once get_stylesheet_directory() . '/inc/customizer.php';
-$expect( 'the theme hooks a customizer callback', false !== has_action( 'customize_register', 'cafepress_customize_register' ) );
+$expect( 'menu wrapper is registered independently of the active theme', $plugin_template_registered );
 
 // ---------------------------------------------------------------------------
 // Notifications (Phase 8): the parts that only fail on a real WordPress.
@@ -391,23 +411,23 @@ foreach ( array( 'notifications_log', 'reservations', 'tables', 'qr_codes', 'spe
 	$expect( "table {$suffix} exists", '' === (string) $wpdb->last_error );
 }
 
-$expect( 'the retry cron is scheduled', false !== wp_next_scheduled( \CafePress\CafeCore\Core\Cron::RETRY_NOTIFICATIONS ) );
-$expect( 'the log cleanup cron is scheduled', false !== wp_next_scheduled( \CafePress\CafeCore\Core\Cron::CLEANUP_LOGS ) );
+$expect( 'the retry cron is scheduled', false !== wp_next_scheduled( \CafePresso\CafeCore\Core\Cron::RETRY_NOTIFICATIONS ) );
+$expect( 'the log cleanup cron is scheduled', false !== wp_next_scheduled( \CafePresso\CafeCore\Core\Cron::CLEANUP_LOGS ) );
 $schedules = wp_get_schedules();
 $expect( 'the five-minute schedule is registered', isset( $schedules['cafecore_five_minutes'] ) && 300 === (int) $schedules['cafecore_five_minutes']['interval'] );
 
-$health = \CafePress\CafeCore\Notifications\Channels\AdminChannel::pending();
+$health = \CafePresso\CafeCore\Notifications\Channels\AdminChannel::pending();
 $expect( 'the admin notice channel answers', is_array( $health ) );
 
 // A dispatch with no configured provider must not throw, must log, and must send
 // nothing: this is the "cafe with no SMS account" case.
-$queued_before = count( (array) get_option( \CafePress\CafeCore\Notifications\Retry::OPTION, array() ) );
+$queued_before = count( (array) get_option( \CafePresso\CafeCore\Notifications\Retry::OPTION, array() ) );
 $log_table     = $wpdb->prefix . 'cafecore_notifications_log';
 $rows_before   = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$log_table}" );
-$results       = ( new \CafePress\CafeCore\Notifications\Dispatcher() )->dispatch(
-	new \CafePress\CafeCore\Notifications\Event(
+$results       = ( new \CafePresso\CafeCore\Notifications\Dispatcher() )->dispatch(
+	new \CafePresso\CafeCore\Notifications\Event(
 		'test',
-		\CafePress\CafeCore\Notifications\Event::AUDIENCE_ADMIN,
+		\CafePresso\CafeCore\Notifications\Event::AUDIENCE_ADMIN,
 		'Smoke test',
 		'Smoke test body',
 		array( 'email' => get_option( 'admin_email' ) )
@@ -432,10 +452,10 @@ $expect( 'a refused event writes no log row', $rows_before === (int) $wpdb->get_
 
 $log_table = $wpdb->prefix . 'cafecore_notifications_log';
 $before    = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$log_table}" );
-$enabled   = ( new \CafePress\CafeCore\Notifications\Dispatcher() )->dispatch(
-	new \CafePress\CafeCore\Notifications\Event(
+$enabled   = ( new \CafePresso\CafeCore\Notifications\Dispatcher() )->dispatch(
+	new \CafePresso\CafeCore\Notifications\Event(
 		'contact_message',
-		\CafePress\CafeCore\Notifications\Event::AUDIENCE_ADMIN,
+		\CafePresso\CafeCore\Notifications\Event::AUDIENCE_ADMIN,
 		'Smoke contact',
 		'Smoke contact body',
 		array( 'email' => get_option( 'admin_email' ) )
@@ -502,7 +522,7 @@ flush_rewrite_rules( false );
 // front page and a "200" there would prove nothing. `?page_id=` is what WordPress
 // itself links to on a fresh install, so that is what gets requested.
 foreach ( array( 'menu', 'reservations', 'gallery', 'contact', 'tracking' ) as $key ) {
-	$url = \CafePress\CafeCore\Helpers\Pages::url( (string) $key );
+	$url = \CafePresso\CafeCore\Helpers\Pages::url( (string) $key );
 	echo ( '' !== $url ? 'URL ' . $key . ' ' . $url : 'URL ' . $key . ' MISSING' ) . "\n";
 }
 
@@ -597,9 +617,9 @@ fi
 kill "$SERVER_PID" 2>/dev/null || true
 trap - EXIT
 
-# Removing WooCommerce after activation must not leave either CafePress
-# component enabled. Use separate requests so the PHP process does not retain
-# WooCommerce's already-loaded classes after deactivation.
+# Removing WooCommerce after activation deactivates only the plugin; the
+# independent Hello Elementor theme remains active. Use a new request so the
+# process does not retain WooCommerce's already-loaded classes.
 cat > "$SMOKE_DIR/deactivate-woocommerce.php" <<'PHPEOF'
 <?php
 require getenv( 'SMOKE_WP_DIR' ) . '/wp-load.php';
@@ -613,18 +633,18 @@ cat > "$SMOKE_DIR/check-required-deactivation.php" <<'PHPEOF'
 require getenv( 'SMOKE_WP_DIR' ) . '/wp-load.php';
 require_once ABSPATH . 'wp-admin/includes/plugin.php';
 do_action( 'admin_init' );
-$theme_active  = 'cafepress' === get_stylesheet();
-$plugin_active = is_plugin_active( 'cafe-core/cafe-core.php' );
-echo 'theme_active=' . ( $theme_active ? 'yes' : 'no' ) . "\n";
+$hello_active  = 'hello-elementor' === get_stylesheet();
+$plugin_active = is_plugin_active( 'cafepresso/cafepresso.php' );
+echo 'hello_active=' . ( $hello_active ? 'yes' : 'no' ) . "\n";
 echo 'plugin_active=' . ( $plugin_active ? 'yes' : 'no' ) . "\n";
-exit( $theme_active || $plugin_active ? 1 : 0 );
+exit( ! $hello_active || $plugin_active ? 1 : 0 );
 PHPEOF
 
 if SMOKE_WP_DIR="$WP_DIR" "$PHP_BIN" "$SMOKE_DIR/deactivate-woocommerce.php" >/dev/null 2>&1 \
 	&& SMOKE_WP_DIR="$WP_DIR" "$PHP_BIN" "$SMOKE_DIR/check-required-deactivation.php" >"$SMOKE_DIR/dependency.out" 2>&1; then
-	ok "deactivating WooCommerce deactivates Cafe Core and restores another theme"
+	ok "deactivating WooCommerce deactivates CafePresso while Hello Elementor stays active"
 else
-	bad "deactivating WooCommerce deactivates Cafe Core and restores another theme"
+	bad "deactivating WooCommerce deactivates CafePresso while Hello Elementor stays active"
 	cat "$SMOKE_DIR/dependency.out" 2>/dev/null || true
 fi
 

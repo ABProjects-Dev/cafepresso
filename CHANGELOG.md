@@ -4,14 +4,38 @@ All notable changes to this project are documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.0.0] — 2026-12-06
+
+CafePresso becomes a standalone café-management plugin; the CafePress theme is retired.
+
+### Changed
+- Move the plugin entry point to `cafepresso/cafepresso.php` and adopt the
+  public plugin name and text domain `CafePresso` / `cafepresso`.
+- Remove the CafePress theme from the repository and release artifacts. Plugin
+  pages, menu templates, design tokens, Elementor widgets, translations and
+  release tooling now ship from the standalone plugin; Hello Elementor or another
+  WordPress theme supplies site-wide presentation.
+- Preserve the legacy `cafecore_`, `cp_`, and `_cp_` database, option, post and
+  capability identifiers so existing café data remains available after upgrade.
+- Replace the two-package release process with one `cafepresso-2.0.0.zip`.
+
+### Migration notes
+- Deactivate the old Cafe Core plugin before activating CafePresso 2.0.0. Back up
+  files and database first; keep WooCommerce active.
+- WordPress keeps the old CafePress Customizer data in its inactive
+  `theme_mods_cafepress` option, but the standalone plugin does not apply it.
+  Recreate site-wide design in Hello Elementor/Elementor or another active theme.
+
+## [1.2.0] — 2026-12-06
+
+WooCommerce-backed menu products and a hard WooCommerce activation requirement.
 
 ### Added
-- Link a CafePress menu entry to a published, simple WooCommerce product. The
-  linked product supplies its name, description, price, stock and image; CafePress
+- Link a CafePresso menu entry to a published, simple WooCommerce product. The
+  linked product supplies its name, description, price, stock and image; CafePresso
   categories, option groups and allergen details remain editable on the menu entry.
-- Require active WooCommerce to activate Cafe Core or CafePress; restore the
-  previous theme/deactivate Cafe Core if that dependency is removed.
+- Require active WooCommerce to activate the Cafe Core plugin or CafePress
+  theme; restore the previous theme/deactivate Cafe Core if that dependency is removed.
 
 ### Fixed
 - Demo installer now reads existing option-group presets as `WP_Post` objects.
@@ -22,7 +46,7 @@ Persian translation, complete, plus the three silent bugs that kept it from
 loading. No database changes; both packages must be updated together.
 
 ### Added
-- **Persian (`fa_IR`) translation, complete:** 1156 strings in `cafe-core` and
+- **Persian (`fa_IR`) translation, complete:** 1156 strings in `cafepresso` and
   93 in the theme — 1249 in total, including all 13 plural entries and the 11
   contextual ones. Persian declares `nplurals=1`; the Jalali calendar,
   Toman/Rial and café-facing wording are used throughout.
@@ -33,7 +57,7 @@ loading. No database changes; both packages must be updated together.
   positional style, newlines and literal `%` against its source. Wired into
   `tools/qa.sh` and CI, alongside a staleness check on the committed `.po`.
 - `docs/translation.md` — coverage, the file-naming rule, and the known gaps.
-- `cafe-core/tests/unit/I18nTest.php` — 10 tests pinning the catalogue, the
+- `cafepresso/tests/unit/I18nTest.php` — 10 tests pinning the catalogue, the
   plugin/theme file naming, the MO header offsets and the checker's rules.
 
 ### Fixed
@@ -43,7 +67,7 @@ loading. No database changes; both packages must be updated together.
   poisoned before the catalogue was registered. The domain is now registered and
   loaded during boot, before the first `__()` call.
 - **The plugin catalogue was named like a theme's.** WordPress looks for
-  `cafe-core-{locale}.mo` in a plugin and `{locale}.mo` in a theme; the wrong
+  `cafepresso-{locale}.mo` in a plugin and `{locale}.mo` in a theme; the wrong
   name fails silently and leaves the site English.
 - **The MO writer produced files WordPress rejected.** A hash address of `0`
   made WordPress compute a negative directory length, refuse the file and fall
@@ -56,7 +80,7 @@ First public release. Two installable archives, built from the tagged commit:
 
 | Artifact | Contents |
 |---|---|
-| `cafe-core-1.0.0.zip` | companion plugin (184 tracked files, `tests/` excluded) |
+| `cafepresso-1.0.0.zip` | companion plugin (184 tracked files, `tests/` excluded) |
 | `cafepress-1.0.0.zip` | theme (47 tracked files) |
 | `SHA256SUMS.txt`, `MANIFEST.txt` | checksums and build provenance |
 
@@ -94,7 +118,7 @@ First public release. Two installable archives, built from the tagged commit:
   the product code is 7.4-safe via `Str::contains`, the tests were not. Worse,
   `tools/check-standards.php` skips `/tests/` entirely, so the interpreter floor
   was never enforced on the code the 7.4 matrix job executes. The tests now use
-  `Str::contains`, and the standards gate audits `cafe-core/tests` and
+  `Str::contains`, and the standards gate audits `cafepresso/tests` and
   `tools/run-tests.php` for the `php74` rules (verified by re-introducing the call).
 - **jsdom job.** `npm install --no-save jsdom` floated to jsdom 31, whose `engines`
   is `^22.22 || ^24.15 || >=26`; it cannot install on Node 20. jsdom is now a pinned
@@ -110,7 +134,7 @@ First public release. Two installable archives, built from the tagged commit:
 - **`Admin` and `Frontend` were never loaded, so every front-end shortcode was
   dead.** `Plugin::boot_modules()` wrote its first six entries as fully qualified
   class names and its last two as `Admin\Admin::class` / `Frontend\Frontend::class`.
-  The file lives in `namespace CafePress\CafeCore\Core`, so those two resolve to
+  The file lives in `namespace CafePressoo\CafeCore\Core`, so those two resolve to
   `…\Core\Admin\Admin` and `…\Core\Frontend\Frontend` — classes that do not
   exist. `class_exists()` said no and boot skipped them without a word: **no admin
   screens, and a visitor to the contact page saw the literal text
@@ -131,7 +155,7 @@ First public release. Two installable archives, built from the tagged commit:
   the site admin address.
 
 ### Added — Phase 9 follow-up
-- `cafe-core/includes/Core/Diagnostics.php` — records every module that could not be
+- `cafepresso/includes/Core/Diagnostics.php` — records every module that could not be
   loaded: a `WP_DEBUG` log line, an admin notice naming the missing classes, an
   option for support, and `problems()` for tests and the smoke harness. A skipped
   module used to be completely silent, which is how the bug above survived six
@@ -215,7 +239,7 @@ First public release. Two installable archives, built from the tagged commit:
 - **The public cart endpoint had no throttle** while every other public writer did.
   40 writes / 5 minutes per hashed address, checked before any cart work.
 - **The shared JS shipped an API to nowhere.** `window.cafecore.api` posted to
-  `cafe-core/v1/…`, a namespace the plugin never registers, and `Assets.php` even
+  `cafepresso/v1/…`, a namespace the plugin never registers, and `Assets.php` even
   handed it a `wp_rest` nonce. Nothing called it yet; it was removed, together with
   the misleading `restUrl`/`nonce` localisation and the architecture doc's promise
   of `X-WP-Nonce` on endpoints that do not exist.
@@ -231,7 +255,7 @@ First public release. Two installable archives, built from the tagged commit:
 
 ### Added — Phase 5: Reservations
 - **Tables** (`Reservations\TableRepository`, `Admin\TablesPage`,
-  `templates/admin/tables.php`, `CafePress → Tables`): name, short code, seats
+  `templates/admin/tables.php`, `CafePresso → Tables`): name, short code, seats
   (1–50), zone, ordering, on/off. The code is derived from the name when left
   empty; a duplicate code is refused with a message instead of a silent overwrite.
   Deleting a table keeps its bookings and clears their table reference.
@@ -422,7 +446,7 @@ First public release. Two installable archives, built from the tagged commit:
   that walks the same code path, so the admin screen's numbers cannot drift from the
   button's behaviour.
 - **Demo content screen** (`Admin\DemoPage`, `templates/admin/demo.php`,
-  `CafePress → Demo content`): one card per preset showing exactly what would be
+  `CafePresso → Demo content`): one card per preset showing exactly what would be
   created (counted by a dry run), what was installed last, and the full report of the
   last run.
 - **Wizard's last step asks for a preset** (`none` is the default): a fresh install can
@@ -695,7 +719,7 @@ First public release. Two installable archives, built from the tagged commit:
 - `tools/lint-php.sh`, `tools/run-tests.php`, `tools/check-standards.php`:
   dependency-free verification tooling (lint, PHPUnit-compatible test runner,
   static audit for escaping/nonce/SQL/i18n/PHP-7.4 violations).
-- Project skeleton: `cafepress/`, `cafe-core/` module folders, `dev/`, `tools/`.
+- Project skeleton: `cafepress/`, `cafepresso/` module folders, `dev/`, `tools/`.
 
 ### Verified
 - `bash tools/lint-php.sh` → `OK: 2 files linted, 0 errors` (PHP 8.5.13 via

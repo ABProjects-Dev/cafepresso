@@ -1,8 +1,8 @@
 <?php
 /**
- * Persian translations, generated section of tools/i18n/fa-cafe-core.php.
+ * Persian translations, generated section of tools/i18n/fa-cafepresso.php.
  *
- * @package CafePress\Tools
+ * @package CafePresso\Tools
  */
 
 declare(strict_types=1);
@@ -17,7 +17,7 @@ return array(
 	'System status' => 'وضعیت سیستم',
 	'PHP version' => 'نسخه PHP',
 	'WordPress version' => 'نسخه وردپرس',
-	'Cafe Core database version' => 'نسخه پایگاه‌داده Cafe Core',
+	'CafePresso database version' => 'نسخه پایگاه‌داده CafePresso',
 	'Modules' => 'ماژول‌ها',
 	'Not active (optional)' => 'فعال نیست (اختیاری)',
 	'Elementor' => 'المنتور',
@@ -169,15 +169,15 @@ return array(
 	'Open the menu' => 'باز کردن منو',
 	'Cafe menu' => 'منوی کافه',
 	'Digital menu' => 'منوی دیجیتال',
-	'Create a menu category in CafePress → Categories.' => 'یک دسته منو در CafePress → دسته‌ها بسازید.',
-	'Add products in CafePress → Menu products.' => 'محصولات را در CafePress → محصولات منو اضافه کنید.',
-	'Add some content in CafePress, then come back.' => 'مقداری محتوا در CafePress اضافه کنید، بعد برگردید.',
+	'Create a menu category in CafePresso → Categories.' => 'یک دسته منو در CafePresso → دسته‌ها بسازید.',
+	'Add products in CafePresso → Menu products.' => 'محصولات را در CafePresso → محصولات منو اضافه کنید.',
+	'Add some content in CafePresso, then come back.' => 'مقداری محتوا در CafePresso اضافه کنید، بعد برگردید.',
 	'Categories and products are edited with the native WordPress screens, so search, sorting, bulk editing and SEO plugins keep working.' => 'دسته‌ها و محصولات با صفحه‌های استاندارد وردپرس ویرایش می‌شوند، تا جستجو، مرتب‌سازی، ویرایش گروهی و افزونه‌های SEO کار کنند.',
-	'CafePress' => 'CafePress',
-	'CafePress templates:' => 'قالب‌های CafePress:',
-	'CafePress settings' => 'تنظیمات CafePress',
-	'CafePress setup' => 'راه‌اندازی CafePress',
-	'CafePress dashboard' => 'پیشخوان CafePress',
+	'CafePresso' => 'CafePresso',
+	'CafePresso templates:' => 'قالب‌های CafePresso:',
+	'CafePresso settings' => 'تنظیمات CafePresso',
+	'CafePresso setup' => 'راه‌اندازی CafePresso',
+	'CafePresso dashboard' => 'پیشخوان CafePresso',
 	'Roast & Co.' => 'رست اند کو',
 	'Slow coffee, fast mornings' => 'قهوه آرام، صبح‌های سریع',
 	'Nine tables, one menu, no hurry' => 'نه میز، یک منو، بدون عجله',
@@ -287,12 +287,12 @@ return array(
 	'The PHP mbstring extension is required.' => 'افزونه mbstring در PHP لازم است.',
 	'PHP %1$s or newer is required (current: %2$s).' => 'PHP %1$s یا جدیدتر لازم است (فعلی: %2$s).',
 	'WordPress %1$s or newer is required (current: %2$s).' => 'وردپرس %1$s یا جدیدتر لازم است (فعلی: %2$s).',
-	'Cafe Core requires PHP %1$s or newer. This server runs PHP %2$s, so the plugin is inactive.' => 'Cafe Core به PHP %1$s یا جدیدتر نیاز دارد. این سرور PHP %2$s اجرا می‌کند، بنابراین افزونه غیرفعال است.',
-	'Cafe Core is inactive:' => 'Cafe Core غیرفعال است:',
-	'Cafe Core is incomplete:' => 'Cafe Core ناقص است:',
-	'Cafe Core could not load part of itself, so a feature is missing: %s. Reinstall the plugin; if it persists, the list of missing classes in the admin notice is what support needs.' => 'Cafe Core نتوانست بخشی از خودش را بارگذاری کند، بنابراین یک قابلیت غایب است: %s. افزونه را دوباره نصب کنید؛ اگر ادامه داشت، فهرست کلاس‌های غایب در اعلان پیشخوان همان چیزی است که پشتیبانی لازم دارد.',
-	'Cafe Core cannot be activated' => 'Cafe Core فعال نمی‌شود',
-	'CafePress database error:' => 'خطای پایگاه‌داده CafePress:',
+	'CafePresso requires PHP %1$s or newer. This server runs PHP %2$s, so the plugin is inactive.' => 'CafePresso به PHP %1$s یا جدیدتر نیاز دارد. این سرور PHP %2$s اجرا می‌کند، بنابراین افزونه غیرفعال است.',
+	'CafePresso is inactive:' => 'CafePresso غیرفعال است:',
+	'CafePresso is incomplete:' => 'CafePresso ناقص است:',
+	'CafePresso could not load part of itself, so a feature is missing: %s. Reinstall the plugin; if it persists, the list of missing classes in the admin notice is what support needs.' => 'CafePresso نتوانست بخشی از خودش را بارگذاری کند، بنابراین یک قابلیت غایب است: %s. افزونه را دوباره نصب کنید؛ اگر ادامه داشت، فهرست کلاس‌های غایب در اعلان پیشخوان همان چیزی است که پشتیبانی لازم دارد.',
+	'CafePresso cannot be activated' => 'CafePresso فعال نمی‌شود',
+	'CafePresso database error:' => 'خطای پایگاه‌داده CafePresso:',
 	'Next page' => 'صفحه بعد',
 	'Previous page' => 'صفحه قبل',
 	'Next ›' => 'بعدی ›',
@@ -307,8 +307,8 @@ return array(
 	'Uploaded to this product' => 'بارگذاری‌شده برای این محصول',
 	'Business card' => 'کارت ویزیت',
 	'Call to action' => 'فراخوان به اقدام',
-	'Add your profiles in CafePress → Business info → Social.' => 'نمایه‌های خود را در CafePress → اطلاعات کسب‌وکار → شبکه‌های اجتماعی اضافه کنید.',
-	'Add your address or coordinates in CafePress → Business info.' => 'نشانی یا مختصات خود را در CafePress → اطلاعات کسب‌وکار اضافه کنید.',
+	'Add your profiles in CafePresso → Business info → Social.' => 'نمایه‌های خود را در CafePresso → اطلاعات کسب‌وکار → شبکه‌های اجتماعی اضافه کنید.',
+	'Add your address or coordinates in CafePresso → Business info.' => 'نشانی یا مختصات خود را در CafePresso → اطلاعات کسب‌وکار اضافه کنید.',
 	'Any public map URL (Neshan, Google Maps, Balad…). Opened in a new tab.' => 'هر نشانی نقشه عمومی (نشان، گوگل‌مپ، بلد…). در تب جدید باز می‌شود.',
 	'Used for the map link and structured data. Optional.' => 'برای پیوند نقشه و داده ساختاریافته استفاده می‌شود. اختیاری.',
 	'Used by the menu page and the QR codes. Leave empty to use the site logo.' => 'توسط صفحه منو و کدهای QR استفاده می‌شود. برای استفاده از لوگوی سایت خالی بگذارید.',

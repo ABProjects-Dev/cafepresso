@@ -1,4 +1,4 @@
-# CafePress – User Guide (site owner)
+# CafePresso – User Guide (site owner)
 
 > For the shop owner, not the developer. Everything here is done from the
 > WordPress admin, in Persian (RTL) by default.
@@ -7,20 +7,19 @@
 
 ## 1. First steps after install
 
-1. Activate **Cafe Core**, then the **CafePress** theme.
-2. The setup wizard opens: enter the café name, logo, phone, WhatsApp number,
-   colours, opening hours, then pick a demo (optional).
+1. Activate **CafePresso**. Choose Hello Elementor or another theme; CafePresso is a plugin, not a theme.
+2. Run the setup wizard: enter café details, contact information and opening hours. Set site-wide colors and layout in Hello Elementor/Elementor; demo content is optional.
 3. The **menu page** is created for you on activation. Open it and check it looks
-   right (`CafePress → Settings → Digital menu` controls layout, page size and
+   right (`CafePresso → Settings → Digital menu` controls layout, page size and
    search/category bar).
-4. Open `CafePress → QR codes`, create a code named "Menu", download the PNG and
+4. Open `CafePresso → QR codes`, create a code named "Menu", download the PNG and
    print it.
 
 ---
 
 ## 2. The admin menu
 
-`CafePress` in the sidebar contains 14 screens:
+`CafePresso` in the sidebar contains 14 screens:
 
 | Screen | What you do there |
 |---|---|
@@ -43,7 +42,7 @@
 
 ## 3. Adding a product
 
-1. `CafePress → Menu Products → Add New`.
+1. `CafePresso → Menu Products → Add New`.
 2. Title, short description, full description, main image, gallery.
 3. Pick a **Category** (required) and tags (optional).
 4. **Pricing**: base price; optionally a sale price with a start/end date. The
@@ -61,7 +60,7 @@ deltas. Quantity and options are always re-checked on the server.
 
 ## 4. The public menu
 
-1. `CafePress → Settings → Digital menu`: choose the layout (grid or list), how
+1. `CafePresso → Settings → Digital menu`: choose the layout (grid or list), how
    many items per page (4–96), the default sort, and whether the search box and
    the category bar are shown.
 2. Open the menu page (created for you, or any page with `[cafecore_menu]`).
@@ -75,7 +74,7 @@ deltas. Quantity and options are always re-checked on the server.
 
 ## 4.1 QR codes
 
-* **Menu QR** — `CafePress → QR codes → New code`, name it ("Menu – entrance"),
+* **Menu QR** — `CafePresso → QR codes → New code`, name it ("Menu – entrance"),
   leave the target on *Digital menu*, save, then download **PNG** (social, quick
   print) or **SVG** (professional printing).
 * **Table QR** — choose *A table* and type the table code. Scanning it opens the
@@ -85,7 +84,7 @@ deltas. Quantity and options are always re-checked on the server.
   You never reprint a sticker because of a rename.
 * Editing a code changes its name and target but **not its link**.
 * Download counts are shown per code, and the PNG/SVG use the colours and error
-  level from `CafePress → Settings → QR codes`.
+  level from `CafePresso → Settings → QR codes`.
 * An unknown or deleted token shows a 404 rather than silently opening the home
   page, so a misprinted sheet is noticed instead of hidden.
 
@@ -94,26 +93,28 @@ deltas. Quantity and options are always re-checked on the server.
 ## 5. Online ordering (needs WooCommerce)
 
 1. Install/activate WooCommerce and enable ordering in
-   `CafePress → Settings → Orders`.
+   `CafePresso → Settings → Orders`.
 2. Choose allowed service types: dine-in, pickup, delivery (with fee and
    minimum order). The minimum order applies to pickup and delivery only — a
    guest sitting at a table can always order a single espresso.
-3. Each menu product is linked to a WooCommerce product automatically the first
-   time you publish it; the shop copy is hidden from the catalogue so guests shop
-   from the menu, not from a second menu. Price, name and stock changes reach it;
-   description edits do not force a re-sync.
+3. In the CafePresso menu-item editor, choose a **published simple WooCommerce
+   product** in the linked-product field and save. Linking is selective; publishing
+   a menu item does not import every shop product or create a hidden mirror. The
+   linked product supplies its name, description, price, stock and image, while
+   CafePresso keeps the menu category, options and allergen details. Variable
+   WooCommerce products are not supported in this release.
 4. Every item card on the menu gets **Add to order**. Guests pick their options,
    and the price is always recalculated on the server — the browser never sends
    an amount, so a stale page or a tampered form cannot change what is charged.
 5. The order page (`/order`) shows the lines, the chosen service and one form: a
    name and a phone number. Delivery needs an address; nothing else is required.
-6. Orders appear in **WooCommerce → Orders** *and* in `CafePress → Orders` with
+6. Orders appear in **WooCommerce → Orders** *and* in `CafePresso → Orders` with
    café statuses: *received → preparing → ready → completed / cancelled*. The
    Orders screen shows only open work by default, with one button per next step,
    and each row prints an invoice (browser print / save as PDF) that contains the
    exact plain text a receipt printer or WhatsApp message would use.
 7. **Pay at counter** is available out of the box. Online payments need a
-   WooCommerce payment gateway plugin (Iranian or international) — Cafe Core does
+   WooCommerce payment gateway plugin (Iranian or international) — CafePresso does
    not store card data and ships no keys.
 8. **WhatsApp ordering** sends a prefilled message with the order summary. It is
    a *message*, not a system order: nothing is saved until the shop confirms. It
@@ -124,14 +125,14 @@ deltas. Quantity and options are always re-checked on the server.
 
 ## 6. Reservations
 
-1. `CafePress → Tables`: add tables with capacity (optional — you can run
+1. `CafePresso → Tables`: add tables with capacity (optional — you can run
    reservations without table selection).
-2. `CafePress → Settings → Reservations`: slot length, max party size, how far
+2. `CafePresso → Settings → Reservations`: slot length, max party size, how far
    ahead guests may book, minimum notice, auto-confirm or manual approval, daily
    capacity, closed weekdays.
-3. `CafePress → Opening Hours`: guests can only book inside open hours.
+3. `CafePresso → Opening Hours`: guests can only book inside open hours.
 4. Guests submit name, phone, date, time, party size (and table if enabled).
-5. `CafePress → Reservations` is a day sheet: one row per time, one column per
+5. `CafePresso → Reservations` is a day sheet: one row per time, one column per
    table. A booking sits in the column of the table it holds and stays there for
    the whole turn (a 90-minute turn means a 18:00 booking occupies the table until
    19:30, so the next guest cannot be seated into it). The `Seats` column shows
@@ -154,7 +155,7 @@ deltas. Quantity and options are always re-checked on the server.
 11. The system refuses double bookings for the same table and time, and also
     enforces the seats-per-slot cap — even under simultaneous requests.
 
-**Running without tables.** You may leave `CafePress → Tables` empty. Reservations
+**Running without tables.** You may leave `CafePresso → Tables` empty. Reservations
 then work in *capacity-only* mode: the seats-per-slot cap is the only limit and
 bookings appear in the *Unassigned* column of the day sheet for you to seat at the
 door. Add tables whenever you are ready; nothing is lost.
@@ -164,35 +165,27 @@ door. Add tables whenever you are ready; nothing is lost.
 ## 7. Gallery & contact messages
 
 * Gallery items are grouped by category and can be reordered.
-* Contact form submissions are stored in `CafePress → Messages` and emailed to
+* Contact form submissions are stored in `CafePresso → Messages` and emailed to
   the addresses in *Settings → Notifications*. Each message can be marked handled.
 
 ---
 
 ## 8. Appearance
 
-`Appearance → Customize → CafePress`: logo, favicon, primary/accent/background
-colours, font pair, header/footer layout, card radius, button style, container
-width, mobile options. Colour pairs shipped by the three demos meet WCAG AA.
+CafePresso does not add a theme Customizer panel. Set the site-wide logo, fonts,
+colors, header/footer and container width in the active theme or Elementor. The
+plugin's own menu and forms have accessible component styles that work with
+Hello Elementor and other themes. Demo presets populate CafePresso business/menu
+data; they do not install a theme or create a full theme homepage.
 
-**If you change the primary colour yourself, check it before you go live.** The
-shipped terracotta (`#A3592B`) reaches 5.2:1 against white text, which is the
-accessibility minimum for small text. A light orange or a pastel will not, and the
-result is a menu that older customers cannot read. Two quick rules:
-
-* put your colour and `#FFFFFF` into any contrast checker — the score must be
-  **4.5 or higher**;
-* text on a photo needs a dark overlay behind it, whatever the colour is.
-
-The plugin's own screens are audited automatically on every build
-(`tools/check-contrast.php`); a colour *you* pick is your call, which is exactly
-why the live preview is worth a look on a phone screen in daylight.
-
+**If you choose custom colors, check contrast before going live.** Text should
+reach at least 4.5:1 against its background; focus indicators should remain
+visible. Text on a photo needs a dark overlay behind it.
 ---
 
 ## 9. Demos
 
-`CafePress → Dashboard → Demos`: *Minimal Cafe*, *Dark Coffee*, *Modern Cafe*.
+`CafePresso → Dashboard → Demos`: *Minimal Cafe*, *Dark Coffee*, *Modern Cafe*.
 Import is step-by-step, resumable, and **idempotent** — importing twice updates
 the previously imported items instead of duplicating them. Nothing that already
 exists on your site is replaced silently; you are shown what will be created.
@@ -211,10 +204,10 @@ exists on your site is replaced silently; you are shown what will be created.
 
 ## 11. FAQ
 
-**Do I need WooCommerce?** Yes. Install and activate WooCommerce before activating Cafe Core or the CafePress theme. Menu items can link to published simple WooCommerce products; CafePress-specific categories and options stay on the menu entry.
+**Do I need WooCommerce?** Yes. Install and activate WooCommerce before activating CafePresso. Menu items can link to published simple WooCommerce products; CafePresso-specific categories and options stay on the menu entry.
 **Do I need Elementor?** No — templates and shortcodes work; Elementor is only
-for drag-and-drop page building with the 18 CafePress widgets.
-**Why do my prices show without decimals?** Currency formatting follows your active WooCommerce currency and the CafePress display settings.
+for drag-and-drop page building with the 18 CafePresso widgets.
+**Why do my prices show without decimals?** Currency formatting follows your active WooCommerce currency and the CafePresso display settings.
 **Persian digits everywhere?** `Settings → General → Numeral system`. Inputs stay
 in Latin digits on purpose so numbers remain valid.
 **Reservations in the wrong time?** Set the site timezone in

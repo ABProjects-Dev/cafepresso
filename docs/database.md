@@ -1,7 +1,7 @@
-# CafePress – Database & Data Model
+# CafePresso – Database & Data Model
 
 > Part of the Phase 0 deliverable. Every table here is created by
-> `CafePress\CafeCore\Core\Migrator` and versioned through the option
+> `CafePresso\CafeCore\Core\Migrator` and versioned through the option
 > `cafecore_db_version`.
 
 ---
@@ -95,7 +95,7 @@ Attached to `cp_menu_item`. Public, REST, `rewrite => ['slug' => 'menu-category'
 Two layers:
 
 * **Preset**: CPT `cp_option_group` (private, `public => false`, `show_ui => false`
-  — it has no screen of its own, it is edited through *CafePress → Add-ons &
+  — it has no screen of its own, it is edited through *CafePresso → Add-ons &
   options*, `supports => title` only),
   meta `_cp_options` = ordered array of
   `{ id, label, price_delta, is_default, is_active, sku_suffix }`,
@@ -291,7 +291,7 @@ orders:       enabled, service_dine_in, service_pickup, service_delivery, delive
               min_order, prep_buffer, thank_you_note, invoice_footer
 notifications:channels{admin,email,sms,whatsapp}, events{...}, sms{provider,api_key,line},
               email{from_name, from_email, admin_recipients[]}, whatsapp{number, business_api{token,phone_id}}
-appearance:   (theme-facing) primary, accent, surface, radius, font_pair, container_width
+appearance:   no active CafePresso settings section; legacy appearance was controlled by the removed theme
 advanced:     rate_limits, cache_bust, keep_settings_on_uninstall
 ```
 

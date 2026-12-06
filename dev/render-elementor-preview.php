@@ -12,7 +12,7 @@
  * Usage:  php dev/render-elementor-preview.php [output-dir]
  *         (default: dev/elementor-preview)
  *
- * @package CafePress\DevTools
+ * @package CafePresso\DevTools
  */
 
 declare(strict_types=1);
@@ -20,12 +20,12 @@ declare(strict_types=1);
 $root = dirname( __DIR__ );
 
 // `require_once`: tools/check-accessibility.php renders the previews in-process.
-require_once $root . '/cafe-core/tests/bootstrap.php';
+require_once $root . '/cafepresso/tests/bootstrap.php';
 
-use CafePress\CafeCore\Core\Settings;
-use CafePress\CafeCore\Elementor\ElementorSupport;
-use CafePress\CafeCore\Options\SpecialHours;
-use CafePress\CafeCore\Products\ProductMeta;
+use CafePresso\CafeCore\Core\Settings;
+use CafePresso\CafeCore\Elementor\ElementorSupport;
+use CafePresso\CafeCore\Options\SpecialHours;
+use CafePresso\CafeCore\Products\ProductMeta;
 
 $output = $argv[1] ?? $root . '/dev/elementor-preview';
 
@@ -236,9 +236,9 @@ foreach ( ElementorSupport::widget_classes() as $class ) {
 
 $body = '<div class="preview-page">' . implode( "\n", $sections ) . '</div>';
 
-$css = (string) file_get_contents( $root . '/cafe-core/assets/css/frontend.css' )
+$css = (string) file_get_contents( $root . '/cafepresso/assets/css/frontend.css' )
 	. "\n"
-	. (string) file_get_contents( $root . '/cafe-core/assets/css/elementor.css' )
+	. (string) file_get_contents( $root . '/cafepresso/assets/css/elementor.css' )
 	. <<<'CSS'
 
 body { margin: 0; background: #f7f3ee; color: #2b211b; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -249,11 +249,11 @@ CSS;
 
 $html = '<!doctype html><html lang="en"><head><meta charset="utf-8">'
 	. '<meta name="viewport" content="width=device-width, initial-scale=1">'
-	. '<title>CafePress widgets</title>'
+	. '<title>CafePresso widgets</title>'
 	. '<style>' . $css . '</style></head><body>' . $body . '</body></html>';
 
 file_put_contents( $output . '/widgets.html', $html );
-file_put_contents( $output . '/frontend.css', (string) file_get_contents( $root . '/cafe-core/assets/css/frontend.css' ) );
-file_put_contents( $output . '/elementor.css', (string) file_get_contents( $root . '/cafe-core/assets/css/elementor.css' ) );
+file_put_contents( $output . '/frontend.css', (string) file_get_contents( $root . '/cafepresso/assets/css/frontend.css' ) );
+file_put_contents( $output . '/elementor.css', (string) file_get_contents( $root . '/cafepresso/assets/css/elementor.css' ) );
 
 printf( "Wrote %s/widgets.html (%d widgets, %d bytes)\n", $output, count( $sections ), strlen( $html ) );

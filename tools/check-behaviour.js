@@ -106,7 +106,7 @@ function dom(html, files, globals) {
 	}
 
 	files.forEach((file) => {
-		const code = fs.readFileSync(path.join(ROOT, 'cafe-core/assets/js', file), 'utf8');
+		const code = fs.readFileSync(path.join(ROOT, 'cafepresso/assets/js', file), 'utf8');
 		doc.window.eval(code);
 	});
 
@@ -324,7 +324,7 @@ async function checkBooking() {
  * Run
  * ---------------------------------------------------------------------- */
 
-console.log('CafePress behaviour pass (jsdom)');
+console.log('CafePresso behaviour pass (jsdom)');
 
 try {
 	require.resolve('jsdom');

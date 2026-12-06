@@ -12,7 +12,7 @@
  *
  * The output is a development artifact and must not be shipped in the ZIP.
  *
- * @package CafePress\DevTools
+ * @package CafePresso\DevTools
  */
 
 declare(strict_types=1);
@@ -20,11 +20,11 @@ declare(strict_types=1);
 $root = dirname( __DIR__ );
 
 // `require_once`: tools/check-accessibility.php renders this same preview in-process.
-require_once $root . '/cafe-core/tests/bootstrap.php';
+require_once $root . '/cafepresso/tests/bootstrap.php';
 
-use CafePress\CafeCore\Core\Settings;
-use CafePress\CafeCore\Frontend\Menu;
-use CafePress\CafeCore\Products\ProductMeta;
+use CafePresso\CafeCore\Core\Settings;
+use CafePresso\CafeCore\Frontend\Menu;
+use CafePresso\CafeCore\Products\ProductMeta;
 
 $output = $argv[1] ?? $root . '/dev/menu-preview';
 
@@ -230,9 +230,9 @@ $html = $menu->render();
  * Write the standalone page.
  * ---------------------------------------------------------------------- */
 
-$css = (string) file_get_contents( $root . '/cafe-core/assets/css/frontend.css' );
-$js  = (string) file_get_contents( $root . '/cafe-core/assets/js/frontend.js' );
-$app = (string) file_get_contents( $root . '/cafe-core/assets/js/menu.js' );
+$css = (string) file_get_contents( $root . '/cafepresso/assets/css/frontend.css' );
+$js  = (string) file_get_contents( $root . '/cafepresso/assets/js/frontend.js' );
+$app = (string) file_get_contents( $root . '/cafepresso/assets/js/menu.js' );
 
 file_put_contents( $output . '/frontend.css', $css );
 file_put_contents( $output . '/frontend.js', $js );
@@ -241,7 +241,7 @@ file_put_contents( $output . '/menu.js', $app );
 $page = "<!doctype html>\n"
 	. "<html lang=\"en\" dir=\"ltr\">\n<head>\n<meta charset=\"utf-8\">\n"
 	. "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
-	. "<title>Menu preview — CafePress</title>\n"
+	. "<title>Menu preview — CafePresso</title>\n"
 	. "<link rel=\"stylesheet\" href=\"frontend.css\">\n"
 	. "<style>body{margin:0;padding:24px;font:16px/1.5 system-ui,sans-serif;background:#faf7f2;color:#2b211b}"
 	. ".cp-shell{max-width:1100px;margin:0 auto}.cp-note{max-width:1100px;margin:0 auto 16px;padding:12px 16px;"

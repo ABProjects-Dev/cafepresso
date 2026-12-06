@@ -23,7 +23,7 @@
  * Usage:  php tools/check-responsive.php [--verbose] [--json] [--self-test]
  * Exit code: 0 clean, 1 findings.
  *
- * @package CafePress\DevTools
+ * @package CafePresso\DevTools
  */
 
 declare(strict_types=1);
@@ -243,7 +243,7 @@ if ( in_array( '--self-test', $argv, true ) ) {
 $findings = array();
 $files    = array();
 
-foreach ( array( 'cafepress/assets/css', 'cafe-core/assets/css' ) as $dir ) {
+foreach ( array( 'cafepresso/assets/css' ) as $dir ) {
 	foreach ( (array) glob( $root . '/' . $dir . '/*.css' ) as $file ) {
 		$files[] = $file;
 	}
