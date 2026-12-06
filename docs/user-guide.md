@@ -98,10 +98,12 @@ deltas. Quantity and options are always re-checked on the server.
 2. Choose allowed service types: dine-in, pickup, delivery (with fee and
    minimum order). The minimum order applies to pickup and delivery only — a
    guest sitting at a table can always order a single espresso.
-3. Each menu product is linked to a WooCommerce product automatically the first
-   time you publish it; the shop copy is hidden from the catalogue so guests shop
-   from the menu, not from a second menu. Price, name and stock changes reach it;
-   description edits do not force a re-sync.
+3. In the CafePress menu-item editor, choose a **published simple WooCommerce
+   product** in the linked-product field and save. Linking is selective; publishing
+   a menu item does not import every shop product or create a hidden mirror. The
+   linked product supplies its name, description, price, stock and image, while
+   CafePress keeps the menu category, options and allergen details. Variable
+   WooCommerce products are not supported in this release.
 4. Every item card on the menu gets **Add to order**. Guests pick their options,
    and the price is always recalculated on the server — the browser never sends
    an amount, so a stale page or a tampered form cannot change what is charged.

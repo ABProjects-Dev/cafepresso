@@ -84,8 +84,9 @@ dev/           dev-only WordPress bootstrap for integration tests
   phone required, cafe order statuses (received → preparing → ready → done), a
   kitchen orders screen and a printable invoice that doubles as the WhatsApp
   message. Online ordering and menu product pricing are powered by WooCommerce.
-* Nothing is faked: menu pages, QR codes, orders and reservations appear in the
-  admin menu with an explicit "scheduled for phase N" panel until they ship.
+* Menu, QR codes, WooCommerce-backed ordering and reservations are implemented
+  in Cafe Core; optional or future surfaces remain explicitly labelled rather
+  than presented as working features.
 
 ## Verify the repository
 

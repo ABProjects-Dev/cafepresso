@@ -6,6 +6,32 @@
 
 ---
 
+## Current completion status — CafePress 1.2.0
+
+This section supersedes older phase snapshots below where they conflict. The 1.2.0
+source and installable packages are released; all implementation phases are complete.
+
+Latest local verification (2026-12-05, after the release, PHP 8.5.13):
+
+| Gate | Result |
+|---|---|
+| `tools/qa.sh` | 259 PHP files linted; standards 209 files / 0 findings; 1253 Persian strings; 427 unit tests / 2883 assertions; accessibility 0 findings; 30 contrast pairs pass; responsive audit passes; jsdom behaviour 19/19 pass |
+| `dev/wordpress-smoke.sh` | WordPress 6.7 + SQLite; 18 smoke checks pass, including WooCommerce activation guard and linked-product name/price/stock behavior |
+| Package build | 17 version/archive structure checks passed when preparing 1.2.0; these are packaging checks, not the test suite |
+
+Still unverified or blocked: real-browser visual/RTL and screen-reader review; the full
+manual security checklist (concurrent HTTP reservation race, live rate-limit and
+malicious upload checks); production WooCommerce/Elementor and payment integrations;
+real SMTP/SMS/WhatsApp provider delivery; and the complete cross-version/database
+compatibility matrix. These need a browser/staging environment, actual plugin versions,
+or merchant credentials not available in this workspace. The translation catalog is
+complete and automated checks pass, but independent Persian editorial review is not
+recorded.
+
+The v1.2.0 GitHub Release has direct ZIP download links in its notes, and the ZIPs
+are tracked under `release/`; GitHub's release-asset upload endpoint returned EOF, so
+they are not attached as native Release assets yet.
+
 ## 1. How to verify anything in this repo
 
 The sandbox has no system PHP, so PHP runs through WebAssembly:
@@ -174,14 +200,23 @@ Legend: ✅ done & verified · 🟡 in progress · ⬜ not started
 search, sort, pagination, detail dialog), pure-PHP QR encoder, PNG/SVG downloads
 and the stable `?cafecore_qr={token}` 302. The menu page is provisioned on
 activation with its companion template. Preview a menu look without WordPress:
-`php dev/render-menu-preview.php`. Not done here: real-WordPress integration
-smoke (`dev/wordpress-smoke.sh` is still a stub) and browser automation; the menu
-was driven through jsdom instead.
+`php dev/render-menu-preview.php`. The WordPress integration smoke is now implemented
+and has passed (18 checks on WordPress 6.7 + SQLite); browser automation and visual
+review remain outstanding.
 
-### Phase 4 — WooCommerce integration  ✅ done
-Shipped: `Integrations\ProductBridge` (menu item ⇄ hidden shop product, meta
-`_cp_wc_product_id` / `_cp_menu_item_id`, SKU `CP-{id}`, category map through
-`_cp_wc_category_id`, re-sync only when money/name/stock changed);
+### Phase 4 — WooCommerce integration  ✅ implemented; real-plugin checkout unverified
+Cafe Core requires WooCommerce and a CafePress menu item can be explicitly linked
+to a published **simple** WooCommerce product. The linked product supplies its
+name, description, price, stock and image; CafePress retains categories, option
+groups and allergen details. This is selective linking, not automatic import or
+creation of hidden mirror products. Variable products are not supported.
+
+The local integration smoke uses a controlled WooCommerce stand-in and verifies
+the dependency guard plus linked name/price/stock behavior; it does not prove real
+WooCommerce checkout, gateway, or order lifecycle interoperability.
+
+Shipped: `Integrations\ProductBridge` (menu item ⇄ linked WooCommerce product,
+`_cp_wc_product_id` / `_cp_menu_item_id`);
 `Integrations\WooCommerce` (cart item data, line-item meta, delivery fee,
 checkout guard, status registration, post-checkout handoff);
 `Orders\CartLine` + `Orders\Cart` (server-priced, session-backed cart);
@@ -257,9 +292,9 @@ Deliberately **not** done in this phase:
 - No REST endpoints yet (`includes/REST/` is still empty); the screens post to
   `admin-post.php` and the public form to `admin-post.php` with a nonce.
 - No reminder for guests who forgot; no "table ready" flow.
-- Still not exercised against a live WordPress install (`dev/wordpress-smoke.sh`
-  is still a stub): the SQL shapes were designed around the test fake, not
-  against MySQL, and the race path is unit-tested rather than curl-tested.
+- The current WordPress + SQLite smoke passes, but SQL behavior against MySQL and
+  the race path under concurrent HTTP requests have not been verified; this remains
+  a staging/manual check.
 
 ### Phase 6 — Elementor  ✅ done
 | Item | Status | Files |
@@ -412,22 +447,21 @@ Deliberately **not** done in this phase:
   covered by unit tests against a `wp_mail()`/`wp_remote_request()` stub, and the
   live provider handshake remains a Phase 9 checklist item.
 
-### Phase 9 — QA  ✅ done (with one honest gap)
-| Item | Status | Evidence |
+### Phase 9 — QA  ✅ automated gates pass; real-world checks remain
+| Item | Status | Latest evidence |
 |---|---|---|
-| Full lint | ✅ | `OK: 244 files linted, 0 errors` |
-| Standards audit | ✅ | `OK: 208 files, 5 rule groups, 0 findings` |
-| Unit suite | ✅ | `410 passed, 0 failed, 2812 assertions` (24 files) |
-| Accessibility audit (new tool) | ✅ | `9 screens, 10 stylesheets, 0 findings` + `--self-test` fires 9 rules |
-| Contrast audit (new tool) | ✅ | `30 colour pairs meet WCAG 2.1 AA` |
-| Responsive audit (new tool) | ✅ | `3176 declarations, nothing forces a 320px viewport wider` + `--self-test` |
-| Behaviour pass (new, jsdom) | ✅ | `19 passed, 0 failed` on the real `menu.js` / `reservations.js` |
-| QA runner | ✅ | `tools/qa.sh` — all seven gates in order |
-| CI matrix | ✅ **green** | `.github/workflows/qa.yml` (PHP 7.4/8.1/8.3/8.5 + jsdom + WP smoke); runs `47531561624` / `47531654158` |
-| WordPress integration smoke | ✅ **run** | `dev/wordpress-smoke.sh`: WP 6.7 + SQLite fetched from codeload.github.com, installed with `wp_install()`. `Smoke result: 17 passed, 0 failed` (47 PHP assertions). Found three product defects that every other gate had missed — see `docs/testing.md` §Phase 9 |
-| RTL visual review | 🟡 static only | 0 physical-direction declarations outside `rtl.css`; no browser render |
-| Real browser / Playwright | ⬜ | Playwright CDN blocked in sandbox |
-| Real SMTP / SMS / WhatsApp | ⬜ | merchant credentials required |
+| Full lint | ✅ | `OK: 259 files linted, 0 errors` (2026-12-05) |
+| Standards audit | ✅ | `209 files, 5 rule groups, 0 findings` |
+| Unit suite | ✅ | `427 passed, 0 failed, 2883 assertions` |
+| Translation audit | ✅ | 1253 strings, complete and current |
+| Accessibility / contrast / responsive audits | ✅ | 9 screens / 0 findings; 30 pairs pass; 3186 declarations, no forced overflow at 320px |
+| Behaviour pass (jsdom) | ✅ | 19 passed, 0 failed |
+| WordPress integration smoke | ✅ | WordPress 6.7 + SQLite; `Smoke result: 18 passed, 0 failed` |
+| CI matrix | ✅ historical | PHP 7.4/8.1/8.3/8.5, jsdom and WordPress smoke previously green; not rerun in this turn |
+| Real browser / visual RTL / screen reader | ⬜ | Needs browser and human review; jsdom does not prove visual layout |
+| Production WC/Elementor/provider integrations | ⬜ | Needs real plugin versions and merchant/provider accounts |
+| Manual security checklist | 🟡 partial | concurrent HTTP race, live rate limit, malicious image upload still require staging |
+| Full compatibility matrix | ⬜ | WP/WC/Elementor/MySQL/MariaDB combinations not all exercised |
 
 Shipped: four executable audits (`tools/check-accessibility.php`,
 `tools/check-contrast.php`, `tools/check-responsive.php`,
@@ -454,19 +488,14 @@ The QA pass found and fixed seven defects rather than decorating the build:
 7. **The shared JS advertised a REST API that does not exist** (`cafecore.api` +
    a `wp_rest` nonce for a namespace the plugin never registers). Removed.
 
-Deliberately **not** claimed:
-- ~~The CI workflow has never run.~~ It now has, and it earned its keep: the first
-  runs failed on the PHP 7.4 job (`str_contains` in tests) and the jsdom job
-  (unpinned dependency needing Node ≥ 22.22). Both are fixed and all six jobs are
-  green. Details in `docs/testing.md` §4.
-- `dev/wordpress-smoke.sh` has never completed. It was extended, syntax-checked,
-  and its preflight exercised — which is where it stops in this sandbox.
-- No page was rendered in a real browser here. jsdom proves logic, not layout.
-- Contrast is asserted on the *token pairs the product uses*, not on colours a site
-  owner picks later.
+The table above is the current status. Historical CI and phase notes remain below
+as evidence of earlier runs; they should not be read as the current gate counts.
 
-### Phase 10 — Release
-⬜ pending: .pot regeneration, ZIP build script, changelog, versioning, final docs.
+### Phase 10 — Release ✅ done for 1.2.0
+Version metadata, changelog, Persian release notes, reproducible installable ZIPs,
+checksums, manifest, tag `v1.2.0` and GitHub Release are published. The ZIPs are
+linked in the release notes but are not native GitHub Release assets because the
+upload endpoint returned EOF. See the current completion status above.
 
 ---
 

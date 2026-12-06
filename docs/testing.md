@@ -6,6 +6,22 @@
 
 ---
 
+## Current verification status — 2026-12-05
+
+This addendum supersedes older "not executed yet" snapshots below when they
+conflict. After the user requested completion of remaining work, `tools/qa.sh`
+was run with jsdom installed: 259 PHP files linted, standards audit 209 files / 0
+findings, translations 1253/1253, unit suite 427 passed / 2883 assertions, the
+accessibility/contrast/responsive audits passed, and behaviour tests passed 19/19.
+The WordPress 6.7 + SQLite smoke also completed: 18 passed, 0 failed. CI was not
+triggered again during this follow-up.
+
+Still not executed: real browser screenshots/visual RTL and screen-reader checks;
+full manual security items (concurrent HTTP race, live contact-form rate limit,
+malicious upload); real WooCommerce/Elementor checkout/plugin interoperability;
+real provider delivery; and the complete platform compatibility matrix. These
+require a browser or staging instance, real plugin versions, or merchant credentials.
+
 ## 1. Test pyramid for this product
 
 | Level | Tool | Runs where | Scope |
@@ -452,7 +468,7 @@ real request, so it lives in the smoke harness.
 
 | Item | Why |
 |---|---|
-| `.github/workflows/qa.yml` | written in Phase 9, has never run (see §4 CI note) |
+| `.github/workflows/qa.yml` | historical snapshot: it has since run successfully (see §4 CI note); it was not rerun in the current follow-up |
 | Real browser / Playwright pass | the Playwright browser CDN is blocked in this sandbox (`SSL_ERROR_SYSCALL` to `cdn.playwright.dev`); jsdom covers logic, not paint |
 | RTL *visual* review | the RTL stylesheet and logical properties were audited statically (0 physical-direction declarations outside `rtl.css`), but no Persian page was rendered in a browser here |
 | WooCommerce / Elementor real plugins | not present in the sandbox |
@@ -688,12 +704,11 @@ All commands run from the repository root with
 7. **jsdom caught a `scrollIntoView` call that would throw** on a node created
    outside a full layout; guarded with a typeof check.
 
-**Not verified in this phase:** the SQL shapes were fitted to the in-memory test
-`$wpdb` (single-column `WHERE`, `BETWEEN`, one `ORDER BY`), not against MySQL;
-the concurrency path is exercised by re-entering `Bookings::create()` after a
-first success, not by parallel HTTP requests, and `dev/wordpress-smoke.sh` is
-still a stub — so "10 concurrent curl requests, exactly one success" remains an
-untested claim (see §5 item 7).
+**Still not verified:** the SQL shapes have been exercised against WordPress 6.7
+with SQLite, not a MySQL/MariaDB matrix; the concurrency path is exercised by
+re-entering `Bookings::create()` in tests, not by parallel HTTP requests. The
+smoke harness is implemented and passes 18 checks, but the "10 concurrent curl
+requests, exactly one success" claim remains untested (see §5 item 7).
 
 ---
 
