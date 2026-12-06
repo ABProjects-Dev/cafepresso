@@ -1,6 +1,6 @@
 <?php
 /**
- * Static standards audit for the CafePress product.
+ * Static standards audit for the CafePresso product.
  *
  * This is a heuristic grep-with-a-brain, not a replacement for PHPCS. It catches
  * the mistakes that actually break commercial themes: unescaped output, missing
@@ -10,7 +10,7 @@
  * Usage: php tools/check-standards.php [--verbose]
  * Exit code: 0 clean, 1 findings.
  *
- * @package CafePress\DevTools
+ * @package CafePresso\DevTools
  */
 
 declare(strict_types=1);
@@ -27,7 +27,7 @@ $verbose = in_array( '--verbose', $argv, true );
  */
 function cp_collect_php( string $root ): array {
 	$files = array();
-	foreach ( array( 'cafepress', 'cafe-core' ) as $dir ) {
+	foreach ( array( 'cafepresso' ) as $dir ) {
 		$base = $root . '/' . $dir;
 		if ( ! is_dir( $base ) ) {
 			continue;
@@ -61,7 +61,7 @@ $files = cp_collect_php( $root );
 // loosening the exclusion for every rule.
 $test_files = array();
 
-foreach ( array( 'cafe-core/tests', 'tools/run-tests.php' ) as $dir ) {
+foreach ( array( 'cafepresso/tests', 'tools/run-tests.php' ) as $dir ) {
 	$base = $root . '/' . $dir;
 
 	if ( ! is_dir( $base ) ) {
@@ -141,7 +141,7 @@ foreach ( array_merge( $files, $test_files ) as $file ) {
 		}
 	}
 
-	$is_test_file = 0 === strpos( $rel, 'cafe-core/tests/' ) || 0 === strpos( $rel, 'tools/run-tests.php' );
+	$is_test_file = 0 === strpos( $rel, 'cafepresso/tests/' ) || 0 === strpos( $rel, 'tools/run-tests.php' );
 
 	foreach ( $lines as $i => $line ) {
 		$n     = $i + 1;
@@ -189,7 +189,7 @@ foreach ( array_merge( $files, $test_files ) as $file ) {
 		// 6) Text domain mistakes.
 		if ( preg_match_all( '/__\(\s*([\'"]).*?\1\s*,\s*([\'"])([^\'"]+)\2/', $line, $tm ) ) {
 			foreach ( $tm[3] as $domain ) {
-				$expected = false !== strpos( $rel, 'cafepress/' ) ? 'cafepress' : 'cafe-core';
+				$expected = 'cafepresso';
 				if ( $domain !== $expected && 'default' !== $domain ) {
 					cp_report( $findings, $rel, $n, 'i18n', "text domain '{$domain}' should be '{$expected}'" );
 				}

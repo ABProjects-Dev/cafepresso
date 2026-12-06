@@ -3,7 +3,7 @@
  * Colour-contrast audit for the semantic design tokens.
  *
  * WCAG 2.1 contrast is arithmetic, so there is no excuse for guessing it. This
- * tool parses cafepress/assets/css/tokens.css, resolves the semantic tokens
+ * tool parses cafepresso/assets/css/tokens.css, resolves the semantic tokens
  * (layer 2) down to their primitive hex values, and then checks every pair that
  * actually occurs in the product:
  *
@@ -22,7 +22,7 @@
  * Usage:  php tools/check-contrast.php [--verbose] [--json]
  * Exit code: 0 clean, 1 findings.
  *
- * @package CafePress\DevTools
+ * @package CafePresso\DevTools
  */
 
 declare(strict_types=1);
@@ -78,7 +78,7 @@ function cpc_ratio( string $a, string $b ): float {
  * 1. Parse the token layers.
  * ---------------------------------------------------------------------- */
 
-$token_file = $root . '/cafepress/assets/css/tokens.css';
+$token_file = $root . '/cafepresso/assets/css/tokens.css';
 $css        = (string) file_get_contents( $token_file );
 
 /**

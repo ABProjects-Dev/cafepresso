@@ -11,7 +11,7 @@
  *
  * Without an output path it writes alongside the input with a .mo extension.
  *
- * @package CafePress\Tools
+ * @package CafePresso\Tools
  */
 
 declare(strict_types=1);

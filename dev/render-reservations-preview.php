@@ -9,7 +9,7 @@
  * Usage:  php dev/render-reservations-preview.php [output-dir]
  *         (default: dev/reservations-preview)
  *
- * @package CafePress\DevTools
+ * @package CafePresso\DevTools
  */
 
 declare(strict_types=1);
@@ -17,17 +17,17 @@ declare(strict_types=1);
 $root = dirname( __DIR__ );
 
 // `require_once`: tools/check-accessibility.php renders the previews in-process.
-require_once $root . '/cafe-core/tests/bootstrap.php';
+require_once $root . '/cafepresso/tests/bootstrap.php';
 
-use CafePress\CafeCore\Core\Settings;
-use CafePress\CafeCore\Frontend\Reservations as FrontendReservations;
-use CafePress\CafeCore\Helpers\View;
-use CafePress\CafeCore\Options\SpecialHours;
-use CafePress\CafeCore\Reservations\Calendar;
-use CafePress\CafeCore\Reservations\ReservationRepository;
-use CafePress\CafeCore\Reservations\ReservationStatus;
-use CafePress\CafeCore\Reservations\Rules;
-use CafePress\CafeCore\Reservations\TableRepository;
+use CafePresso\CafeCore\Core\Settings;
+use CafePresso\CafeCore\Frontend\Reservations as FrontendReservations;
+use CafePresso\CafeCore\Helpers\View;
+use CafePresso\CafeCore\Options\SpecialHours;
+use CafePresso\CafeCore\Reservations\Calendar;
+use CafePresso\CafeCore\Reservations\ReservationRepository;
+use CafePresso\CafeCore\Reservations\ReservationStatus;
+use CafePresso\CafeCore\Reservations\Rules;
+use CafePresso\CafeCore\Reservations\TableRepository;
 
 $output = $argv[1] ?? $root . '/dev/reservations-preview';
 
@@ -139,8 +139,8 @@ $template = static function ( string $title, string $body, string $css ): string
 		. '<style>' . $css . '</style></head><body>' . $body . '</body></html>';
 };
 
-file_put_contents( $output . '/frontend.css', (string) file_get_contents( $root . '/cafe-core/assets/css/frontend.css' ) );
-file_put_contents( $output . '/admin.css', (string) file_get_contents( $root . '/cafe-core/assets/css/admin.css' ) );
+file_put_contents( $output . '/frontend.css', (string) file_get_contents( $root . '/cafepresso/assets/css/frontend.css' ) );
+file_put_contents( $output . '/admin.css', (string) file_get_contents( $root . '/cafepresso/assets/css/admin.css' ) );
 
 $frontend = ( new FrontendReservations() )->render();
 
@@ -149,11 +149,11 @@ file_put_contents(
 	$template(
 		'Booking',
 		'<div style="max-width:900px;margin:0 auto;padding:24px">' . $frontend . '</div>',
-		(string) file_get_contents( $root . '/cafe-core/assets/css/frontend.css' )
+		(string) file_get_contents( $root . '/cafepresso/assets/css/frontend.css' )
 	)
 );
 
-$admin_css = (string) file_get_contents( $root . '/cafe-core/assets/css/admin.css' );
+$admin_css = (string) file_get_contents( $root . '/cafepresso/assets/css/admin.css' );
 
 $rows = array();
 

@@ -1,8 +1,8 @@
 <?php
 /**
- * Persian translations, generated section of tools/i18n/fa-cafe-core.php.
+ * Persian translations, generated section of tools/i18n/fa-cafepresso.php.
  *
- * @package CafePress\Tools
+ * @package CafePresso\Tools
  */
 
 declare(strict_types=1);
@@ -87,8 +87,7 @@ return array(
 	'Only shown when WooCommerce is active and ordering is enabled.' => 'فقط وقتی WooCommerce فعال و سفارش‌گیری روشن باشد نمایش داده می‌شود.',
 	'Requires WooCommerce to be active.' => 'نیازمند فعال بودن WooCommerce.',
 	'Not active (required)' => 'فعال نیست (الزامی است)',
-	'WooCommerce must be installed and active to use CafePress.' => 'برای استفاده از CafePress باید WooCommerce نصب و فعال باشد.',
-	'CafePress theme was not activated.' => 'قالب CafePress فعال نشد.',
+	'WooCommerce must be installed and active to use CafePresso.' => 'برای استفاده از CafePresso باید WooCommerce نصب و فعال باشد.',
 	'Requires WooCommerce. Without it the buttons are hidden automatically.' => 'نیازمند WooCommerce. بدون آن دکمه‌ها خودکار پنهان می‌شوند.',
 	'WooCommerce is not active, so this stays hidden on the site even when enabled.' => 'WooCommerce فعال نیست، پس این مورد حتی با فعال بودن هم در سایت پنهان می‌ماند.',
 	'WooCommerce is not active. Guests can browse the menu and send their order on WhatsApp, but online orders are not being taken.' => 'WooCommerce فعال نیست. مهمان‌ها می‌توانند منو را ببینند و سفارش را با واتس‌اپ بفرستند، ولی سفارش آنلاین ثبت نمی‌شود.',
@@ -174,7 +173,7 @@ return array(
 	'Tripadvisor' => 'تریپ‌ادوایزر',
 	'Call %s' => 'تماس با %s',
 	'International format is created automatically from a national Iranian number.' => 'قالب بین‌المللی خودکار از شماره ملی ایران ساخته می‌شود.',
-	'That contact detail is empty in CafePress → Business info.' => 'آن اطلاعات تماس در CafePress → اطلاعات کسب‌وکار خالی است.',
+	'That contact detail is empty in CafePresso → Business info.' => 'آن اطلاعات تماس در CafePresso → اطلاعات کسب‌وکار خالی است.',
 	'Optional, e.g. "regular since 2019".' => 'اختیاری، مثلاً «مشتری ثابت از ۱۳۹۸».',
 	'Optional, e.g. "vegan" or "for two".' => 'اختیاری، مثلاً «وگان» یا «دو نفره».',
 	'Optional, short and bold, e.g. "Holiday hours".' => 'اختیاری، کوتاه و برجسته، مثلاً «ساعات تعطیلات».',
@@ -260,8 +259,8 @@ return array(
 	'No admin email address is configured.' => 'هیچ ایمیل مدیری تنظیم نشده.',
 	'This customer did not give an email address.' => 'این مشتری ایمیل نداده است.',
 	'Test message from %s' => 'پیام آزمایشی از %s',
-	'This is a test from the CafePress notifications screen.\n\nIf you are reading it, the channel works.' => 'این یک آزمایش از صفحه اعلان‌های CafePress است.\n\nاگر آن را می‌خوانید یعنی کانال کار می‌کند.',
-	'Every five minutes (CafePress)' => 'هر پنج دقیقه (CafePress)',
+	'This is a test from the CafePresso notifications screen.\n\nIf you are reading it, the channel works.' => 'این یک آزمایش از صفحه اعلان‌های CafePresso است.\n\nاگر آن را می‌خوانید یعنی کانال کار می‌کند.',
+	'Every five minutes (CafePresso)' => 'هر پنج دقیقه (CafePresso)',
 	'Every channel that is on gets one message. The admin notice appears at the top of this page; email goes through your site mail; SMS and WhatsApp only work when they have a provider and a key.' => 'هر کانالی که روشن باشد یک پیام می‌گیرد. اعلان پیشخوان بالای همین صفحه ظاهر می‌شود؛ ایمیل از طریق ایمیل سایت می‌رود؛ پیامک و واتس‌اپ فقط وقتی سرویس‌دهنده و کلید داشته باشند کار می‌کنند.',
 	'Stored in the database, masked in the interface and never written to logs.' => 'در پایگاه‌داده ذخیره می‌شود، در رابط پوشانده می‌شود و هرگز در گزارش‌ها نوشته نمی‌شود.',
 	'Logs integration errors to the PHP error log. Never logs credentials.' => 'خطاهای یکپارچه‌سازی را در گزارش خطای PHP ثبت می‌کند. هرگز اعتبارنامه‌ها را ثبت نمی‌کند.',
@@ -290,7 +289,7 @@ return array(
 	'The short token shown in the QR codes screen.' => 'توکن کوتاهی که در صفحه کدهای QR نمایش داده می‌شود.',
 	'Every QR code encodes a short, permanent link such as example.com/?cafecore_qr=ab12cd34ef56gh78. The link points at the menu or table, not at a slug — so if you rename the menu page later, the printed code keeps working and you never reprint a sticker.' => 'هر کد QR یک پیوند کوتاه و پایدار مثل example.com/?cafecore_qr=ab12cd34ef56gh78 را رمز می‌کند. پیوند به منو یا میز اشاره می‌کند، نه به نامک — پس اگر بعداً نام صفحه منو را عوض کنید، کد چاپ‌شده کار می‌کند و لازم نیست برچسب را دوباره چاپ کنید.',
 	'Helps anyone whose camera will not scan, and proves where the code goes.' => 'به کسی که دوربینش اسکن نمی‌کند کمک می‌کند و نشان می‌دهد کد به کجا می‌رود.',
-	'A code from CafePress → QR codes' => 'کدی از CafePress → کدهای QR',
+	'A code from CafePresso → QR codes' => 'کدی از CafePresso → کدهای QR',
 	'PNG' => 'PNG',
 	'SVG' => 'SVG',
 	'Shape' => 'شکل',
@@ -313,10 +312,10 @@ return array(
 	'Logo' => 'لوگو',
 	'Choose logo' => 'انتخاب لوگو',
 	'Favicon' => 'فاوآیکون',
-	'No photos yet. Add them in CafePress → Business info → Gallery.' => 'هنوز تصویری نیست. آن‌ها را در CafePress → اطلاعات کسب‌وکار → گالری اضافه کنید.',
+	'No photos yet. Add them in CafePresso → Business info → Gallery.' => 'هنوز تصویری نیست. آن‌ها را در CafePresso → اطلاعات کسب‌وکار → گالری اضافه کنید.',
 	'What the photo shows, for guests who cannot see it. Leave empty only if the photo is decoration.' => 'آنچه تصویر نشان می‌دهد، برای مهمانی که آن را نمی‌بیند. فقط وقتی تصویر تزئینی است خالی بگذارید.',
 	'Square images look best. Used in the menu category bar.' => 'تصاویر مربعی بهتر دیده می‌شوند. در نوار دسته‌های منو استفاده می‌شوند.',
-	'A square PNG with a transparent background works best. You can change it later in Appearance → Customize.' => 'PNG مربعی با پس‌زمینه شفاف بهترین نتیجه را دارد. بعداً در نمایش → سفارشی‌سازی قابل تغییر است.',
+	'A square PNG with a transparent background works best. You can change it later under CafePresso → Business Info.' => 'PNG مربعی با پس‌زمینه شفاف بهترین نتیجه را دارد. بعداً در کافه پرسو ← اطلاعات کسب‌وکار قابل تغییر است.',
 	'Comma-separated image ids. The media picker fills this in; the gallery page shows whatever is here.' => 'شناسه تصاویر با کاما جدا شده. انتخابگر رسانه این را پر می‌کند؛ صفحه گالری هر چه اینجا باشد را نشان می‌دهد.',
 	'Open in a lightbox' => 'باز کردن در نمایشگر تصویر',
 	'Readability overlay' => 'لایه خوانایی',

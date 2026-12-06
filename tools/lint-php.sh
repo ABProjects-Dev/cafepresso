@@ -45,7 +45,7 @@ while IFS= read -r -d '' file; do
         echo "FAIL ${file#"$ROOT"/}"
         echo "$out" | sed 's/^/      /'
     fi
-done < <(find "$ROOT/cafepress" "$ROOT/cafe-core" "$ROOT/tools" "$ROOT/dev" \
+done < <(find "$ROOT/cafepresso" "$ROOT/tools" "$ROOT/dev" \
             -type f -name '*.php' -print0 2>/dev/null)
 
 if [ "$count" -eq 0 ]; then

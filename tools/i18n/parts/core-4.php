@@ -1,8 +1,8 @@
 <?php
 /**
- * Persian translations, generated section of tools/i18n/fa-cafe-core.php.
+ * Persian translations, generated section of tools/i18n/fa-cafepresso.php.
  *
- * @package CafePress\Tools
+ * @package CafePresso\Tools
  */
 
 declare(strict_types=1);
@@ -79,7 +79,7 @@ return array(
 	'Products per page' => 'محصول در هر صفحه',
 	'Groups menu products (coffee, cold drinks, cakes…).' => 'محصولات منو را گروه‌بندی می‌کند (قهوه، نوشیدنی سرد، کیک…).',
 	'Created automatically on activation.' => 'هنگام فعال‌سازی خودکار ساخته می‌شود.',
-	'The linked published simple product provides the menu name, description, price, stock and image. CafePress categories, options and allergen details stay here.' => 'نام، توضیح، قیمت، موجودی و تصویر منو از محصول سادهٔ منتشرشدهٔ پیوندشده گرفته می‌شود. دسته‌ها، گزینه‌ها و مواد حساسیت‌زای CafePress در همین‌جا تنظیم می‌شوند.',
+	'The linked published simple product provides the menu name, description, price, stock and image. CafePresso categories, options and allergen details stay here.' => 'نام، توضیح، قیمت، موجودی و تصویر منو از محصول سادهٔ منتشرشدهٔ پیوندشده گرفته می‌شود. دسته‌ها، گزینه‌ها و مواد حساسیت‌زای CafePresso در همین‌جا تنظیم می‌شوند.',
 	'Category "%s" could not be created.' => 'دسته «%s» ساخته نشد.',
 	'Leave 0 for no discount. Ignored when the window is closed.' => 'برای بدون تخفیف ۰ بگذارید. وقتی بازه بسته است نادیده گرفته می‌شود.',
 	'Available to pre-order' => 'قابل پیش‌سفارش',
@@ -123,25 +123,25 @@ return array(
 	'table-3  or  https://example.com/menu' => 'table-3  یا  https://example.com/menu',
 	'w2' => 'w2',
 	'Follow WooCommerce / site locale' => 'پیروی از ووکامرس / زبان سایت',
-	'Force RTL layout on CafePress admin screens regardless of the site language.' => 'چیدمان راست‌به‌چپ را در صفحه‌های مدیریت CafePress مستقل از زبان سایت اعمال کن.',
+	'Force RTL layout on CafePresso admin screens regardless of the site language.' => 'چیدمان راست‌به‌چپ را در صفحه‌های مدیریت CafePresso مستقل از زبان سایت اعمال کن.',
 	'Right-to-left admin' => 'مدیریت راست‌به‌چپ',
-	'CafePress: business name' => 'CafePress: نام کسب‌وکار',
-	'CafePress: tagline' => 'CafePress: شعار',
-	'CafePress: address' => 'CafePress: نشانی',
-	'CafePress: phone' => 'CafePress: تلفن',
-	'CafePress: phone link' => 'CafePress: پیوند تلفن',
-	'CafePress: email' => 'CafePress: ایمیل',
-	'CafePress: email link' => 'CafePress: پیوند ایمیل',
-	'CafePress: map link' => 'CafePress: پیوند نقشه',
-	'CafePress: WhatsApp link' => 'CafePress: پیوند واتس‌اپ',
-	'CafePress: menu page link' => 'CafePress: پیوند صفحه منو',
-	'CafePress: booking page link' => 'CafePress: پیوند صفحه رزرو',
-	'the Elementor widgets need Elementor %2$s or newer; this site has %1$s. Update Elementor to design pages with the CafePress widgets — the shortcodes keep working meanwhile.' => 'ویجت‌های المنتور به المنتور %2$s یا جدیدتر نیاز دارند؛ این سایت %1$s دارد. برای طراحی صفحه‌ها با ویجت‌های CafePress المنتور را به‌روز کنید — تا آن موقع شورت‌کدها کار می‌کنند.',
+	'CafePresso: business name' => 'CafePresso: نام کسب‌وکار',
+	'CafePresso: tagline' => 'CafePresso: شعار',
+	'CafePresso: address' => 'CafePresso: نشانی',
+	'CafePresso: phone' => 'CafePresso: تلفن',
+	'CafePresso: phone link' => 'CafePresso: پیوند تلفن',
+	'CafePresso: email' => 'CafePresso: ایمیل',
+	'CafePresso: email link' => 'CafePresso: پیوند ایمیل',
+	'CafePresso: map link' => 'CafePresso: پیوند نقشه',
+	'CafePresso: WhatsApp link' => 'CafePresso: پیوند واتس‌اپ',
+	'CafePresso: menu page link' => 'CafePresso: پیوند صفحه منو',
+	'CafePresso: booking page link' => 'CafePresso: پیوند صفحه رزرو',
+	'the Elementor widgets need Elementor %2$s or newer; this site has %1$s. Update Elementor to design pages with the CafePresso widgets — the shortcodes keep working meanwhile.' => 'ویجت‌های المنتور به المنتور %2$s یا جدیدتر نیاز دارند؛ این سایت %1$s دارد. برای طراحی صفحه‌ها با ویجت‌های CafePresso المنتور را به‌روز کنید — تا آن موقع شورت‌کدها کار می‌کنند.',
 	'reCAPTCHA v3 site key' => 'کلید سایت reCAPTCHA v3',
 	'reCAPTCHA v3 secret key' => 'کلید محرمانه reCAPTCHA v3',
 	'+ Add option' => '+ افزودن گزینه',
 	'Add to product' => 'افزودن به محصول',
-	'Add photos in the widget settings, or in CafePress → General.' => 'تصاویر را در تنظیمات ویجت، یا در CafePress → عمومی اضافه کنید.',
+	'Add photos in the widget settings, or in CafePresso → General.' => 'تصاویر را در تنظیمات ویجت، یا در CafePresso → عمومی اضافه کنید.',
 	'Back room' => 'اتاق پشتی',
 	'Courtyard' => 'حیاط',
 	'Terrace' => 'تراس',

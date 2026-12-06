@@ -10,7 +10,7 @@
  * Only the escapes gettext itself understands are decoded; a literal backslash
  * is written as "\\" and survives.
  *
- * @package CafePress\Tools
+ * @package CafePresso\Tools
  */
 
 declare(strict_types=1);

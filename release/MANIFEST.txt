@@ -1,12 +1,9 @@
-CafePress release 1.2.0
-Commit:   02f1cb1
+CafePresso plugin 2.0.0
+Commit:   134c5f0
 Tag:      (not on a tag)
-Built:    2026-12-06 11:21 UTC
+Built:    2026-12-06 12:00 UTC
 PHP:      >= 7.4
 WordPress: >= 6.0
+WooCommerce: >= 7.0 (required)
 
-cafe-core-1.2.0.zip    companion plugin — install first
-cafepress-1.2.0.zip    theme — install after the plugin
-
-5cdd9c43c3e860c46a0d19da0f3f849e37e2dc388673c4a23a93de2eee52ed7f  cafe-core-1.2.0.zip
-334e19f4c9f3c1c9d4656f6123ec1bdac9f46970b416dc7269f9886b1c70f92d  cafepress-1.2.0.zip
+cd71c72dc9aec831d806e2b4034cacff5670a08b59afe03cd289dce6140a4ab9  cafepresso-2.0.0.zip

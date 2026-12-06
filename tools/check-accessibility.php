@@ -37,7 +37,7 @@
  * Usage:  php tools/check-accessibility.php [--verbose] [--json]
  * Exit code: 0 clean, 1 findings.
  *
- * @package CafePress\DevTools
+ * @package CafePresso\DevTools
  */
 
 declare(strict_types=1);
@@ -46,11 +46,11 @@ $root    = dirname( __DIR__ );
 $verbose = in_array( '--verbose', $argv, true );
 $as_json = in_array( '--json', $argv, true );
 
-require_once $root . '/cafe-core/tests/bootstrap.php';
+require_once $root . '/cafepresso/tests/bootstrap.php';
 
-use CafePress\CafeCore\Helpers\View;
-use CafePress\CafeCore\Reservations\ReservationRepository;
-use CafePress\CafeCore\Reservations\TableRepository;
+use CafePresso\CafeCore\Helpers\View;
+use CafePresso\CafeCore\Reservations\ReservationRepository;
+use CafePresso\CafeCore\Reservations\TableRepository;
 
 /**
  * A finding.
@@ -659,7 +659,7 @@ function cpa_check_html( array &$findings, string $page, string $html ): void {
  */
 function cpa_check_css( array &$findings, string $root ): int {
 	$files = array();
-	foreach ( array( 'cafepress/assets/css', 'cafe-core/assets/css' ) as $dir ) {
+	foreach ( array( 'cafepresso/assets/css' ) as $dir ) {
 		foreach ( (array) glob( $root . '/' . $dir . '/*.css' ) as $file ) {
 			$files[] = $file;
 		}

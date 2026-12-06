@@ -10,7 +10,7 @@
  * Usage:  php dev/render-checkout-preview.php [output-dir]
  *         (default: dev/checkout-preview)
  *
- * @package CafePress\DevTools
+ * @package CafePresso\DevTools
  */
 
 declare(strict_types=1);
@@ -18,14 +18,14 @@ declare(strict_types=1);
 $root = dirname( __DIR__ );
 
 // `require_once`: tools/check-accessibility.php renders the previews in-process.
-require_once $root . '/cafe-core/tests/bootstrap.php';
+require_once $root . '/cafepresso/tests/bootstrap.php';
 
-use CafePress\CafeCore\Core\Settings;
-use CafePress\CafeCore\Frontend\Checkout;
-use CafePress\CafeCore\Helpers\View;
-use CafePress\CafeCore\Orders\Cart;
-use CafePress\CafeCore\Orders\OrderSummary;
-use CafePress\CafeCore\Products\ProductMeta;
+use CafePresso\CafeCore\Core\Settings;
+use CafePresso\CafeCore\Frontend\Checkout;
+use CafePresso\CafeCore\Helpers\View;
+use CafePresso\CafeCore\Orders\Cart;
+use CafePresso\CafeCore\Orders\OrderSummary;
+use CafePresso\CafeCore\Products\ProductMeta;
 
 $output = $argv[1] ?? $root . '/dev/checkout-preview';
 
@@ -121,6 +121,6 @@ foreach ( $files as $name => $contents ) {
 	file_put_contents( $output . '/' . $name, $contents );
 }
 
-copy( $root . '/cafe-core/assets/css/frontend.css', $output . '/frontend.css' );
+copy( $root . '/cafepresso/assets/css/frontend.css', $output . '/frontend.css' );
 
 echo "Wrote checkout.html, invoice.html, order.txt and frontend.css to {$output}\n";

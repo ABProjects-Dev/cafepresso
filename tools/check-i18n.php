@@ -22,7 +22,7 @@
  * Usage:
  *   php tools/check-i18n.php [file.po ...]   # default: every PO under a languages dir
  *
- * @package CafePress\Tools
+ * @package CafePresso\Tools
  */
 
 declare(strict_types=1);

@@ -8,10 +8,10 @@
  * hosts rarely have Composer. These test files use the same assertion names as
  * PHPUnit, so CI can run them through real PHPUnit later by swapping the runner.
  *
- * Tests live in cafe-core/tests/{unit,integration}/*.php and call
+ * Tests live in cafepresso/tests/{unit,integration}/*.php and call
  *   test('human readable name', function () { Assert::same(1, 1); });
  *
- * @package CafePress\DevTools
+ * @package CafePresso\DevTools
  */
 
 declare(strict_types=1);
@@ -194,14 +194,14 @@ foreach ( $argv as $arg ) {
 }
 
 // WordPress/WooCommerce stubs for unit-testing pure classes.
-$bootstrap = $root . '/cafe-core/tests/bootstrap.php';
+$bootstrap = $root . '/cafepresso/tests/bootstrap.php';
 if ( is_file( $bootstrap ) ) {
 	require $bootstrap;
 }
 
 $files = array();
 foreach ( array( 'unit', 'integration' ) as $dir ) {
-	$pattern = $root . '/cafe-core/tests/' . $dir . '/*Test.php';
+	$pattern = $root . '/cafepresso/tests/' . $dir . '/*Test.php';
 	foreach ( glob( $pattern ) ?: array() as $file ) {
 		$files[] = $file;
 	}
@@ -247,7 +247,7 @@ foreach ( $tests as $name => $fn ) {
 
 echo "\n" . str_repeat( '-', 60 ) . "\n";
 if ( 0 === $failed && 0 === $passed ) {
-	echo "No tests discovered yet (cafe-core/tests/*/*Test.php).\n";
+	echo "No tests discovered yet (cafepresso/tests/*/*Test.php).\n";
 	echo "This runner is ready; tests are added with each phase (see docs/development.md).\n";
 	exit( 0 );
 }

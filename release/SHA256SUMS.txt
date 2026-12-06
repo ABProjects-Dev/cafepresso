@@ -1,2 +1,1 @@
-5cdd9c43c3e860c46a0d19da0f3f849e37e2dc388673c4a23a93de2eee52ed7f  cafe-core-1.2.0.zip
-334e19f4c9f3c1c9d4656f6123ec1bdac9f46970b416dc7269f9886b1c70f92d  cafepress-1.2.0.zip
+cd71c72dc9aec831d806e2b4034cacff5670a08b59afe03cd289dce6140a4ab9  cafepresso-2.0.0.zip
