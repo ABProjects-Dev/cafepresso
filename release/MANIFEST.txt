@@ -1,12 +1,12 @@
-CafePress release 1.0.0
-Commit:   7b4925a
-Tag:      v1.0.0
-Built:    2026-12-05 14:54 UTC
+CafePress release 1.1.0
+Commit:   bacfefc
+Tag:      (not on a tag)
+Built:    2026-12-06 10:46 UTC
 PHP:      >= 7.4
 WordPress: >= 6.0
 
-cafe-core-1.0.0.zip    companion plugin — install first
-cafepress-1.0.0.zip    theme — install after the plugin
+cafe-core-1.1.0.zip    companion plugin — install first
+cafepress-1.1.0.zip    theme — install after the plugin
 
-51c748ffaa3da19cededf3f9278b49782f1e7f20e7fe91bd6d3a8a4df53b16f1  cafe-core-1.0.0.zip
-f11dbee8fffed12b6b8c4a2058037cbcc6491004c1c8e54fc8c3de526ab3c698  cafepress-1.0.0.zip
+d956996ff1876b528ee11659c1f20d7e68aab090ba8f1be1dcc42798dcce23ab  cafe-core-1.1.0.zip
+fb1eb6770cc417c4bfcb53aa5090db0f2d4554fda234b980540c6adaf61277d5  cafepress-1.1.0.zip
