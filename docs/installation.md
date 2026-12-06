@@ -25,10 +25,10 @@ WooCommerce and Elementor are **optional**:
 
 1. **Back up** your site (files + database). Always.
 2. WP Admin → *Plugins → Add New → Upload Plugin* →
-   `cafe-core-1.0.0.zip` → **Install Now** → **Activate**.
+   `cafe-core-1.1.0.zip` → **Install Now** → **Activate**.
    * Cafe Core must be installed **first**: it owns the data.
 3. WP Admin → *Appearance → Themes → Add New → Upload Theme* →
-   `cafepress-1.0.0.zip` → **Install** → **Activate**.
+   `cafepress-1.1.0.zip` → **Install** → **Activate**.
 4. The **CafePress setup wizard** opens automatically
    (`CafePress → Dashboard → Run setup wizard`).
 5. Install dependencies you want:
@@ -41,8 +41,8 @@ The release ships two files, built from the tagged commit by
 
 | File | Installs into |
 |---|---|
-| `cafe-core-1.0.0.zip` | `wp-content/plugins/cafe-core/` — **install and activate first** |
-| `cafepress-1.0.0.zip` | `wp-content/themes/cafepress/` |
+| `cafe-core-1.1.0.zip` | `wp-content/plugins/cafe-core/` — **install and activate first** |
+| `cafepress-1.1.0.zip` | `wp-content/themes/cafepress/` |
 
 `SHA256SUMS.txt` and `MANIFEST.txt` sit beside them: check the checksum if the
 download came from anywhere other than the project page.

@@ -4,15 +4,15 @@
 > with an independent companion plugin, **Cafe Core**, that owns the menu, QR
 > codes, orders and table reservations.
 
-**Status:** **1.0.0 released.** Digital menu with a pure-PHP QR encoder, table
-reservations, cafe ordering, notifications and a mobile-first RTL theme. Install
-from `cafe-core-1.0.0.zip` then `cafepress-1.0.0.zip` — see
-[`docs/release-1.0.0.md`](docs/release-1.0.0.md) for what is in the release and,
+**Status:** **1.1.0 released.** Digital menu with a pure-PHP QR encoder, table
+reservations, cafe ordering, notifications, a mobile-first RTL theme and a
+complete Persian translation (1249 strings, `fa_IR`). Install from
+`cafe-core-1.1.0.zip` then `cafepress-1.1.0.zip` — see
+[`docs/release-1.1.0.md`](docs/release-1.1.0.md) for what is in the release and,
 in the same place, what is not (no bundled payment gateway, no real-browser
-pass). Both packages ship a complete Persian translation — 1249 strings, see
-[`docs/translation.md`](docs/translation.md) for the numbers and the known gaps.
-Later phases are tracked honestly in
-[`docs/development.md`](docs/development.md).
+pass). Translation coverage and known gaps:
+[`docs/translation.md`](docs/translation.md). Later phases are tracked honestly
+in [`docs/development.md`](docs/development.md).
 
 ## Quick start
 
@@ -23,8 +23,8 @@ bash tools/qa.sh                # lint, standards, translations, 425 tests, four
 PHP_BIN=… bash dev/wordpress-smoke.sh   # boots a real WordPress and asserts 17 checks
 ```
 
-To install: upload `release/cafe-core-1.0.0.zip` under *Plugins → Add New*,
-activate, then upload `release/cafepress-1.0.0.zip` under *Appearance → Themes*.
+To install: upload `release/cafe-core-1.1.0.zip` under *Plugins → Add New*,
+activate, then upload `release/cafepress-1.1.0.zip` under *Appearance → Themes*.
 
 | | |
 |---|---|
